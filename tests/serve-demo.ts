@@ -1,8 +1,9 @@
 /**
  * Serves demo-site/ on 127.0.0.1 for the tests and for trying the plugin.
- *   node tests/serve-demo.ts [port]     (default 4173)
+ *   node tests/serve-demo.ts [port]     (default 4173; 0 picks a free port and prints it)
  */
 import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +27,6 @@ export function serveDemo(port: number): Promise<Server> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.argv[2] ?? 4173);
-  await serveDemo(port);
-  console.log(`demo shop on http://127.0.0.1:${port}/`);
+  const server = await serveDemo(Number(process.argv[2] ?? 4173));
+  console.log(`demo shop on http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
 }

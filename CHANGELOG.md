@@ -11,6 +11,8 @@
 - A persona's `browser` field (`chromium`, `webkit` or `firefox`) runs it on that engine instead of its device's; `wat start --browser` does it for one run. Firefox runs desktop devices only.
 - `wat personas` checks every persona and shows its engine; `wat start` refuses a bad persona with the same message, and says which engine it opened.
 - A path recorded on another engine than its device's keeps it in the trace (`persona.context.browser`), and its test asks for it with `defaultBrowserType`, so a replay config's projects can still choose.
+- `wat` keeps a run log per persona in `runs/<persona>/`: `log.jsonl`, one line per command, and `run.json`, a summary (start and end time, numbers of commands, screenshots and failed commands, paths saved). A secret is logged by its name only.
+- A new `wat start` for a persona resumes its run: the log goes on, and new screenshots are numbered after the earlier ones instead of overwriting them.
 
 First version.
 
