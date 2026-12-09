@@ -27,6 +27,7 @@
 - A test proves the contrast check on the seeded bug `dark-low-contrast`: paul, in dark mode, measures the tea notes at 2.29:1 and records a bug; nadia, in light mode, measures the same note at 7.72:1; the compiled test reports the known bug, and "bug fixed" on the shop without the flag. The example path `paul-dark-tea-notes` replays it in CI.
 - The benchmark's baseline lists the white text of the demo shop's green buttons (3.29:1), found by the contrast check and by axe-core: reporting it is neither a find nor a false alarm.
 - `docs/benchmark.md` has the replay score with the 11 example paths: 15 of 24 seeded bugs caught, against 11 with 6 paths. The new checks catch `small-subscribe-button`, `button-text-cut` and `motion-ignores-reduce`, and paul's keyboard path catches `tab-order-wrong` and `add-needs-mouse`.
+- The demo shop has a sign-in page and an account page, with two made-up accounts checked in the page. One asks for a one-time code, which the demo server puts in a test mailbox (`GET /test-mailbox/latest`), never a real inbox.
 
 ## 0.1.0 - 2026-12-11
 

@@ -330,7 +330,8 @@ const CART = [
 ];
 
 test("with no flag, nadia and tom see the same elements as before the seeded bugs", async () => {
-  const expected = { nadia: [EMPTY_CART, HOME, ADDED, CART], tom: [EMPTY_CART, HOME.slice(0, 10), ADDED.slice(0, 10), CART] };
+  // The sign-in link came after the seeded bugs, last in the footer: on nadia's screen below the rest
+  const expected = { nadia: [EMPTY_CART, [...HOME, '[23] link "Sign in"'], ADDED, CART], tom: [EMPTY_CART, HOME.slice(0, 10), ADDED.slice(0, 10), CART] };
   for (const as of ["nadia", "tom"] as const) {
     const screens = [await wat(as, "start", `${base}/cart.html`), await wat(as, "goto", "/"), await wat(as, "click", "9"), await wat(as, "goto", "/cart.html")];
     // tom's iPhone SE screen ends at the "Assam" heading: with other fonts, as on the CI machine,
