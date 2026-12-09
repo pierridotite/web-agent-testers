@@ -1,0 +1,5 @@
+node_modules/
+web-agent-testers/run/
+web-agent-testers/runs/
+test-results/
+playwright-report/

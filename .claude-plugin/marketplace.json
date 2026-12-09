@@ -1,0 +1,12 @@
+{
+  "name": "web-agent-testers",
+  "description": "AI testers that use your website like real people, on desktop and phone, from your own Claude Code",
+  "owner": { "name": "pierridotite" },
+  "plugins": [
+    {
+      "name": "web-agent-testers",
+      "source": "./plugins/web-agent-testers",
+      "description": "Persona testers for a website on desktop and phone browsers; every path becomes a Playwright test"
+    }
+  ]
+}

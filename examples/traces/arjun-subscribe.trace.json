@@ -1,0 +1,117 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-subscribe",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Add Sencha to cart"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Taps the first add button he sees",
+      "evidence": {
+        "screen": "runs/arjun/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sencha (50 g) is in your cart."
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/arjun/004.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "you@example.com"
+        },
+        "text": "arjun@example.com"
+      },
+      "checkpoints": [],
+      "intent": "Signs up for the news",
+      "evidence": {
+        "screen": "runs/arjun/005.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Subscribe"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Subscribed"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/arjun/006.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4173"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T12:38:12.555Z",
+    "agent": "web-agent-testers (commands typed by hand, as an agent would)"
+  }
+}

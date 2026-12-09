@@ -1,0 +1,288 @@
+/**
+ * The trace of one tester's path through a website, in the Explore-Compile-Replay
+ * format (schema "ecr.trace/0", https://github.com/pierridotite/explore-compile-replay),
+ * with the vocabulary of the web: what a tester may do, what a test may check.
+ *
+ * No dependency, no model: plain checks, so that a trace written by hand or by an
+ * agent is refused with a clear message before it is compiled.
+ */
+import { createHash } from "node:crypto";
+
+export const TRACE_SCHEMA = "ecr.trace/0";
+export const ADAPTER_ID = "web-playwright";
+
+/** A literal, or the name of a value supplied at replay time (never the value of a secret). */
+export type Text = string | { param: string };
+
+/**
+ * How a step finds an element, in the order the recorder prefers them:
+ * a test id, a role and its accessible name, a label, a placeholder, a visible text.
+ * `nth` picks one when several match (counted from 0, in page order).
+ */
+export type Target =
+  | { testId: string; nth?: number }
+  | { role: string; name?: Text; nth?: number }
+  | { label: Text; nth?: number }
+  | { placeholder: Text; nth?: number }
+  | { text: Text; nth?: number };
+
+export type Action =
+  | { kind: "goto"; path: string }
+  | { kind: "click"; target: Target }
+  | { kind: "fill"; target: Target; text: Text }
+  | { kind: "select"; target: Target; option: Text }
+  | { kind: "check"; target: Target }
+  | { kind: "uncheck"; target: Target }
+  | { kind: "press"; key: string }
+  | { kind: "scroll"; direction: "up" | "down" }
+  | { kind: "back" };
+
+export type Check =
+  | { kind: "visible"; target: Target }
+  | { kind: "notVisible"; target: Target }
+  | { kind: "url"; path: string }
+  | { kind: "title"; text: Text };
+
+export interface Oracle {
+  id: string;
+  check: Check;
+  observed?: "held" | "failed";
+}
+
+export interface Step {
+  id: string;
+  intent?: string;
+  action: Action;
+  checkpoints: Oracle[];
+  evidence?: Record<string, unknown>;
+}
+
+export interface Param {
+  name: string;
+  secret?: boolean;
+  description?: string;
+}
+
+export interface Trace {
+  schema: typeof TRACE_SCHEMA;
+  id: string;
+  adapter: { id: string; version?: string };
+  persona: { id: string; profile: string; goal: string; locale?: string; context?: Record<string, unknown> };
+  params: Param[];
+  invariants: Oracle[];
+  steps: Step[];
+  evidence?: Record<string, unknown>;
+  provenance: { exploredAt: string; agent?: string; model?: string };
+}
+
+/** JSON with sorted object keys, so that equal values give equal bytes (same rule as ECR's core). */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(sortKeys(value));
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value !== null && typeof value === "object") {
+    const source = value as Record<string, unknown>;
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(source).sort()) sorted[key] = sortKeys(source[key]);
+    return sorted;
+  }
+  return value;
+}
+
+/** SHA-256 of the canonical JSON of a trace: the compiled test carries it, `compile --check` compares it. */
+export function hashTrace(trace: unknown): string {
+  return createHash("sha256").update(canonicalJson(trace)).digest("hex");
+}
+
+export function isParamRef(value: unknown): value is { param: string } {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  return keys.length === 1 && keys[0] === "param" && typeof (value as { param: unknown }).param === "string";
+}
+
+const PARAM_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const KEYS = new Set(["Enter", "Escape", "Tab", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Home", "End", "PageUp", "PageDown"]);
+// The ARIA roles Playwright's getByRole accepts that a tester clicks, fills or checks.
+const ROLES = new Set([
+  "button", "link", "textbox", "searchbox", "checkbox", "radio", "combobox", "listbox", "option", "switch", "tab",
+  "menuitem", "menuitemcheckbox", "menuitemradio", "slider", "spinbutton", "heading", "img", "dialog", "alert",
+  "navigation", "region", "row", "cell", "treeitem", "status", "banner", "main", "contentinfo", "form", "list", "listitem",
+]);
+
+function fail(where: string, message: string): never {
+  throw new Error(`${where}: ${message}`);
+}
+
+function text(value: unknown, where: string): Text {
+  if (typeof value === "string" && value.length > 0) return value;
+  if (isParamRef(value) && PARAM_NAME.test(value.param)) return value;
+  return fail(where, 'expected a non-empty text or { "param": "NAME" }');
+}
+
+function only(value: Record<string, unknown>, allowed: string[], where: string): void {
+  for (const key of Object.keys(value)) if (!allowed.includes(key)) fail(where, `unknown field "${key}"`);
+}
+
+function object(value: unknown, where: string): Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) fail(where, "expected an object");
+  return value as Record<string, unknown>;
+}
+
+function nth(value: unknown, where: string): void {
+  if (value !== undefined && !(Number.isInteger(value) && (value as number) >= 0)) fail(where, "nth must be an integer from 0");
+}
+
+function path(value: unknown, where: string): string {
+  if (typeof value !== "string" || !value.startsWith("/")) fail(where, 'a path starts with "/" (the site\'s address is given at replay time)');
+  return value;
+}
+
+export function parseTarget(value: unknown, where: string): Target {
+  const t = object(value, where);
+  nth(t.nth, where);
+  if ("testId" in t) {
+    only(t, ["testId", "nth"], where);
+    if (typeof t.testId !== "string" || !t.testId) fail(where, "testId must be a non-empty string");
+  } else if ("role" in t) {
+    only(t, ["role", "name", "nth"], where);
+    if (typeof t.role !== "string" || !ROLES.has(t.role)) fail(where, `unknown role "${String(t.role)}"`);
+    if (t.name !== undefined) text(t.name, `${where}.name`);
+  } else if ("label" in t) {
+    only(t, ["label", "nth"], where);
+    text(t.label, `${where}.label`);
+  } else if ("placeholder" in t) {
+    only(t, ["placeholder", "nth"], where);
+    text(t.placeholder, `${where}.placeholder`);
+  } else if ("text" in t) {
+    only(t, ["text", "nth"], where);
+    text(t.text, `${where}.text`);
+  } else {
+    fail(where, "a target has testId, role, label, placeholder or text");
+  }
+  return t as Target;
+}
+
+export function parseAction(value: unknown, where: string): Action {
+  const a = object(value, where);
+  switch (a.kind) {
+    case "goto":
+      only(a, ["kind", "path"], where);
+      path(a.path, where);
+      break;
+    case "click":
+    case "check":
+    case "uncheck":
+      only(a, ["kind", "target"], where);
+      parseTarget(a.target, `${where}.target`);
+      break;
+    case "fill":
+      only(a, ["kind", "target", "text"], where);
+      parseTarget(a.target, `${where}.target`);
+      if (a.text !== "") text(a.text, `${where}.text`); // "" empties the field
+      break;
+    case "select":
+      only(a, ["kind", "target", "option"], where);
+      parseTarget(a.target, `${where}.target`);
+      text(a.option, `${where}.option`);
+      break;
+    case "press":
+      only(a, ["kind", "key"], where);
+      if (typeof a.key !== "string" || !KEYS.has(a.key)) fail(where, `unknown key "${String(a.key)}"`);
+      break;
+    case "scroll":
+      only(a, ["kind", "direction"], where);
+      if (a.direction !== "up" && a.direction !== "down") fail(where, 'direction is "up" or "down"');
+      break;
+    case "back":
+      only(a, ["kind"], where);
+      break;
+    default:
+      fail(where, `unknown action "${String(a.kind)}"`);
+  }
+  return a as Action;
+}
+
+export function parseCheck(value: unknown, where: string): Check {
+  const c = object(value, where);
+  switch (c.kind) {
+    case "visible":
+    case "notVisible":
+      only(c, ["kind", "target"], where);
+      parseTarget(c.target, `${where}.target`);
+      break;
+    case "url":
+      only(c, ["kind", "path"], where);
+      path(c.path, where);
+      break;
+    case "title":
+      only(c, ["kind", "text"], where);
+      text(c.text, `${where}.text`);
+      break;
+    default:
+      fail(where, `unknown check "${String(c.kind)}"`);
+  }
+  return c as Check;
+}
+
+function parseOracle(value: unknown, where: string, invariant: boolean): Oracle {
+  const o = object(value, where);
+  only(o, ["id", "check", "observed"], where);
+  if (typeof o.id !== "string" || !o.id) fail(where, "an oracle needs an id");
+  parseCheck(o.check, `${where}.check`);
+  if (o.observed !== undefined && o.observed !== "held" && o.observed !== "failed") fail(where, 'observed is "held" or "failed"');
+  if (invariant && o.observed === "failed") fail(where, "an invariant cannot be recorded as a bug: put it on the step where it failed");
+  return o as unknown as Oracle;
+}
+
+function paramNames(value: unknown): string[] {
+  if (isParamRef(value)) return [value.param];
+  if (value !== null && typeof value === "object") return Object.values(value).flatMap(paramNames);
+  return [];
+}
+
+/** Checks a trace and fills the defaults. Throws with the place and the reason. */
+export function parseTrace(value: unknown): Trace {
+  const t = object(value, "trace");
+  if (t.schema !== TRACE_SCHEMA) fail("trace", `schema must be "${TRACE_SCHEMA}"`);
+  if (typeof t.id !== "string" || !/^[A-Za-z0-9._-]+$/.test(t.id)) fail("trace", "id: letters, digits, dot, dash, underscore");
+  const adapter = object(t.adapter, "trace.adapter");
+  if (adapter.id !== ADAPTER_ID) fail("trace.adapter", `id must be "${ADAPTER_ID}"`);
+  const persona = object(t.persona, "trace.persona");
+  for (const key of ["id", "profile", "goal"]) if (typeof persona[key] !== "string") fail("trace.persona", `${key} must be a string`);
+  const params = (t.params ?? []) as unknown[];
+  if (!Array.isArray(params)) fail("trace", "params must be a list");
+  const names = new Set<string>();
+  params.forEach((p, i) => {
+    const entry = object(p, `trace.params[${i}]`);
+    if (typeof entry.name !== "string" || !PARAM_NAME.test(entry.name)) fail(`trace.params[${i}]`, "name: letters, digits, underscore");
+    names.add(entry.name);
+  });
+  const invariants = ((t.invariants ?? []) as unknown[]).map((o, i) => parseOracle(o, `trace.invariants[${i}]`, true));
+  if (!Array.isArray(t.steps) || t.steps.length === 0) fail("trace", "a trace has at least one step");
+  const ids = new Set<string>();
+  const oracleIds = new Set(invariants.map((o) => o.id));
+  const steps = (t.steps as unknown[]).map((s, i) => {
+    const where = `trace.steps[${i}]`;
+    const step = object(s, where);
+    only(step, ["id", "intent", "action", "checkpoints", "evidence"], where);
+    if (typeof step.id !== "string" || !step.id) fail(where, "a step needs an id");
+    if (ids.has(step.id)) fail(where, `step id "${step.id}" is used twice`);
+    ids.add(step.id);
+    parseAction(step.action, `${where}.action`);
+    const checkpoints = ((step.checkpoints ?? []) as unknown[]).map((o, j) => parseOracle(o, `${where}.checkpoints[${j}]`, false));
+    for (const o of checkpoints) {
+      if (oracleIds.has(o.id)) fail(where, `oracle id "${o.id}" is used twice`);
+      oracleIds.add(o.id);
+    }
+    return { ...step, checkpoints } as Step;
+  });
+  if ((steps[0] as Step).action.kind !== "goto") fail("trace.steps[0]", "the first step opens a page (goto)");
+  for (const name of paramNames([steps.map((s) => [s.action, s.checkpoints]), invariants])) {
+    if (!names.has(name)) fail("trace", `parameter ${name} is used but not declared in params`);
+  }
+  const provenance = object(t.provenance, "trace.provenance");
+  if (typeof provenance.exploredAt !== "string" || Number.isNaN(Date.parse(provenance.exploredAt))) fail("trace.provenance", "exploredAt must be a date");
+  return { ...(t as unknown as Trace), params: params as Param[], invariants, steps };
+}

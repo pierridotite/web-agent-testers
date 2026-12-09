@@ -1,0 +1,344 @@
+#!/usr/bin/env node
+/**
+ * wat: the commands a web tester uses (one browser per persona), and the compiler.
+ *
+ *   wat setup                                  install Playwright and its browsers once
+ *   wat personas                               the personas you can test as
+ *   wat start <url> --as <persona>             open the site in the persona's browser
+ *   wat look | click N | fill N "text" | select N "option" | check N | uncheck N
+ *   wat press Enter | scroll down|up | back | goto /path
+ *   wat expect visible|hidden N|"text" | url /path | title "text"   a check that holds now
+ *   wat bug    visible|hidden N|"text" | url /path | title "text"   a check that should hold and does not
+ *   wat save <path-name>                       write the path as a trace and its Playwright test
+ *   wat stop [--all]
+ *   wat compile [--check] [trace.json ...]     traces to Playwright tests, no browser, no model
+ *
+ * Every page command takes --as <persona> (or WAT_AS) when several browsers run, and
+ * --why "..." to say in plain words why the persona does it (kept in the trace).
+ * Secrets: wat fill N --secret PASSWORD reads $PASSWORD here; the trace keeps the name only.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, openSync } from "node:fs";
+import { createServer } from "node:net";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { compileToPlaywright, hashInTest } from "./compile.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PLUGIN = resolve(HERE, "..");
+const HOME = process.env.WAT_HOME ?? join(homedir(), ".web-agent-testers");
+const OUT = resolve(process.env.WAT_OUT ?? "web-agent-testers");
+const RUN = join(OUT, "run");
+const PLAYWRIGHT_VERSION = "1.63.0";
+
+interface Persona {
+  id: string;
+  profile: string;
+  goal: string;
+  locale?: string;
+  device: string;
+  theme?: "light" | "dark";
+  reduce_motion?: boolean;
+  increase_contrast?: boolean;
+}
+
+function die(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+/** Splits argv into positional words and --flags (a flag takes the next word unless it is boolean). */
+function parse(argv: string[]): { words: string[]; flags: Record<string, string | true> } {
+  const BOOLEAN = new Set(["all", "check", "dark", "reduce-motion", "increase-contrast"]);
+  const words: string[] = [];
+  const flags: Record<string, string | true> = {};
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] as string;
+    if (arg.startsWith("--")) {
+      const name = arg.slice(2);
+      if (BOOLEAN.has(name)) flags[name] = true;
+      else {
+        const value = argv[++i];
+        if (value === undefined) die(`--${name} needs a value`);
+        flags[name] = value;
+      }
+    } else words.push(arg);
+  }
+  return { words, flags };
+}
+
+function personas(): Persona[] {
+  return JSON.parse(readFileSync(join(PLUGIN, "personas.json"), "utf8")) as Persona[];
+}
+
+function stateFile(as: string): string {
+  return join(RUN, `${as}.json`);
+}
+
+function running(): string[] {
+  return existsSync(RUN) ? readdirSync(RUN).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : [];
+}
+
+/** Which persona's browser a command is for: --as, WAT_AS, or the only one running. */
+function who(flags: Record<string, string | true>): string {
+  const as = typeof flags.as === "string" ? flags.as : process.env.WAT_AS;
+  if (as) return as;
+  const all = running();
+  if (all.length === 1) return all[0] as string;
+  die(all.length ? `Several browsers run (${all.join(", ")}): add --as <persona>` : 'No browser runs: start one with "wat start <url> --as <persona>"');
+}
+
+async function call(as: string, cmd: string, args: Record<string, unknown> = {}, timeout = 120000): Promise<Record<string, any>> {
+  if (!existsSync(stateFile(as))) die(`No browser runs for ${as}: start it with "wat start <url> --as ${as}"`);
+  const state = JSON.parse(readFileSync(stateFile(as), "utf8")) as { port: number; keyFile: string };
+  const key = readFileSync(state.keyFile, "utf8").trim();
+  const res = await fetch(`http://127.0.0.1:${state.port}/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Wat-Key": key },
+    body: JSON.stringify({ do: cmd, args }),
+    signal: AbortSignal.timeout(timeout),
+  }).catch((e: Error) => die(`The browser of ${as} does not answer (${e.name}): start it again with "wat start"`));
+  return (await res.json()) as Record<string, any>;
+}
+
+function freePort(): Promise<number> {
+  return new Promise((ok, ko) => {
+    const s = createServer();
+    s.once("error", ko);
+    s.listen(0, "127.0.0.1", () => {
+      const port = (s.address() as { port: number }).port;
+      s.close(() => ok(port));
+    });
+  });
+}
+
+/** What the tester reads after each command: where the screenshot is, then what is on the screen. */
+function show(state: Record<string, any>): void {
+  if (state.error) die(`failed: ${state.error}`);
+  const lines = [
+    `screenshot: ${relative(process.cwd(), state.screenshot)} (${state.w}x${state.h}; read it to see the screen)`,
+    `page: ${state.url} "${String(state.title).slice(0, 70)}"  steps in this path: ${state.steps}`,
+    state.max ? `scrolled ${state.scroll} of ${state.max} px` : "the page does not scroll",
+  ];
+  if (state.sideways) lines.push("WARNING: the page scrolls sideways on this screen");
+  for (const e of state.elements as any[]) {
+    let line = `[${e.n}] ${e.kind === "text" ? "text" : e.role || e.kind} "${e.name || e.text}"`;
+    if (e.value && e.value !== e.name) line += ` value "${e.value}"`;
+    if (e.options) line += ` options: ${e.options.join(" | ")}`;
+    if (e.focused) line += " (focused)";
+    if (e.small) line += ` (small target ${e.w}x${e.h})`;
+    if (e.placeholderOnly) line += " (no label: only a placeholder)";
+    lines.push(line);
+  }
+  const unnamed = (state.elements as any[]).filter((e) => e.kind !== "text" && !e.name);
+  if (unnamed.length) lines.push(`accessibility: ${unnamed.length} control(s) with no name: ${unnamed.map((e) => `[${e.n}]`).join(" ")}`);
+  if (state.events?.length) lines.push("SINCE THE LAST SCREEN:", ...state.events.map((e: string) => `  ${e}`));
+  console.log(lines.join("\n"));
+}
+
+async function start(words: string[], flags: Record<string, string | true>): Promise<void> {
+  const url = words[0];
+  if (!url || !/^https?:\/\//.test(url)) die("wat start <http(s) url> --as <persona>");
+  const as = typeof flags.as === "string" ? flags.as : die("wat start needs --as <persona> (wat personas lists them)");
+  const known = personas().find((p) => p.id === as);
+  const persona: Persona = known ?? {
+    id: as,
+    profile: typeof flags.profile === "string" ? flags.profile : "A visitor",
+    goal: typeof flags.goal === "string" ? flags.goal : "Use the main feature of the site",
+    device: "Desktop Chrome",
+  };
+  if (!/^[a-z0-9-]+$/.test(persona.id)) die("A persona id is lowercase letters, digits and dashes");
+  if (typeof flags.device === "string") persona.device = flags.device;
+  if (typeof flags.locale === "string") persona.locale = flags.locale;
+  if (flags.dark) persona.theme = "dark";
+  if (existsSync(stateFile(as))) await call(as, "stop").catch(() => undefined);
+  mkdirSync(RUN, { recursive: true });
+  const port = await freePort();
+  const keyFile = join(tmpdir(), `wat-${process.getuid?.() ?? "u"}-${port}.key`);
+  const settings = {
+    url,
+    persona: { id: persona.id, profile: persona.profile, goal: persona.goal, ...(persona.locale ? { locale: persona.locale } : {}) },
+    device: persona.device,
+    theme: persona.theme,
+    reduceMotion: persona.reduce_motion === true || flags["reduce-motion"] === true,
+    increaseContrast: persona.increase_contrast === true || flags["increase-contrast"] === true,
+    outDir: OUT,
+    port,
+    keyFile,
+  };
+  const log = join(RUN, `${as}.log`);
+  const child = spawn(process.execPath, [join(HERE, "wat.ts"), "serve", JSON.stringify(settings)], {
+    detached: true,
+    stdio: ["ignore", openSync(log, "w"), openSync(log, "a")],
+    env: process.env,
+  });
+  child.unref();
+  for (let i = 0; i < 120; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    if (existsSync(keyFile)) {
+      writeFileSync(stateFile(as), JSON.stringify({ port, keyFile, pid: child.pid, url }));
+      console.log(`${persona.id} opened ${url} on ${persona.device}${persona.locale ? `, ${persona.locale}` : ""}${persona.theme === "dark" ? ", dark mode" : ""}`);
+      show(await call(as, "look"));
+      return;
+    }
+    if (child.exitCode !== null) break;
+  }
+  die(`The browser did not start. Its log: ${relative(process.cwd(), log)}\n${existsSync(log) ? readFileSync(log, "utf8").slice(-1500) : ""}`);
+}
+
+/** Text typed by the tester: a literal, or a value read from the environment and kept by name. */
+function textArg(words: string[], flags: Record<string, string | true>): { text: unknown; params: unknown[]; values: Record<string, string> } {
+  for (const kind of ["secret", "param"] as const) {
+    const name = flags[kind];
+    if (typeof name !== "string") continue;
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) die(`--${kind} takes a variable name such as PASSWORD`);
+    const value = process.env[name] ?? (kind === "param" ? words[0] : undefined);
+    if (value === undefined) die(`Set ${name} in the environment first (the trace keeps the name, never the value)`);
+    return { text: { param: name }, params: [{ name, secret: kind === "secret" }], values: { [name]: value } };
+  }
+  const text = words[0];
+  if (text === undefined) die('Give the text to type, or --secret NAME / --param NAME');
+  return { text, params: [], values: {} };
+}
+
+async function page(cmd: string, words: string[], flags: Record<string, string | true>): Promise<void> {
+  const as = who(flags);
+  const why = typeof flags.why === "string" ? flags.why : undefined;
+  const n = words[0];
+  const needsNumber = ["click", "fill", "select", "check", "uncheck"].includes(cmd);
+  if (needsNumber && !/^\d+$/.test(n ?? "")) die(`wat ${cmd} <element number from the list>`);
+  switch (cmd) {
+    case "look":
+      return show(await call(as, "look"));
+    case "click":
+    case "check":
+    case "uncheck":
+      return show(await call(as, cmd, { n: Number(n), why }));
+    case "fill":
+      return show(await call(as, "fill", { n: Number(n), why, ...textArg(words.slice(1), flags) }));
+    case "select":
+      if (!words[1]) die('wat select N "option text"');
+      return show(await call(as, "select", { n: Number(n), option: words[1], why }));
+    case "press":
+      return show(await call(as, "press", { key: words[0], why }));
+    case "scroll":
+      return show(await call(as, "scroll", { direction: words[0] ?? "down", why }));
+    case "back":
+      return show(await call(as, "back", { why }));
+    case "goto":
+      if (!words[0]) die("wat goto /path");
+      return show(await call(as, "goto", { path: words[0], why }));
+    case "expect":
+    case "bug": {
+      if (words.length < 2) die(`wat ${cmd} visible|hidden <number or "text"> | url /path | title "text"`);
+      const out = await call(as, cmd, { what: words[0], value: words.slice(1).join(" ") });
+      if (out.error) die(`failed: ${out.error}`);
+      console.log(`${cmd === "bug" ? "bug recorded" : "check recorded"} on the last step: ${JSON.stringify(out.oracle.check)}`);
+      return;
+    }
+    case "save": {
+      const out = await call(as, "save", { name: words[0] });
+      if (out.error) die(`failed: ${out.error}`);
+      const test = compileFile(out.trace);
+      console.log(`trace: ${relative(process.cwd(), out.trace)}\ntest: ${relative(process.cwd(), test)}\nThe browser is back on the start page with a fresh session, for the next path.`);
+      return;
+    }
+  }
+}
+
+function compileFile(traceFile: string): string {
+  const compiled = compileToPlaywright(JSON.parse(readFileSync(traceFile, "utf8")));
+  const dir = join(dirname(dirname(traceFile)), "tests");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, compiled.path);
+  writeFileSync(file, compiled.content);
+  return file;
+}
+
+function compile(words: string[], flags: Record<string, string | true>): void {
+  const traces = words.length ? words : existsSync(join(OUT, "traces")) ? readdirSync(join(OUT, "traces")).filter((f) => f.endsWith(".trace.json")).map((f) => join(OUT, "traces", f)) : [];
+  if (!traces.length) die(`No trace found in ${relative(process.cwd(), join(OUT, "traces")) || "."}`);
+  let stale = 0;
+  for (const traceFile of traces) {
+    const compiled = compileToPlaywright(JSON.parse(readFileSync(traceFile, "utf8")));
+    const file = join(dirname(dirname(resolve(traceFile))), "tests", compiled.path);
+    if (flags.check) {
+      const found = existsSync(file) ? hashInTest(readFileSync(file, "utf8")) : undefined;
+      if (found !== compiled.traceHash || readFileSync(file, "utf8") !== compiled.content) {
+        stale++;
+        console.log(`stale: ${relative(process.cwd(), file)} (compile ${basename(traceFile)} again)`);
+      }
+      continue;
+    }
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, compiled.content);
+    console.log(`${basename(traceFile)} -> ${relative(process.cwd(), file)} (${compiled.sourceMap.length} steps)`);
+  }
+  if (flags.check) {
+    if (stale) die(`${stale} test(s) do not match their trace`);
+    console.log(`${traces.length} test(s) match their trace`);
+  }
+}
+
+function setup(): void {
+  mkdirSync(HOME, { recursive: true });
+  if (!existsSync(join(HOME, "package.json"))) writeFileSync(join(HOME, "package.json"), '{ "private": true }\n');
+  console.log(`Installing Playwright ${PLAYWRIGHT_VERSION} in ${HOME} ...`);
+  const npm = spawnSync("npm", ["install", "--no-audit", "--no-fund", `playwright@${PLAYWRIGHT_VERSION}`], { cwd: HOME, stdio: "inherit", shell: process.platform === "win32" });
+  if (npm.status !== 0) die("npm install failed");
+  const cli = join(HOME, "node_modules", "playwright", "cli.js");
+  const browsers = spawnSync(process.execPath, [cli, "install", "chromium", "webkit"], { stdio: "inherit" });
+  if (browsers.status !== 0) die("The browser download failed: run it again, or see https://playwright.dev/docs/browsers");
+  console.log("Ready. Desktop and Android personas use Chromium, iPhone personas use WebKit.");
+}
+
+async function main(): Promise<void> {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const { words, flags } = parse(rest);
+  switch (cmd) {
+    case "serve": {
+      const { loadPlaywright, serve } = await import("./browser.ts");
+      return serve(loadPlaywright(HOME), JSON.parse(words[0] as string));
+    }
+    case "setup":
+      return setup();
+    case "personas":
+      for (const p of personas()) console.log(`${p.id.padEnd(8)} ${p.device.padEnd(18)} ${p.locale ?? ""}  ${p.profile}\n${" ".repeat(9)}goal: ${p.goal}`);
+      return;
+    case "start":
+      return start(words, flags);
+    case "stop": {
+      const all = flags.all ? running() : [who(flags)];
+      for (const as of all) {
+        await call(as, "stop").catch(() => undefined);
+        rmSync(stateFile(as), { force: true });
+        console.log(`stopped ${as}`);
+      }
+      return;
+    }
+    case "compile":
+      return compile(words, flags);
+    case "look":
+    case "click":
+    case "fill":
+    case "select":
+    case "check":
+    case "uncheck":
+    case "press":
+    case "scroll":
+    case "back":
+    case "goto":
+    case "expect":
+    case "bug":
+    case "save":
+      return page(cmd, words, flags);
+    default: {
+      const doc = readFileSync(fileURLToPath(import.meta.url), "utf8").split("*/")[0] ?? "";
+      console.log(doc.replace(/^#!.*\n\/\*\*\n/, "").replace(/^ \* ?/gm, ""));
+      if (cmd && cmd !== "help") process.exit(2);
+    }
+  }
+}
+
+await main();

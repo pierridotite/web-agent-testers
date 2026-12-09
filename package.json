@@ -1,0 +1,23 @@
+{
+  "name": "web-agent-testers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI testers that use your website like real people, on desktop and phone, from your own Claude Code. Every path becomes a Playwright test.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/*.test.ts\"",
+    "demo": "node tests/serve-demo.ts 4173",
+    "replay": "playwright test",
+    "check": "npm run typecheck && npm test && node plugins/web-agent-testers/scripts/wat.ts compile --check examples/traces/*.trace.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.0"
+  }
+}

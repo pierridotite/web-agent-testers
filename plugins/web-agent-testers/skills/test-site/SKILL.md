@@ -1,0 +1,99 @@
+---
+name: test-site
+description: Test a website with AI testers that use it like real people (personas on desktop and phone browsers), report what goes wrong, and turn each path they take into a Playwright test that replays with no model. Use when the user asks to test, QA, beta-test or check a website or web app, or to write end-to-end tests from real usage.
+argument-hint: <url> [persona ids]
+---
+
+# Test a website with persona testers
+
+You coordinate testers. Each tester is one persona (a person with a profile, a goal, a
+device, a language) who uses the site in its own browser. You do not test yourself: you
+start the testers, then merge what they found.
+
+The command every tester uses is:
+
+```
+node "${CLAUDE_PLUGIN_ROOT}/scripts/wat.ts" <command>
+```
+
+Below it is written `wat`. Always write the full command above when you run it.
+
+## 1. The site
+
+The site is in the arguments: `$ARGUMENTS`. If there is no address, ask for one.
+
+Only test a site the user owns or is allowed to test. A local address
+(`http://localhost:3000`) is fine. If the user gives a production site that takes real
+orders or payments, say that testers will fill forms on it, and propose a staging or
+local address instead. Never let testers pay or enter real personal data.
+
+## 2. Check the browsers once
+
+Run `wat personas`. Then start nothing yet: check that Playwright is there by running
+`wat start <url> --as nadia` and then `wat stop --all`.
+
+If it says Playwright is not installed, tell the user that `wat setup` downloads
+Playwright and two browsers (Chromium and WebKit, a few hundred MB, into
+`~/.web-agent-testers`), and run it once they agree.
+
+## 3. Choose the personas
+
+`wat personas` lists them, each with a device:
+
+- desktop: `nadia` (Chrome, careful buyer), `paul` (Safari, dark mode, keyboard only)
+- phone: `tom` (small iPhone, in a hurry), `amelie` (Android, French, dark mode),
+  `lena` (big iPhone, German, reduced motion), `arjun` (Android, impatient, high contrast)
+
+Use the personas the user named. Otherwise take three: `nadia`, `tom` and `arjun`
+(one desktop, one iPhone, one Android). If the site targets one language or one kind of
+device, say which personas fit better and use them.
+
+## 4. Start one tester per persona, in parallel
+
+For each persona, start the `web-tester` agent of this plugin, all in the same message
+so that they run at the same time. Give each one exactly this, filled in:
+
+```
+Site: <url>
+Persona: <id>
+What the user wants checked: <the user's words, or "the main path of the site">
+The wat command: node "${CLAUDE_PLUGIN_ROOT}/scripts/wat.ts"
+```
+
+Each tester writes `web-agent-testers/runs/<persona>/report.md`, one trace per path in
+`web-agent-testers/traces/`, and one Playwright test per path in
+`web-agent-testers/tests/`.
+
+## 5. Merge the reports
+
+When every tester is done, read their reports and write `web-agent-testers/REPORT.md`:
+
+1. One line: the site, the date, the personas and their devices.
+2. The problems, most serious first. Merge the same problem seen by several personas into
+   one entry and say who saw it. Each entry: what happens, where (page address), on which
+   devices, the screenshot path, and how sure the tester was.
+3. What works well, in two or three lines.
+4. The tests: one line per file in `web-agent-testers/tests/`, with the path it guards and
+   the known bugs it reports.
+
+Then give the user a short summary: the three most important problems, and how to replay.
+
+## 6. Replay with no model
+
+The tests are plain Playwright tests. In the user's project:
+
+```
+npm install -D @playwright/test && npx playwright install
+BASE_URL=<url> npx playwright test web-agent-testers/tests
+```
+
+A test fails when the site no longer behaves as the persona saw it. A check recorded as a
+bug does not fail the test: it shows as a "known bug" annotation while the bug is there,
+and as "bug fixed" once it is gone. Values the tester typed from the environment
+(`--param`, `--secret`) must be set again at replay, for example `EMAIL=... npx playwright test`.
+
+If the user changes a trace by hand, run `wat compile` to write its test again, and
+`wat compile --check` in CI to make sure tests and traces agree.
+
+Suggest adding `web-agent-testers/runs/` and `web-agent-testers/run/` to `.gitignore`
+(screenshots and browser state), and committing `traces/` and `tests/`.

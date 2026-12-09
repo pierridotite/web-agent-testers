@@ -1,0 +1,16 @@
+{
+  "name": "web-agent-testers",
+  "displayName": "Web Agent Testers",
+  "description": "AI testers with personas use your website on desktop and phone browsers, report what goes wrong, and turn every path into a Playwright test that replays with no model",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pierre Raffalli",
+    "url": "https://www.linkedin.com/in/pierre-raffalli/"
+  },
+  "homepage": "https://github.com/pierridotite/web-agent-testers",
+  "repository": "https://github.com/pierridotite/web-agent-testers",
+  "license": "MIT",
+  "keywords": ["web", "testing", "playwright", "qa", "agents", "personas", "accessibility", "e2e"],
+  "supportUrl": "https://github.com/pierridotite/web-agent-testers/issues",
+  "privacyPolicyUrl": "https://github.com/pierridotite/web-agent-testers/blob/main/PRIVACY.md"
+}
