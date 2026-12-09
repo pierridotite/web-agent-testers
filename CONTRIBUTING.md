@@ -10,7 +10,7 @@ say so in the issue, and open draft pull requests early.
 ```
 npm install
 npx playwright install chromium webkit
-npm run check        # type check, unit tests, recorder tests, traces match their tests
+npm run check        # type check, unit tests, recorder tests, links, traces match their tests
 npm run replay       # replays examples/tests against the demo shop on both engines, no model
 ```
 
