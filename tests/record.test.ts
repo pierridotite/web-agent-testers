@@ -3,12 +3,13 @@
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, symlinkSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
 const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const CLI = join(ROOT, "node_modules/@playwright/test/cli.js");
 const OUT = mkdtempSync(join(tmpdir(), "wat-test-"));
 // The shop runs in its own process: execFileSync blocks this one while a command runs.
 let server: ChildProcess;
@@ -37,8 +38,7 @@ interface Result {
 /** Replays a compiled test as written, on one engine, from a folder where it finds @playwright/test. */
 function replay(name: string, browser: string): Result {
   if (!existsSync(join(OUT, "node_modules"))) symlinkSync(join(ROOT, "node_modules"), join(OUT, "node_modules"), "junction");
-  const cli = join(ROOT, "node_modules/@playwright/test/cli.js");
-  const json = execFileSync(process.execPath, [cli, "test", name, `--browser=${browser}`, "--reporter=json", "--trace=off", "--output", join(OUT, "test-results")], {
+  const json = execFileSync(process.execPath, [CLI, "test", name, `--browser=${browser}`, "--reporter=json", "--trace=off", "--output", join(OUT, "test-results")], {
     cwd: OUT,
     env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: "" },
     encoding: "utf8",
@@ -48,14 +48,49 @@ function replay(name: string, browser: string): Result {
   return JSON.parse(json).suites[0].specs[0].tests[0];
 }
 
+/** Replays a compiled test of OUT as written, on Chromium and on WebKit: the result on each engine. */
+function replayBoth(name: string): { projectName: string; status: string; error?: string }[] {
+  let json: string;
+  try {
+    json = execFileSync(process.execPath, [CLI, "test", name, "--config", join(OUT, "replay.config.mjs"), "--reporter=json", "--trace=off", "--output", join(OUT, "test-results")], {
+      cwd: OUT,
+      env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: "" },
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 120000,
+    });
+  } catch (e: any) {
+    // A replay that fails exits non-zero, and its JSON report still says which step failed and why
+    if (!String(e.stdout ?? "").trimStart().startsWith("{")) throw e;
+    json = e.stdout;
+  }
+  const report = JSON.parse(json);
+  const results = report.suites.flatMap((s: any) => s.specs).flatMap((spec: any) => spec.tests).map((t: any) => ({ projectName: t.projectName, status: t.results[0]?.status, error: t.results[0]?.error?.message }));
+  // Errors outside a test, such as a browser that does not start, come in report.errors
+  if (!results.length) throw new Error(`The replay of ${name} ran no test: ${report.errors?.map((e: any) => e.message).join("\n") || "none matched"}`);
+  return results;
+}
+
+function assertReplays(name: string): void {
+  const results = replayBoth(name);
+  assert.deepEqual(results.map((r) => r.projectName).sort(), ["chromium", "webkit"]);
+  for (const r of results) assert.equal(r.status, "passed", `${name} on ${r.projectName}: ${r.error}`);
+}
+
 before(async () => {
   server = spawn(process.execPath, [join(import.meta.dirname, "serve-demo.ts"), String(port)], { stdio: ["ignore", "pipe", "inherit"] });
   await new Promise((ready) => server.stdout?.once("data", ready));
+  // The compiled tests replay from OUT, where they find @playwright/test through this link
+  symlinkSync(join(ROOT, "node_modules"), join(OUT, "node_modules"), "junction");
+  writeFileSync(
+    join(OUT, "replay.config.mjs"),
+    'export default { testDir: "tests", retries: 0, projects: [{ name: "chromium", use: { browserName: "chromium" } }, { name: "webkit", use: { browserName: "webkit" } }] };\n',
+  );
 });
 
 after(() => {
   try {
-    wat("stop", "--all");
+    execFileSync(process.execPath, [WAT, "stop", "--all"], { env: { ...process.env, WAT_OUT: OUT }, stdio: "ignore", timeout: 120000 });
   } finally {
     server.kill();
   }
@@ -159,4 +194,40 @@ test("--browser runs a persona on another engine, and Firefox on a phone is refu
 
   // Playwright does not support phone emulation in Firefox: tom's iPhone SE is refused before a browser starts
   assert.throws(() => watAs("tom", "start", url, "--browser", "firefox"), /persona "tom": browser "firefox" needs a desktop device/);
+});
+
+test("a tab the site opens is followed, and the compiled test follows it too", () => {
+  // paul's device is Desktop Safari: recorded on WebKit, replayed on both engines
+  assert.match(watAs("paul", "start", `${url}help.html`), /tab 1 of 1/);
+  const opened = watAs("paul", "click", "5");
+  assert.match(opened, /help\.html "Help - Pebble Tea"  tab 1 of 2/);
+  assert.match(opened, /the site opened tab 2 \(\/terms\.html\): "wat tab 2" goes to it/);
+  assert.throws(() => watAs("paul", "tab", "3"), /There is no tab 3: 2 tab\(s\) are open/);
+  assert.match(watAs("paul", "tab", "2"), /terms\.html "Delivery terms - Pebble Tea"  tab 2 of 2/);
+  watAs("paul", "expect", "visible", "Sent within two working days, by post.");
+  assert.match(watAs("paul", "tab", "1"), /other tab: \[2\] .*terms\.html/);
+  assert.throws(() => watAs("paul", "tab", "1"), /already in tab 1/);
+  watAs("paul", "tab", "2");
+  assert.match(watAs("paul", "close"), /tab 1 of 1/);
+  assert.throws(() => watAs("paul", "close"), /This is the only tab/);
+
+  // The chat is a popup that closes itself once the message is sent: the path goes on in tab 1
+  watAs("paul", "click", "8");
+  watAs("paul", "tab", "2");
+  watAs("paul", "fill", "3", "Do you send to Belgium?");
+  const sent = watAs("paul", "click", "4");
+  assert.match(sent, /the site closed tab 2, the one you were in: you are back in tab 1/);
+  assert.match(sent, /help\.html "Help - Pebble Tea"  tab 1 of 1/);
+  watAs("paul", "expect", "visible", "Thanks for your message. We answer by email within a day.");
+  watAs("paul", "save", "ask-a-question");
+
+  const trace = JSON.parse(readFileSync(join(OUT, "traces", "paul-ask-a-question.trace.json"), "utf8"));
+  const kinds = trace.steps.map((s: { action: { kind: string } }) => s.action.kind);
+  assert.deepEqual(kinds, ["goto", "click", "switchTab", "switchTab", "switchTab", "closeTab", "click", "switchTab", "fill", "click", "switchTab"]);
+  assert.deepEqual(trace.steps[10].action, { kind: "switchTab", tab: 1, closed: true });
+  assert.equal(trace.steps[10].intent, "The site closed tab 2: back to tab 1");
+  const spec = readFileSync(join(OUT, "tests", "paul-ask-a-question.spec.ts"), "utf8");
+  assert.match(spec, /async \(\{ page, context \}\) => \{/);
+  assert.match(spec, /await closesTab\(page, async \(\) => \{\n\s+await page\.getByRole\("button", \{ name: "Send", exact: true \}\)\.click\(\);\n\s+\}\);/);
+  assertReplays("paul-ask-a-question");
 });

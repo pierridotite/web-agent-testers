@@ -16,6 +16,7 @@
 - A seventh persona: ines, a teacher who reads Spanish, on Desktop Firefox. `wat setup` downloads Firefox too, and checks that it starts.
 - The replay configs have a firefox project that replays the desktop paths (Playwright does not support phone emulation in Firefox), in CI too.
 - An example path recorded by ines in Firefox, and a test that records a path as ines and replays its compiled test on Firefox with no edit.
+- Testers follow the tabs a site opens (a link to a new tab, a popup): `wat tab N` goes to one, `wat close` closes it, and when a popup closes itself the tester is back in the first tab. The compiled test follows the same tabs, and waits for a popup to close itself (`switchTab` with `closed: true`). New trace actions `switchTab` and `closeTab`.
 
 First version.
 

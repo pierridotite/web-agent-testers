@@ -43,29 +43,38 @@ function escapeRegExp(value: string): string {
   return value.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 }
 
-function actionLine(action: Action): string {
+/** The lines of one action. `page` is the tab the path is in: a tab step points it to another one. */
+function actionLines(action: Action): string[] {
   switch (action.kind) {
     case "goto":
-      return `await page.goto(${q(action.path)});`;
+      return [`await page.goto(${q(action.path)});`];
     case "click":
-      return `await ${locator(action.target)}.click();`;
+      return [`await ${locator(action.target)}.click();`];
     case "hover":
-      return `await ${locator(action.target)}.hover();`;
+      return [`await ${locator(action.target)}.hover();`];
     case "fill":
-      return `await ${locator(action.target)}.fill(${action.text === "" ? '""' : text(action.text)});`;
+      return [`await ${locator(action.target)}.fill(${action.text === "" ? '""' : text(action.text)});`];
     case "select":
-      return `await ${locator(action.target)}.selectOption({ label: ${text(action.option)} });`;
+      return [`await ${locator(action.target)}.selectOption({ label: ${text(action.option)} });`];
     case "check":
-      return `await ${locator(action.target)}.check();`;
+      return [`await ${locator(action.target)}.check();`];
     case "uncheck":
-      return `await ${locator(action.target)}.uncheck();`;
+      return [`await ${locator(action.target)}.uncheck();`];
     case "press":
-      return `await page.keyboard.press(${q(action.key)});`;
+      return [`await page.keyboard.press(${q(action.key)});`];
     case "scroll":
-      return `await page.evaluate(() => window.scrollBy(0, ${action.direction === "up" ? "-" : ""}Math.round(window.innerHeight * 0.6)));`;
+      return [`await page.evaluate(() => window.scrollBy(0, ${action.direction === "up" ? "-" : ""}Math.round(window.innerHeight * 0.6)));`];
     case "back":
-      return "await page.goBack();";
+      return ["await page.goBack();"];
+    case "switchTab":
+      return [`page = await tab(context, ${action.tab});`];
+    case "closeTab":
+      return ["await page.close();", "page = await tab(context, 1);"];
   }
+}
+
+function usesTabs(trace: Trace): boolean {
+  return trace.steps.some((s) => s.action.kind === "switchTab" || s.action.kind === "closeTab");
 }
 
 /** One assertion. `options` (such as a shorter timeout for a known bug) goes last in the matcher's arguments. */
@@ -128,7 +137,10 @@ export function compileToPlaywright(value: unknown): CompiledTest {
   const origin = typeof trace.evidence?.origin === "string" ? trace.evidence.origin : undefined;
   const params = trace.params.map((p) => p.name);
   const hasBug = trace.steps.some((s) => s.checkpoints.some((o) => o.observed === "failed"));
+  const tabs = usesTabs(trace);
   const run = [...(params.length ? params.map((n) => `${n}=...`) : []), "BASE_URL=https://your.site", "npx playwright test <this file>"].join(" ");
+  // Only a path that uses tabs needs the browser context and the types of the tab helper
+  const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext", "type Page"] : [])];
 
   const lines: string[] = [
     "// Compiled by web-agent-testers from an Explore-Compile-Replay trace.",
@@ -137,7 +149,7 @@ export function compileToPlaywright(value: unknown): CompiledTest {
     `// Trace hash: sha256:${hashTrace(trace)}`,
     "// Do not edit by hand. Change the trace and compile again.",
     `// Run: ${run}`,
-    'import { test, expect, devices } from "@playwright/test";',
+    `import { ${names.join(", ")} } from "@playwright/test";`,
     "",
     ...useLines(trace, origin),
   ];
@@ -167,16 +179,52 @@ export function compileToPlaywright(value: unknown): CompiledTest {
       "}",
     );
   }
-  lines.push("", `test(${q(oneLine(`${trace.persona.id}: ${trace.persona.goal}`))}, async ({ page }) => {`);
+  if (tabs) {
+    // Waits for the tab instead of sleeping: the site may open it a moment after the click
+    lines.push(
+      "",
+      "/** Tab n, counted from 1 in the order the tabs opened, once it is open. The steps after this one act in it. */",
+      "async function tab(context: BrowserContext, n: number): Promise<Page> {",
+      "  await expect.poll(() => context.pages().length, { message: `tab ${n} should be open` }).toBeGreaterThanOrEqual(n);",
+      "  const page = context.pages()[n - 1] as Page;",
+      "  await page.bringToFront();",
+      '  await page.waitForLoadState("domcontentloaded");',
+      "  return page;",
+      "}",
+    );
+  }
+  if (trace.steps.some((s) => s.action.kind === "switchTab" && s.action.closed)) {
+    // A popup that closes itself: Playwright may say the tab is closed before the click returns
+    lines.push(
+      "",
+      "/** Runs a step after which the site closes this tab, and waits until it is closed. */",
+      "async function closesTab(page: Page, step: () => Promise<void>): Promise<void> {",
+      "  await step().catch((error: Error) => {",
+      "    if (!/closed/i.test(error.message)) throw error;",
+      "  });",
+      '  await expect.poll(() => page.isClosed(), { message: "the site should close this tab" }).toBe(true);',
+      "}",
+    );
+  }
+  lines.push("", `test(${q(oneLine(`${trace.persona.id}: ${trace.persona.goal}`))}, async ({ ${tabs ? "page, context" : "page"} }) => {`);
 
   const sourceMap: SourceRange[] = [];
-  for (const step of trace.steps) {
+  for (const [i, step] of trace.steps.entries()) {
     const startLine = lines.length + 1;
     const title = oneLine(step.intent ? `${step.id}: ${step.intent}` : step.id);
     lines.push(`  await test.step(${q(title)}, async () => {`);
-    lines.push(`    ${actionLine(step.action)}`);
+    const next = trace.steps[i + 1]?.action;
+    // The site closes the tab during this step: the checks of the path run in the next tab
+    const closes = next?.kind === "switchTab" && next.closed === true;
+    if (closes) {
+      lines.push("    await closesTab(page, async () => {");
+      for (const line of actionLines(step.action)) lines.push(`      ${line}`);
+      lines.push("    });");
+    } else {
+      for (const line of actionLines(step.action)) lines.push(`    ${line}`);
+    }
     for (const oracle of step.checkpoints) lines.push(...oracleLines(oracle, "    "));
-    for (const oracle of trace.invariants) lines.push(...oracleLines(oracle, "    "));
+    if (!closes) for (const oracle of trace.invariants) lines.push(...oracleLines(oracle, "    "));
     lines.push("  });");
     sourceMap.push({ stepId: step.id, startLine, endLine: lines.length });
   }

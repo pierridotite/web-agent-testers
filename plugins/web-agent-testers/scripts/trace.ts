@@ -34,6 +34,12 @@ export type Target =
   | { placeholder: Text; nth?: number }
   | { text: Text; nth?: number };
 
+/**
+ * What a tester may do. Tabs are counted from 1 in the order they opened, among the ones still
+ * open: `switchTab` goes to a tab the site opened (or back to one), and the steps after it act
+ * in that tab. After `closeTab`, the path goes on in tab 1. A `switchTab` with `closed: true` follows
+ * a step after which the site closed the tab the path was in, such as a popup that closes itself.
+ */
 export type Action =
   | { kind: "goto"; path: string }
   | { kind: "click"; target: Target }
@@ -44,7 +50,9 @@ export type Action =
   | { kind: "uncheck"; target: Target }
   | { kind: "press"; key: string }
   | { kind: "scroll"; direction: "up" | "down" }
-  | { kind: "back" };
+  | { kind: "back" }
+  | { kind: "switchTab"; tab: number; closed?: true }
+  | { kind: "closeTab" };
 
 export type Check =
   | { kind: "visible"; target: Target }
@@ -206,7 +214,13 @@ export function parseAction(value: unknown, where: string): Action {
       if (a.direction !== "up" && a.direction !== "down") fail(where, 'direction is "up" or "down"');
       break;
     case "back":
+    case "closeTab":
       only(a, ["kind"], where);
+      break;
+    case "switchTab":
+      only(a, ["kind", "tab", "closed"], where);
+      if (!Number.isInteger(a.tab) || (a.tab as number) < 1) fail(where, "tab is a number from 1 (tabs are counted in the order they opened)");
+      if (a.closed !== undefined && a.closed !== true) fail(where, "closed is true (the site closed the tab the path was in) or left out");
       break;
     default:
       fail(where, `unknown action "${String(a.kind)}"`);

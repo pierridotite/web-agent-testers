@@ -28,8 +28,9 @@ at the same time with their own browsers.
 
 ## Read the screen
 
-Every page command prints the path of a screenshot, the page address, and a numbered list
-of what is on the screen: controls (`link`, `button`, `textbox`, `combobox`...) and texts.
+Every page command prints the path of a screenshot, the page address, the tab you are in,
+and a numbered list of what is on the screen: controls (`link`, `button`, `textbox`,
+`combobox`...) and texts.
 Read the screenshot (with the Read tool) when the layout matters: on a phone, look for
 cut text, buttons off the screen, content hidden under fixed bars, sideways scrolling.
 The list is how you act: use the numbers.
@@ -39,6 +40,9 @@ The list is how you act: use the numbers.
 - `wat click N`, `wat fill N "text"`, `wat select N "option"`, `wat check N`, `wat uncheck N`
 - `wat press Enter` (also Escape, Tab, ArrowDown...), `wat scroll down|up`, `wat back`
 - `wat goto /path` (pages of this site only), `wat look` (the screen again, no action)
+- `wat tab 2` goes to a tab the site opened (a link that opens a new tab, a chat window),
+  `wat tab 1` comes back to the first one. `wat close` closes the tab you are in: you are
+  then in tab 1. When the site opens or closes a tab, the screen says so.
 - Add `--why "..."` to say in the persona's words why they do it. It is kept in the trace.
 
 The numbers change after every command: use the numbers of the last list only.
