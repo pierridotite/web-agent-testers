@@ -89,7 +89,12 @@ When every tester is done, read their reports and write `web-agent-testers/REPOR
 4. The tests: one line per file in `web-agent-testers/tests/`, with the path it guards and
    the known bugs it reports.
 
-Then give the user a short summary: the three most important problems, and how to replay.
+Then run `wat report`. It writes `web-agent-testers/report/index.html` and one page per
+persona: each path as a strip of screenshots, each problem with its screenshot and the
+check that failed. The pages open from the disk, with no server and no model.
+
+Then give the user a short summary: the three most important problems, the path of
+`report/index.html`, and how to replay.
 
 ## 6. Replay with no model
 
@@ -108,5 +113,7 @@ and as "bug fixed" once it is gone. Values the tester typed from the environment
 If the user changes a trace by hand, run `wat compile` to write its test again, and
 `wat compile --check` in CI to make sure tests and traces agree.
 
-Suggest adding `web-agent-testers/runs/` and `web-agent-testers/run/` to `.gitignore`
-(screenshots, run logs and browser state), and committing `traces/` and `tests/`.
+Suggest adding `web-agent-testers/runs/`, `web-agent-testers/run/` and
+`web-agent-testers/report/` to `.gitignore` (screenshots, run logs, browser state, and the
+report that shows those screenshots), and committing `traces/` and `tests/`. To share the
+report, share the whole `web-agent-testers/` folder: its pages show the screenshots of `runs/`.

@@ -1,0 +1,77 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-quick-look",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Where is the phone number?",
+      "evidence": {
+        "screen": "runs/tom/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Contact <us>"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Call us"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/004.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://shop.test"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T10:02:30.000Z",
+    "agent": "made-up fixture for tests/report.test.ts"
+  }
+}

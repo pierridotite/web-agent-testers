@@ -1,5 +1,6 @@
 node_modules/
 web-agent-testers/run/
 web-agent-testers/runs/
+web-agent-testers/report/
 test-results/
 playwright-report/

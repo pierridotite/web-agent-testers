@@ -43,8 +43,9 @@ In Claude Code:
 
 The first run offers to download Playwright and three browsers (Chromium, WebKit, Firefox)
 into `~/.web-agent-testers`. You get `web-agent-testers/REPORT.md` (the problems, most
-serious first, merged across personas), one test per path in `web-agent-testers/tests/`,
-and the screenshots. Then, with no model:
+serious first, merged across personas), one test per path in `web-agent-testers/tests/`, the
+screenshots, and `web-agent-testers/report/index.html`: the run as pages that open in a
+browser, each problem with its screenshot. Then, with no model:
 
 ```
 npm install -D @playwright/test && npx playwright install

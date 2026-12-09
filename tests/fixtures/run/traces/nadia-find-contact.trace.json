@@ -1,0 +1,95 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-find-contact",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/009.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Delivery"
+        }
+      },
+      "checkpoints": [],
+      "intent": "How long does delivery take?",
+      "evidence": {
+        "screen": "runs/nadia/010.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Contact <us>"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Opening hours"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "She wants to call before ordering again",
+      "evidence": {
+        "screen": "runs/nadia/011.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Pebble Tea"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/012.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://shop.test"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T10:06:30.000Z",
+    "agent": "made-up fixture for tests/report.test.ts"
+  }
+}
