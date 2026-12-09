@@ -1,6 +1,10 @@
 # Contributing
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome. Big pieces of work are tracked as issues labelled
+`roadmap`, grouped in milestones: pick one, say so in the issue, and open draft pull
+requests early.
+
+## Set up
 
 ```
 npm install
@@ -9,8 +13,26 @@ npm run check        # type check, unit tests, recorder test, traces match their
 npm run replay       # replays examples/tests against the demo shop, no model
 ```
 
+## Rules of the code
+
 - The compiler is pure: the same trace gives the same bytes. Change `examples/traces/` and
   run `node plugins/web-agent-testers/scripts/wat.ts compile examples/traces/*.trace.json`.
 - Keep the plugin free of dependencies other than Playwright.
+- The trace format is ECR's `ecr.trace/0`. A new action or check is a format change:
+  describe it in the pull request so it can be proposed to
+  [explore-compile-replay](https://github.com/pierridotite/explore-compile-replay) too.
 - Personas live in `plugins/web-agent-testers/personas.json`. A new one needs a reason a
   real person would use the site differently (device, language, setting, habit).
+- A claim in the README or in `docs/runs/` needs proof in the repo: a trace, a test, a
+  screenshot, or a script that gives the number.
+- Never commit secrets, sign-in state or real user data. Tests use made-up data.
+
+## Pull requests
+
+- One topic per pull request, with a test for each behaviour change.
+- `npm run check` and CI green before review.
+- Short English commit messages.
+
+## Maintainers
+
+- Pierre Raffalli ([@pierridotite](https://github.com/pierridotite)): architecture, releases.
