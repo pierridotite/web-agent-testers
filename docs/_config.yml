@@ -1,0 +1,6 @@
+# The docs site: GitHub Pages builds docs/ with Jekyll (.github/workflows/docs-site.yml).
+title: web-agent-testers
+description: AI testers use your website like real people, on desktop and phone. Every path they take becomes a Playwright test.
+theme: jekyll-theme-primer
+plugins:
+  - jekyll-relative-links
