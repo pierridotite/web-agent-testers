@@ -1,0 +1,151 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-clear-everything",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Add his tasks fast, tick them all, and clear the list",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/examples/react/dist/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Gym"
+      },
+      "checkpoints": [],
+      "intent": "Types a task fast",
+      "evidence": {
+        "screen": "runs/arjun/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Lab report"
+      },
+      "checkpoints": [],
+      "intent": "Types a task fast",
+      "evidence": {
+        "screen": "runs/arjun/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/006.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "check",
+        "target": {
+          "testId": "toggle-all"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s6-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "0 items left!"
+            }
+          }
+        }
+      ],
+      "intent": "Taps the arrow to tick everything at once",
+      "evidence": {
+        "screen": "runs/arjun/007.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Clear completed"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Gym"
+            }
+          }
+        },
+        {
+          "id": "s7-notVisible-2",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Lab report"
+            }
+          }
+        }
+      ],
+      "intent": "Clears the done tasks (a thin 19 px high button)",
+      "evidence": {
+        "screen": "runs/arjun/008.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8080"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T15:31:32.179Z",
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
+  }
+}

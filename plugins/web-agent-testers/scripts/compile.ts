@@ -49,6 +49,8 @@ function actionLine(action: Action): string {
       return `await page.goto(${q(action.path)});`;
     case "click":
       return `await ${locator(action.target)}.click();`;
+    case "hover":
+      return `await ${locator(action.target)}.hover();`;
     case "fill":
       return `await ${locator(action.target)}.fill(${action.text === "" ? '""' : text(action.text)});`;
     case "select":
@@ -75,7 +77,8 @@ function checkLine(check: Check, options?: string): string {
     case "notVisible":
       return `await expect(${locator(check.target)}.filter({ visible: true })).toHaveCount(${last("0")});`;
     case "url":
-      return `await expect(page).toHaveURL(${last(`/^[^:]+:\\/\\/[^/]+${escapeRegExp(check.path)}(#.*)?$/`)});`;
+      // A path with a hash (#/active) must match it; a path without one matches any hash
+      return `await expect(page).toHaveURL(${last(`/^[^:]+:\\/\\/[^/]+${escapeRegExp(check.path)}${check.path.includes("#") ? "" : "(#.*)?"}$/`)});`;
     case "title":
       return `await expect(page).toHaveTitle(${last(text(check.text))});`;
   }

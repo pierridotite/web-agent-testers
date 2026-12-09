@@ -4,8 +4,8 @@
  *
  *   wat setup                                  install Playwright and its browsers once
  *   wat personas                               the personas you can test as
- *   wat start <url> --as <persona>             open the site in the persona's browser
- *   wat look | click N | fill N "text" | select N "option" | check N | uncheck N
+ *   wat start <url> --as <persona> [--goal "..."]   open the site in the persona's browser
+ *   wat look | click N | hover N | fill N "text" | select N "option" | check N | uncheck N
  *   wat press Enter | scroll down|up | back | goto /path
  *   wat expect visible|hidden N|"text" | url /path | title "text"   a check that holds now
  *   wat bug    visible|hidden N|"text" | url /path | title "text"   a check that should hold and does not
@@ -149,6 +149,7 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
     device: "Desktop Chrome",
   };
   if (!/^[a-z0-9-]+$/.test(persona.id)) die("A persona id is lowercase letters, digits and dashes");
+  if (typeof flags.goal === "string") persona.goal = flags.goal;
   if (typeof flags.device === "string") persona.device = flags.device;
   if (typeof flags.locale === "string") persona.locale = flags.locale;
   if (flags.dark) persona.theme = "dark";
@@ -206,12 +207,13 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
   const as = who(flags);
   const why = typeof flags.why === "string" ? flags.why : undefined;
   const n = words[0];
-  const needsNumber = ["click", "fill", "select", "check", "uncheck"].includes(cmd);
+  const needsNumber = ["click", "hover", "fill", "select", "check", "uncheck"].includes(cmd);
   if (needsNumber && !/^\d+$/.test(n ?? "")) die(`wat ${cmd} <element number from the list>`);
   switch (cmd) {
     case "look":
       return show(await call(as, "look"));
     case "click":
+    case "hover":
     case "check":
     case "uncheck":
       return show(await call(as, cmd, { n: Number(n), why }));
@@ -241,8 +243,8 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
       const out = await call(as, "save", { name: words[0] });
       if (out.error) die(`failed: ${out.error}`);
       const test = compileFile(out.trace);
-      console.log(`trace: ${relative(process.cwd(), out.trace)}\ntest: ${relative(process.cwd(), test)}\nThe browser is back on the start page with a fresh session, for the next path.`);
-      return;
+      console.log(`trace: ${relative(process.cwd(), out.trace)}\ntest: ${relative(process.cwd(), test)}\nThe browser is back on the start page with a fresh session, for the next path:`);
+      return show(await call(as, "look"));
     }
   }
 }
@@ -321,6 +323,7 @@ async function main(): Promise<void> {
       return compile(words, flags);
     case "look":
     case "click":
+    case "hover":
     case "fill":
     case "select":
     case "check":

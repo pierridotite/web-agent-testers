@@ -1,0 +1,188 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-plan-the-week",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Plan her week: add tasks, tick the done ones, remove the ones she drops",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/examples/react/dist/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Pay the electricity bill"
+      },
+      "checkpoints": [],
+      "intent": "Writes down a task for this week",
+      "evidence": {
+        "screen": "runs/nadia/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Saves the task",
+      "evidence": {
+        "screen": "runs/nadia/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Call the accountant"
+      },
+      "checkpoints": [],
+      "intent": "Writes down a task for this week",
+      "evidence": {
+        "screen": "runs/nadia/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Saves the task",
+      "evidence": {
+        "screen": "runs/nadia/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Book train to Lyon"
+      },
+      "checkpoints": [],
+      "intent": "Writes down a task for this week",
+      "evidence": {
+        "screen": "runs/nadia/006.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "3 items left!"
+            }
+          }
+        }
+      ],
+      "intent": "Saves the task",
+      "evidence": {
+        "screen": "runs/nadia/007.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "check",
+        "target": {
+          "testId": "todo-item-toggle",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s8-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "2 items left!"
+            }
+          }
+        }
+      ],
+      "intent": "The bill is paid, she ticks it",
+      "evidence": {
+        "screen": "runs/nadia/008.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Active"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Pay the electricity bill"
+            }
+          }
+        },
+        {
+          "id": "s9-url-2",
+          "check": {
+            "kind": "url",
+            "path": "/examples/react/dist/#/active"
+          }
+        }
+      ],
+      "intent": "Shows only what is left to do",
+      "evidence": {
+        "screen": "runs/nadia/009.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8080"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T15:30:08.349Z",
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
+  }
+}

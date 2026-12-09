@@ -112,6 +112,6 @@
   },
   "provenance": {
     "exploredAt": "2026-12-09T12:38:12.555Z",
-    "agent": "web-agent-testers (commands typed by hand, as an agent would)"
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
   }
 }

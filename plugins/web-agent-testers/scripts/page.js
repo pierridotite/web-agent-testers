@@ -10,7 +10,8 @@ export function listElements() {
   const CONTROL =
     'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=checkbox],' +
     '[role=radio],[role=tab],[role=switch],[role=menuitem],[role=option],[role=combobox],[role=slider],[contenteditable=""],[contenteditable=true]';
-  const TEXT = 'h1,h2,h3,h4,h5,h6,p,li,td,th,dt,dd,figcaption,blockquote,legend,label,img[alt],[role=alert],[role=status]';
+  const TEXT = 'h1,h2,h3,h4,h5,h6,p,li,td,th,dt,dd,figcaption,blockquote,legend,label,span,strong,em,b,small,div,output,img[alt],[role=alert],[role=status]';
+  const ownText = (el) => el.tagName === 'IMG' || Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
   const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
   const roleOf = (el) => {
     const explicit = el.getAttribute('role');
@@ -58,11 +59,22 @@ export function listElements() {
     const cy = r.top + r.height / 2;
     if (r.width < 2 || r.height < 2 || cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) return null;
     const s = getComputedStyle(el);
-    if (s.visibility === 'hidden' || Number(s.opacity) === 0) return null;
-    const top = document.elementFromPoint(cx, cy);
-    if (!top) return null;
-    if (top === el || el.contains(top) || (el.labels && Array.from(el.labels).some((l) => l.contains(top)))) return r;
+    // A checkbox drawn by its label (opacity 0 over a picture) can still be tapped, as Playwright knows
+    if (s.visibility === 'hidden' || (Number(s.opacity) === 0 && !/^(checkbox|radio|file)$/.test(el.type || ''))) return null;
+    // Visible if a point of it is on top: its centre, or a point to the left or right (another
+    // element's empty box, such as a full-width list of links, can cover the centre of a short text)
+    const hit = (top) => top && (top === el || el.contains(top) || (el.labels && Array.from(el.labels).some((l) => l.contains(top))));
+    for (const fx of [0.5, 0.2, 0.8]) {
+      const x = r.left + r.width * fx;
+      if (x >= 0 && x <= innerWidth && hit(document.elementFromPoint(x, cy))) return r;
+    }
     return null;
+  };
+  // WCAG 2.5.8 leaves a link inside a sentence out of the target size rule
+  const inProse = (el) => {
+    if (el.tagName !== 'A' || getComputedStyle(el).display !== 'inline') return false;
+    const block = el.closest('p,li,dd,td,blockquote,figcaption');
+    return !!block && clean(block.innerText).length > clean(el.innerText).length + 10;
   };
   const valueOf = (el) => {
     if (/^(checkbox|radio)$/.test(el.type || '')) return el.checked ? 'checked' : 'not checked';
@@ -72,10 +84,17 @@ export function listElements() {
     return '';
   };
   const kept = [];
+  const keptText = new Set();
   const out = [];
   for (const el of document.querySelectorAll(CONTROL + ',' + TEXT)) {
     const control = el.matches(CONTROL);
     if (!control && el.parentElement && el.parentElement.closest(CONTROL)) continue; // text inside a control
+    if (!control && !ownText(el)) continue; // only its children hold text: they are listed instead
+    if (!control) {
+      let up = el.parentElement;
+      while (up && !keptText.has(up)) up = up.parentElement;
+      if (up) continue; // part of a text already listed
+    }
     if (!control && el.querySelector(CONTROL) && clean(el.innerText).length > 120) continue; // a big block of controls
     const r = onScreen(el);
     if (!r) continue;
@@ -83,6 +102,7 @@ export function listElements() {
     if (!control && !name) continue;
     const field = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable;
     kept.push(el);
+    if (!control) keptText.add(el);
     out.push({
       n: kept.length,
       kind: control ? (field ? 'field' : 'control') : 'text',
@@ -95,7 +115,7 @@ export function listElements() {
       value: valueOf(el).slice(0, 80),
       options: el.tagName === 'SELECT' ? Array.from(el.options).map((o) => clean(o.text)).slice(0, 30) : undefined,
       focused: el === document.activeElement,
-      small: control && (r.width < 24 || r.height < 24),
+      small: control && (r.width < 24 || r.height < 24) && !inProse(el),
       placeholderOnly: field && !labelOf(el) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !!el.getAttribute('placeholder'),
       x: Math.round(r.left),
       y: Math.round(r.top),

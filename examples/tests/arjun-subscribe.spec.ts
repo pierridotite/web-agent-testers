@@ -1,7 +1,7 @@
 // Compiled by web-agent-testers from an Explore-Compile-Replay trace.
 // https://github.com/pierridotite/web-agent-testers
 // Trace: arjun-subscribe
-// Trace hash: sha256:0706b1d0861cec650bc52f971a00c49a1762441ad3a52de603cde7b4eab3d8c2
+// Trace hash: sha256:6e6dcecd709ddb55c3592b733ba4d9a571db81bcb81259cfba54c3ceb497ed4b
 // Do not edit by hand. Change the trace and compile again.
 // Run: BASE_URL=https://your.site npx playwright test <this file>
 import { test, expect, devices } from "@playwright/test";

@@ -170,6 +170,9 @@ export class Recorder {
       case "click":
         await this.locatorFor(action.target).click(timeout);
         return;
+      case "hover":
+        await this.locatorFor(action.target).hover(timeout);
+        return;
       case "fill":
         await this.locatorFor(action.target).fill(typeof action.text === "string" ? action.text : (values.get(action.text.param) ?? ""), timeout);
         return;
@@ -219,7 +222,7 @@ export class Recorder {
           return (await this.locatorFor(check.target).filter({ visible: true }).count()) === 0;
         case "url": {
           const url = new URL(this.page.url());
-          return url.pathname + url.search === check.path;
+          return url.pathname + url.search + url.hash === check.path || (!check.path.includes("#") && url.pathname + url.search === check.path);
         }
         case "title":
           return (await this.page.title()) === check.text;
@@ -322,6 +325,7 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "select":
       await rec.run({ kind: "select", target: await element(), option: a.option as Text }, intent);
       return rec.screen();
+    case "hover":
     case "check":
     case "uncheck":
       await rec.run({ kind: cmd.do, target: await element() }, intent);
@@ -339,7 +343,7 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "goto": {
       const url = new URL(String(a.path), rec.origin);
       if (url.origin !== rec.origin) throw new Error(`goto opens pages of the site under test only (${rec.origin}); follow its links to go elsewhere`);
-      await rec.run({ kind: "goto", path: url.pathname + url.search }, intent);
+      await rec.run({ kind: "goto", path: url.pathname + url.search + url.hash }, intent);
       return rec.screen();
     }
     case "expect":
@@ -358,8 +362,8 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
 async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<Check> {
   const what = String(a.what);
   if (what === "url") {
-    const url = new URL(String(a.value), rec.origin);
-    return { kind: "url", path: url.pathname + url.search };
+    const url = new URL(String(a.value), rec.page.url());
+    return { kind: "url", path: url.pathname + url.search + url.hash };
   }
   if (what === "title") return { kind: "title", text: String(a.value) };
   if (what !== "visible" && what !== "hidden") throw new Error("wat expect|bug visible|hidden <number or text> | url <path> | title <text>");

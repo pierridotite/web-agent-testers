@@ -29,6 +29,7 @@ export type Target =
 export type Action =
   | { kind: "goto"; path: string }
   | { kind: "click"; target: Target }
+  | { kind: "hover"; target: Target }
   | { kind: "fill"; target: Target; text: Text }
   | { kind: "select"; target: Target; option: Text }
   | { kind: "check"; target: Target }
@@ -172,6 +173,7 @@ export function parseAction(value: unknown, where: string): Action {
       path(a.path, where);
       break;
     case "click":
+    case "hover":
     case "check":
     case "uncheck":
       only(a, ["kind", "target"], where);

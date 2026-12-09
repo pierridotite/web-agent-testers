@@ -1,0 +1,105 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-drop-a-task",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Plan her week: add tasks, tick the done ones, remove the ones she drops",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/examples/react/dist/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/010.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Renew passport"
+      },
+      "checkpoints": [],
+      "intent": "Adds a task",
+      "evidence": {
+        "screen": "runs/nadia/011.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Saves it",
+      "evidence": {
+        "screen": "runs/nadia/013.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "hover",
+        "target": {
+          "testId": "todo-item-label"
+        }
+      },
+      "checkpoints": [],
+      "intent": "She drops this one and looks for a way to remove it",
+      "evidence": {
+        "screen": "runs/nadia/014.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "todo-item-button"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Renew passport"
+            }
+          }
+        }
+      ],
+      "intent": "Removes the task",
+      "evidence": {
+        "screen": "runs/nadia/015.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8080"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T15:30:18.232Z",
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
+  }
+}

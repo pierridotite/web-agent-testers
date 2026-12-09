@@ -1,0 +1,180 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-remove-an-item",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Keep her shopping list for the night shift, and remove what she no longer needs",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/examples/react/dist/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Lait"
+      },
+      "checkpoints": [],
+      "intent": "Ajoute un article \u00e0 sa liste",
+      "evidence": {
+        "screen": "runs/amelie/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Valide",
+      "evidence": {
+        "screen": "runs/amelie/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Pain"
+      },
+      "checkpoints": [],
+      "intent": "Ajoute un article \u00e0 sa liste",
+      "evidence": {
+        "screen": "runs/amelie/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "intent": "Valide",
+      "evidence": {
+        "screen": "runs/amelie/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "testId": "text-input"
+        },
+        "text": "Caf\u00e9"
+      },
+      "checkpoints": [],
+      "intent": "Ajoute un article \u00e0 sa liste",
+      "evidence": {
+        "screen": "runs/amelie/006.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s7-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "3 items left!"
+            }
+          }
+        }
+      ],
+      "intent": "Valide",
+      "evidence": {
+        "screen": "runs/amelie/008.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Pain"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Touche \u00ab Pain \u00bb pour le retirer",
+      "evidence": {
+        "screen": "runs/amelie/009.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Delete todo"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Pain"
+            }
+          }
+        },
+        {
+          "id": "s9-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "2 items left!"
+            }
+          }
+        }
+      ],
+      "intent": "Touche la croix apparue \u00e0 droite",
+      "evidence": {
+        "screen": "runs/amelie/010.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8080"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T15:31:12.863Z",
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
+  }
+}
