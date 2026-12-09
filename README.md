@@ -19,7 +19,7 @@
 
 </div>
 
-<p align="center"><a href="assets/launch-video.mp4"><img src="assets/launch-video.gif" alt="Launch video, 25 seconds. Real screen recordings of three testers using TodoMVC at the same time: nadia on Desktop Chrome, amelie on a Pixel 7 in French, arjun on a Galaxy S24. Each element is ringed in green just before the tester uses it. Then an excerpt of the Playwright test compiled from nadia's path, and the replay: 4 passed in 1.2 s, with no model." width="100%"></a><br>
+<p align="center"><a href="assets/launch-video.mp4"><img src="assets/launch-video.gif" alt="Launch video, 26 seconds. Real screen recordings of three testers using TodoMVC at the same time: nadia on Desktop Chrome, amelie on a Pixel 7 in French, arjun on a Galaxy S24. Each element is ringed in green just before the tester uses it, and each finding appears on screen when it is found. Then an excerpt of the Playwright test compiled from nadia's path and the replay: 4 passed in 1.3 s, with no model. It ends on the repository address." width="100%"></a><br>
 <sub>Real recordings of the <a href="docs/runs/todomvc-react.md">TodoMVC run</a>. <a href="assets/launch-video.mp4">Video (MP4)</a></sub></p>
 
 No test scripts to write. You give a URL to Claude Code. It starts several testers at
