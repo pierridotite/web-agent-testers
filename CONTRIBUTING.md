@@ -11,7 +11,8 @@ say so in the issue, and open draft pull requests early.
 npm install
 npx playwright install chromium webkit firefox
 npm run check        # type check, unit tests, recorder tests, links, traces match their tests
-npm run replay       # replays examples/tests against the demo shop on both engines, no model
+npm run replay       # replays examples/tests against the demo shop, no model: on Chromium and
+                     # WebKit, and the desktop paths on Firefox
 ```
 
 On Linux, WebKit and Firefox need system libraries: `sudo npx playwright install-deps webkit firefox`

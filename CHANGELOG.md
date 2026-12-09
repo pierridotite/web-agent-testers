@@ -13,6 +13,9 @@
 - A path recorded on another engine than its device's keeps it in the trace (`persona.context.browser`), and its test asks for it with `defaultBrowserType`, so a replay config's projects can still choose.
 - `wat` keeps a run log per persona in `runs/<persona>/`: `log.jsonl`, one line per command, and `run.json`, a summary (start and end time, numbers of commands, screenshots and failed commands, paths saved). A secret is logged by its name only.
 - A new `wat start` for a persona resumes its run: the log goes on, and new screenshots are numbered after the earlier ones instead of overwriting them.
+- A seventh persona: ines, a teacher who reads Spanish, on Desktop Firefox. `wat setup` downloads Firefox too, and checks that it starts.
+- The replay configs have a firefox project that replays the desktop paths (Playwright does not support phone emulation in Firefox), in CI too.
+- An example path recorded by ines in Firefox, and a test that records a path as ines and replays its compiled test on Firefox with no edit.
 
 First version.
 

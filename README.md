@@ -41,10 +41,10 @@ In Claude Code:
 /web-agent-testers:test-site http://localhost:3000
 ```
 
-The first run offers to download Playwright and two browsers (Chromium, WebKit) into
-`~/.web-agent-testers`. You get `web-agent-testers/REPORT.md` (the problems, most serious
-first, merged across personas), one test per path in `web-agent-testers/tests/`, and the
-screenshots. Then, with no model:
+The first run offers to download Playwright and three browsers (Chromium, WebKit, Firefox)
+into `~/.web-agent-testers`. You get `web-agent-testers/REPORT.md` (the problems, most
+serious first, merged across personas), one test per path in `web-agent-testers/tests/`,
+and the screenshots. Then, with no model:
 
 ```
 npm install -D @playwright/test && npx playwright install
@@ -62,7 +62,8 @@ The [demo shop](demo-site/) has two deliberate bugs: the cart counter stays at 0
 "Add to cart", and the newsletter field has no label. On desktop, nadia recorded the first
 as a bug; `wat` flagged the second on the first screen. On a Galaxy S24, arjun found one
 nobody planted: after "Add to cart", the confirmation is below the fold and nothing on his
-screen changes. Both paths are in [examples/](examples/) and replay in CI.
+screen changes. In Firefox, ines recorded the cart counter bug too. The three paths are in
+[examples/](examples/) and replay in CI.
 
 </details>
 
@@ -70,17 +71,18 @@ screen changes. Both paths are in [examples/](examples/) and replay in CI.
 
 Each persona uses the site toward its goal and reports what gets in the way: broken
 paths, wrong totals, controls with no name, fields with only a placeholder, targets under
-24 px, pages that scroll sideways on a phone, console errors and failed requests. Six
-personas come with the plugin, two on desktop and four on phones, with their language,
-dark mode, reduced motion or high contrast.
+24 px, pages that scroll sideways on a phone, console errors and failed requests. Seven
+personas come with the plugin, three on desktop (Chrome, Safari, Firefox) and four on
+phones, with their language, dark mode, reduced motion or high contrast.
 
 <details>
-<summary>The six personas</summary>
+<summary>The seven personas</summary>
 
 | Persona | Browser | Setting |
 |---|---|---|
 | nadia | Desktop Chrome | careful buyer, en-GB |
 | paul | Desktop Safari | dark mode, keyboard only |
+| ines | Desktop Firefox | teacher, Spanish, no other browser |
 | tom | iPhone SE | in a hurry, small screen |
 | amelie | Pixel 7 | French, dark mode, one hand |
 | lena | iPhone 15 Pro Max | German, reduced motion |
@@ -88,9 +90,10 @@ dark mode, reduced motion or high contrast.
 
 Add your own in [`personas.json`](plugins/web-agent-testers/personas.json). Any
 [Playwright device](https://playwright.dev/docs/emulation#devices) works, in its own engine:
-iPhone and Safari personas run on WebKit, Safari's engine, not Safari itself. A `browser`
-field (`chromium`, `webkit` or `firefox`) runs a persona on another engine; Firefox runs
-desktop devices only. `wat personas` checks every persona and shows its engine.
+iPhone and Safari personas run on WebKit, Safari's engine, not Safari itself, and ines on
+Playwright's build of Firefox. A `browser` field (`chromium`, `webkit` or `firefox`) runs a
+persona on another engine; Firefox runs desktop devices only. `wat personas` checks every
+persona and shows its engine.
 
 </details>
 

@@ -1,9 +1,9 @@
-// The recorder end to end: real browsers (Chromium, WebKit for an iPhone persona, Firefox when
-// asked for) on the demo shop, driven by the wat commands.
+// The recorder end to end: real browsers (Chromium, WebKit for an iPhone persona, Firefox for a
+// Firefox persona) on the demo shop, driven by the wat commands.
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, symlinkSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -26,6 +26,26 @@ function watAs(as: string, ...args: string[]): string {
     stdio: ["ignore", "pipe", "pipe"],
     timeout: 120000,
   });
+}
+
+interface Result {
+  projectName: string;
+  results: { status: string }[];
+  annotations: { type: string }[];
+}
+
+/** Replays a compiled test as written, on one engine, from a folder where it finds @playwright/test. */
+function replay(name: string, browser: string): Result {
+  if (!existsSync(join(OUT, "node_modules"))) symlinkSync(join(ROOT, "node_modules"), join(OUT, "node_modules"), "junction");
+  const cli = join(ROOT, "node_modules/@playwright/test/cli.js");
+  const json = execFileSync(process.execPath, [cli, "test", name, `--browser=${browser}`, "--reporter=json", "--trace=off", "--output", join(OUT, "test-results")], {
+    cwd: OUT,
+    env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: "" },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 120000,
+  });
+  return JSON.parse(json).suites[0].specs[0].tests[0];
 }
 
 before(async () => {
@@ -97,21 +117,33 @@ test("a path recorded on WebKit replays on WebKit with no edit", () => {
   const spec = readFileSync(join(OUT, "tests", "tom-buy-sencha.spec.ts"), "utf8");
   assert.match(spec, /devices\["iPhone SE"\]/);
 
-  // Replay the test as written, from a folder where it finds @playwright/test
-  symlinkSync(join(ROOT, "node_modules"), join(OUT, "node_modules"), "junction");
-  const cli = join(ROOT, "node_modules/@playwright/test/cli.js");
-  const json = execFileSync(process.execPath, [cli, "test", "tom-buy-sencha", "--browser=webkit", "--reporter=json", "--trace=off", "--output", join(OUT, "test-results")], {
-    cwd: OUT,
-    env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: "" },
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    timeout: 120000,
-  });
-  const report = JSON.parse(json);
-  const result = report.suites[0].specs[0].tests[0];
+  const result = replay("tom-buy-sencha", "webkit");
   assert.equal(result.projectName, "webkit");
-  assert.equal(result.results[0].status, "passed");
-  assert.ok(result.annotations.some((a: { type: string }) => a.type === "known bug"), "the cart counter bug is reported, not failed");
+  assert.equal(result.results[0]?.status, "passed");
+  assert.ok(result.annotations.some((a) => a.type === "known bug"), "the cart counter bug is reported, not failed");
+});
+
+test("a path recorded on Firefox replays on Firefox with no edit", () => {
+  // ines's device is Desktop Firefox: wat opens it in Firefox, and the compiled test asks for it too
+  assert.match(watAs("ines", "start", url), /opened .* on Desktop Firefox in firefox \d+/);
+  watAs("ines", "select", "18", "100 g");
+  watAs("ines", "click", "19");
+  watAs("ines", "expect", "visible", "Rooibos (100 g) is in your cart.");
+  watAs("ines", "bug", "visible", "Cart (1)");
+  watAs("ines", "click", "2");
+  watAs("ines", "expect", "visible", "Rooibos, 100 g");
+  watAs("ines", "fill", "6", "ines@example.com");
+  watAs("ines", "click", "7");
+  watAs("ines", "expect", "visible", "Thank you! Your order is on its way.");
+  watAs("ines", "save", "buy-rooibos");
+  const spec = readFileSync(join(OUT, "tests", "ines-buy-rooibos.spec.ts"), "utf8");
+  assert.match(spec, /devices\["Desktop Firefox"\]/);
+  assert.ok(!spec.includes("defaultBrowserType"), "the device's own engine is Firefox: nothing to add");
+
+  const result = replay("ines-buy-rooibos", "firefox");
+  assert.equal(result.projectName, "firefox");
+  assert.equal(result.results[0]?.status, "passed");
+  assert.ok(result.annotations.some((a) => a.type === "known bug"), "the cart counter bug is reported, not failed");
 });
 
 test("--browser runs a persona on another engine, and Firefox on a phone is refused", () => {

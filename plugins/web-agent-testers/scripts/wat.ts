@@ -299,7 +299,7 @@ function compile(words: string[], flags: Record<string, string | true>): void {
 }
 
 /** The engines `wat setup` downloads. A persona's device, or its `browser`, picks one of them. */
-const ENGINES = ["chromium", "webkit"];
+const ENGINES = ["chromium", "webkit", "firefox"];
 
 /** The personas whose browser runs on this engine, as "id: device". */
 function usersOf(engine: string): string[] {
@@ -350,7 +350,7 @@ async function setup(flags: Record<string, string | true>): Promise<void> {
     console.log(await cannotStartMessage(engine, error));
   }
   if (failed) die(`${failed} of ${ENGINES.length} browser engines do not start: the personas that need them cannot test until they do.`);
-  console.log("Ready: both browser engines start.");
+  console.log("Ready: Chromium, WebKit and Firefox start.");
 }
 
 async function main(): Promise<void> {

@@ -32,26 +32,28 @@ local address instead. Never let testers pay or enter real personal data.
 Run `wat personas`. It checks every persona: if it reports one as bad, leave that one out
 and tell the user what to fix. Then run `wat setup --check`. It installs nothing: it starts
 each browser engine once and says which personas use it (Chromium for Chrome and Android,
-WebKit for Safari and iPhone).
+WebKit for Safari and iPhone, Firefox for Firefox).
 
 - If it says Playwright is not installed, tell the user that `wat setup` downloads
-  Playwright and two browsers (Chromium and WebKit, a few hundred MB, into
+  Playwright and three browsers (Chromium, WebKit and Firefox, a few hundred MB, into
   `~/.web-agent-testers`), and run it once they agree.
 - If an engine does not start, show the user the message: it says what to install. On
   Linux it is a command with `sudo`: the user runs it, not you. Then run
-  `wat setup --check` again. Until the engine starts, use only personas of the other one.
+  `wat setup --check` again. Until the engine starts, use only personas of the other ones.
 
 ## 3. Choose the personas
 
 `wat personas` lists them, each with a device:
 
-- desktop: `nadia` (Chrome, careful buyer), `paul` (Safari, dark mode, keyboard only)
+- desktop: `nadia` (Chrome, careful buyer), `paul` (Safari, dark mode, keyboard only),
+  `ines` (Firefox, Spanish)
 - phone: `tom` (small iPhone, in a hurry), `amelie` (Android, French, dark mode),
   `lena` (big iPhone, German, reduced motion), `arjun` (Android, impatient, high contrast)
 
 Use the personas the user named. Otherwise take three: `nadia`, `tom` and `arjun`
 (one desktop, one iPhone, one Android). If the site targets one language or one kind of
-device, say which personas fit better and use them.
+device, say which personas fit better and use them. Add `ines` when the site must work in
+Firefox.
 
 ## 4. Start one tester per persona, in parallel
 

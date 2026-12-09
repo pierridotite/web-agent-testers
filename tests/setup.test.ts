@@ -168,7 +168,7 @@ test("any other error: its first useful lines, without colours, call log or stac
   ].join("\n"));
 });
 
-test("wat setup --check starts both engines and says which personas need each", () => {
+test("wat setup --check starts the three engines and says which personas need each", () => {
   // The repo's Playwright (found from the current folder), and an empty WAT_HOME: nothing is installed
   const out = execFileSync(process.execPath, [WAT, "setup", "--check"], {
     cwd: ROOT,
@@ -180,5 +180,7 @@ test("wat setup --check starts both engines and says which personas need each", 
   assert.match(out, /^Checking that the browsers start \(Playwright 1\.63\.0 in .*playwright\):$/m);
   assert.match(out, /^chromium: starts \(nadia: Desktop Chrome, amelie: Pixel 7, arjun: Galaxy S24\)$/m);
   assert.match(out, /^webkit: starts \(paul: Desktop Safari, tom: iPhone SE, lena: iPhone 15 Pro Max\)$/m);
+  assert.match(out, /^firefox: starts \(ines: Desktop Firefox\)$/m);
+  assert.match(out, /^Ready: Chromium, WebKit and Firefox start\.$/m);
   assert.doesNotMatch(out, /Installing/);
 });
