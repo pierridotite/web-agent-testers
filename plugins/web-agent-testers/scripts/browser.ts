@@ -45,18 +45,88 @@ interface ElementInfo {
   placeholderOnly: boolean;
 }
 
-/** Playwright from the project, from WAT_PLAYWRIGHT, or from the folder `wat setup` installs into. */
-export function loadPlaywright(home: string): any {
+/** Where Playwright is: WAT_PLAYWRIGHT, the project in the current folder, or the folder `wat setup` installs into. */
+export function findPlaywright(home: string): string {
   const tries = [process.env.WAT_PLAYWRIGHT, join(process.cwd(), "package.json"), join(home, "package.json")].filter(Boolean) as string[];
   for (const from of tries) {
     try {
-      if (from.endsWith("package.json")) return createRequire(from)("playwright");
-      return createRequire(join(from, "x.js"))(from);
+      if (from.endsWith("package.json")) return createRequire(from).resolve("playwright");
+      return createRequire(join(from, "x.js")).resolve(from);
     } catch {
       // next place
     }
   }
   throw new Error(`Playwright is not installed: run "wat setup" once (installs into ${home})`);
+}
+
+/** Playwright from the project, from WAT_PLAYWRIGHT, or from the folder `wat setup` installs into. */
+export function loadPlaywright(home: string): any {
+  return createRequire(import.meta.url)(findPlaywright(home));
+}
+
+/** Starts an engine headless and opens a blank page. Returns why it does not start, or "" when it does. */
+export async function engineError(pw: any, engine: string): Promise<string> {
+  let browser: any;
+  try {
+    browser = await pw[engine].launch({ headless: true });
+    const page = await browser.newPage();
+    await page.close();
+    return "";
+  } catch (e) {
+    return String((e as Error).message ?? e) || "unknown error";
+  } finally {
+    await browser?.close().catch(() => {});
+  }
+}
+
+/** Where the user runs wat, to write commands they can paste as they are. */
+export interface Host {
+  platform: string; // process.platform
+  node: string; // process.execPath
+  cli: string; // cli.js of the Playwright that wat uses
+  root: boolean; // already root: no sudo
+}
+
+const SYSTEM_DEPENDENCIES = "https://playwright.dev/docs/browsers#install-system-dependencies";
+
+/** Playwright's error as plain lines: no colours, no box, no call log, no stack. */
+function plainLines(error: string): string[] {
+  const text = error.replace(/\x1b\[[0-9;]*m/g, "").split(/\nCall log:|\n\s+at /)[0] ?? "";
+  return text
+    .split("\n")
+    .map((line) => line.replace(/[╔╗╚╝║═]/g, "").replace(/^\s*browserType\.launch:/, "").replace(/^\s*\[pid=\d+\]\[\w+\]/, "").trim())
+    .filter((line) => line && !/^(<launching>|<launched>|Browser logs:|<3 Playwright Team)/.test(line));
+}
+
+/**
+ * What to tell the user when an engine does not start: which engine, the personas that need it
+ * (as "id: device"), and what to do next. `error` is the message Playwright gave.
+ */
+export function cannotStart(engine: string, users: string[], error: string, host: Host): string {
+  const lines = plainLines(error);
+  const out = [`${engine}: does not start (${users.join(", ") || "no persona uses it"})`];
+  const quote = (path: string): string => `"${path}"`;
+  const cli = `${quote(host.node)} ${quote(host.cli)}`;
+  const libraries = /Host system is missing dependencies|error while loading shared libraries/.test(error);
+  if (libraries && host.platform === "linux") {
+    // Playwright names the libraries (libgtk-4.so.1), or the Ubuntu packages that hold them after "apt-get install"
+    const sonames = lines.join("\n").match(/\blib[\w.+-]*?\.so(?:\.\d+)*\b/g) ?? [];
+    const apt = /apt-get install ((?:.*\\\n)*.*)/.exec(lines.join("\n"))?.[1]?.split(/[\\\s]+/).filter(Boolean) ?? [];
+    const missing = [...new Set(sonames.length ? sonames : apt)];
+    out.push(
+      `  This Linux lacks system libraries that ${engine} needs${missing.length ? `: ${missing.join(", ")}` : ""}.`,
+      "  On Debian or Ubuntu (WSL included), install them with:",
+      `    ${host.root ? "" : "sudo "}${cli} install-deps ${engine}`,
+      `  On another system, see ${SYSTEM_DEPENDENCIES}`,
+      "  Then check again with: wat setup --check",
+    );
+  } else if (/Executable doesn't exist at /.test(error)) {
+    out.push(`  Its browser is not downloaded (${lines[0]}). Download it with:`, `    ${cli} install ${engine}`, "  Then check again with: wat setup --check");
+  } else {
+    out.push(...(lines.length ? lines : [error.slice(0, 300)]).slice(0, 8).map((line) => `  ${line}`));
+    out.push(`  Run "wat setup" again. If ${engine} still does not start, see ${SYSTEM_DEPENDENCIES}`);
+  }
+  return out.join("\n");
 }
 
 const KEYS = ["Enter", "Escape", "Tab", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Home", "End", "PageUp", "PageDown"];

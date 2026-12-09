@@ -15,6 +15,8 @@ npm run replay       # replays examples/tests against the demo shop on both engi
 ```
 
 On Linux, WebKit needs system libraries: `sudo npx playwright install-deps webkit` installs them.
+`node plugins/web-agent-testers/scripts/wat.ts setup --check` starts both engines and says
+what is missing.
 
 ## Rules of the code
 
