@@ -13,7 +13,7 @@
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-orange)
 [![Paper](https://img.shields.io/badge/paper-Explore--Compile--Replay-18181B)](https://doi.org/10.5281/zenodo.24565285)
 
-**[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
+**[Docs](docs/index.md)** · **[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
 
 <sub>Part of the agent testers built on ECR: [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) · **web-agent-testers** · [Explore-Compile-Replay](https://github.com/pierridotite/explore-compile-replay) · [home page](https://pierridotite.github.io/explore-compile-replay/)</sub>
 
@@ -300,7 +300,8 @@ machine shared with other jobs: 486 s for the 360 replays.
 ## Contributing
 
 Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). `npm run check`
-runs everything offline, `npm run replay` replays the demo paths.
+runs everything offline, `npm run replay` replays the demo paths. The [docs](docs/index.md)
+are markdown pages in `docs/`, also built into a site with Jekyll.
 
 ## Credits
 
