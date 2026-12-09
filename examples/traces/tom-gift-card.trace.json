@@ -1,0 +1,141 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-gift-card",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Send a gift card to a friend, in under two minutes",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/gift.html"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/002.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Amount",
+          "frame": [
+            {
+              "title": "Gift card"
+            }
+          ]
+        },
+        "option": "25 EUR"
+      },
+      "checkpoints": [],
+      "intent": "He picks the middle amount",
+      "evidence": {
+        "screen": "runs/tom/003.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Their email",
+          "frame": [
+            {
+              "title": "Gift card"
+            }
+          ]
+        },
+        "text": "sam@example.com"
+      },
+      "checkpoints": [],
+      "intent": "His friend's email",
+      "evidence": {
+        "screen": "runs/tom/004.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Add the gift card to the cart",
+          "frame": [
+            {
+              "title": "Gift card"
+            }
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "A gift card of 25 EUR is in your cart.",
+              "frame": [
+                {
+                  "title": "Gift card"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "intent": "Adds the gift card",
+      "evidence": {
+        "screen": "runs/tom/005.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "cart-link"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Gift card, 25 EUR"
+            }
+          }
+        }
+      ],
+      "intent": "He checks his cart",
+      "evidence": {
+        "screen": "runs/tom/006.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4173"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T22:45:33.059Z",
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
+  }
+}

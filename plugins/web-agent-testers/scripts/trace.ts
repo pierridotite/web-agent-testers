@@ -23,16 +23,25 @@ export function isBrowser(value: unknown): value is Browser {
 export type Text = string | { param: string };
 
 /**
+ * How a step finds an iframe: by its title (the name a screen reader gives it), by its name,
+ * or as a last resort by its position among the iframes of its page (`nth`, from 0).
+ * `nth` next to a title or a name picks one of the iframes that have it.
+ */
+export type FrameRef = { title: string; nth?: number } | { name: string; nth?: number } | { nth: number };
+
+/**
  * How a step finds an element, in the order the recorder prefers them:
  * a test id, a role and its accessible name, a label, a placeholder, a visible text.
  * `nth` picks one when several match (counted from 0, in page order).
+ * `frame` lists the iframes the element is in, from the outermost, when it is not in the page itself.
  */
-export type Target =
-  | { testId: string; nth?: number }
-  | { role: string; name?: Text; nth?: number }
-  | { label: Text; nth?: number }
-  | { placeholder: Text; nth?: number }
-  | { text: Text; nth?: number };
+export type Target = (
+  | { testId: string }
+  | { role: string; name?: Text }
+  | { label: Text }
+  | { placeholder: Text }
+  | { text: Text }
+) & { nth?: number; frame?: FrameRef[] };
 
 /**
  * What a tester may do. Tabs are counted from 1 in the order they opened, among the ones still
@@ -156,29 +165,57 @@ function path(value: unknown, where: string): string {
   return value;
 }
 
+function frames(value: unknown, where: string): void {
+  if (!Array.isArray(value) || value.length === 0) fail(where, 'frame is a list of iframes from the outermost, such as [{ "title": "Gift card" }]');
+  value.forEach((entry, i) => {
+    const at = `${where}[${i}]`;
+    const f = object(entry, at);
+    nth(f.nth, at);
+    if ("title" in f || "name" in f) {
+      const key = "title" in f ? "title" : "name";
+      only(f, [key, "nth"], at);
+      if (typeof f[key] !== "string" || !f[key]) fail(at, `${key} must be a non-empty string`);
+    } else if (f.nth !== undefined) {
+      only(f, ["nth"], at);
+    } else {
+      fail(at, 'an iframe is found by its "title", its "name", or its position "nth"');
+    }
+  });
+}
+
 export function parseTarget(value: unknown, where: string): Target {
   const t = object(value, where);
   nth(t.nth, where);
+  if (t.frame !== undefined) frames(t.frame, `${where}.frame`);
   if ("testId" in t) {
-    only(t, ["testId", "nth"], where);
+    only(t, ["testId", "nth", "frame"], where);
     if (typeof t.testId !== "string" || !t.testId) fail(where, "testId must be a non-empty string");
   } else if ("role" in t) {
-    only(t, ["role", "name", "nth"], where);
+    only(t, ["role", "name", "nth", "frame"], where);
     if (typeof t.role !== "string" || !ROLES.has(t.role)) fail(where, `unknown role "${String(t.role)}"`);
     if (t.name !== undefined) text(t.name, `${where}.name`);
   } else if ("label" in t) {
-    only(t, ["label", "nth"], where);
+    only(t, ["label", "nth", "frame"], where);
     text(t.label, `${where}.label`);
   } else if ("placeholder" in t) {
-    only(t, ["placeholder", "nth"], where);
+    only(t, ["placeholder", "nth", "frame"], where);
     text(t.placeholder, `${where}.placeholder`);
   } else if ("text" in t) {
-    only(t, ["text", "nth"], where);
+    only(t, ["text", "nth", "frame"], where);
     text(t.text, `${where}.text`);
   } else {
     fail(where, "a target has testId, role, label, placeholder or text");
   }
   return t as Target;
+}
+
+/** The CSS selector of an iframe of a frame reference: iframe[title='...'], iframe[name='...'] or iframe. */
+export function frameSelector(frame: FrameRef): string {
+  const [key, value] = "title" in frame ? ["title", frame.title] : "name" in frame ? ["name", frame.name] : [];
+  if (key === undefined || value === undefined) return "iframe";
+  // A CSS string in single quotes: escape the quote, the backslash and control characters
+  const escaped = value.replace(/['\\]/g, "\\$&").replace(/[\u0000-\u001f\u007f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
+  return `iframe[${key}='${escaped}']`;
 }
 
 export function parseAction(value: unknown, where: string): Action {

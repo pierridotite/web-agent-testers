@@ -11,3 +11,5 @@ select, input { font: inherit; padding: 8px; border: 1px solid #a1a1aa; border-r
 .note { color: #52525b; font-size: .9rem; }
 footer { max-width: 880px; margin: 24px auto; padding: 0 20px; color: #52525b; }
 textarea { font: inherit; padding: 8px; border: 1px solid #a1a1aa; border-radius: 6px; width: 100%; margin: 4px 0 12px; }
+iframe.gift { width: 100%; height: 330px; border: 1px solid #e4e4e7; border-radius: 12px; background: #fff; }
+iframe.map { width: 100%; height: 90px; border: 1px solid #e4e4e7; border-radius: 12px; }

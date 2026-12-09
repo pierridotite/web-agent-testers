@@ -6,7 +6,7 @@
  * `test.step` block, and the source map says which lines (law L3). A secret is
  * written by name and read from the environment at replay time (law L7).
  */
-import { hashTrace, isParamRef, parseTrace, type Action, type Browser, type Check, type Oracle, type Target, type Text, type Trace } from "./trace.ts";
+import { frameSelector, hashTrace, isParamRef, parseTrace, type Action, type Browser, type Check, type Oracle, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface SourceRange {
   stepId: string;
@@ -30,12 +30,17 @@ function text(value: Text): string {
 }
 
 function locator(target: Target): string {
+  // An element of an iframe is found through each iframe it is in, from the outermost
+  let scope = "page";
+  for (const f of target.frame ?? []) {
+    scope = f.nth === undefined ? `${scope}.frameLocator(${q(frameSelector(f))})` : `${scope}.locator(${q(frameSelector(f))}).nth(${f.nth}).contentFrame()`;
+  }
   let base: string;
-  if ("testId" in target) base = `page.getByTestId(${q(target.testId)})`;
-  else if ("role" in target) base = target.name === undefined ? `page.getByRole(${q(target.role)})` : `page.getByRole(${q(target.role)}, { name: ${text(target.name)}, exact: true })`;
-  else if ("label" in target) base = `page.getByLabel(${text(target.label)}, { exact: true })`;
-  else if ("placeholder" in target) base = `page.getByPlaceholder(${text(target.placeholder)}, { exact: true })`;
-  else base = `page.getByText(${text(target.text)}, { exact: true })`;
+  if ("testId" in target) base = `${scope}.getByTestId(${q(target.testId)})`;
+  else if ("role" in target) base = target.name === undefined ? `${scope}.getByRole(${q(target.role)})` : `${scope}.getByRole(${q(target.role)}, { name: ${text(target.name)}, exact: true })`;
+  else if ("label" in target) base = `${scope}.getByLabel(${text(target.label)}, { exact: true })`;
+  else if ("placeholder" in target) base = `${scope}.getByPlaceholder(${text(target.placeholder)}, { exact: true })`;
+  else base = `${scope}.getByText(${text(target.text)}, { exact: true })`;
   return target.nth === undefined ? base : `${base}.nth(${target.nth})`;
 }
 

@@ -6,6 +6,9 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { chromium, webkit } from "@playwright/test";
+import { Recorder, loadPlaywright } from "../plugins/web-agent-testers/scripts/browser.ts";
+import { listElements } from "../plugins/web-agent-testers/scripts/page.js";
 
 const ROOT = join(import.meta.dirname, "..");
 const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
@@ -230,4 +233,81 @@ test("a tab the site opens is followed, and the compiled test follows it too", (
   assert.match(spec, /async \(\{ page, context \}\) => \{/);
   assert.match(spec, /await closesTab\(page, async \(\) => \{\n\s+await page\.getByRole\("button", \{ name: "Send", exact: true \}\)\.click\(\);\n\s+\}\);/);
   assertReplays("paul-ask-a-question");
+});
+
+/** An iframe whose page is given inline (same origin as its parent). */
+const iframe = (attributes: string, body: string) => `<iframe ${attributes} style="width:300px;height:130px" srcdoc="${body.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></iframe>`;
+
+test("the elements of a same-origin iframe are listed at their place on the screen", async () => {
+  for (const engine of [chromium, webkit]) {
+    const browser = await engine.launch();
+    const page = await browser.newPage({ viewport: { width: 400, height: 600 } });
+    await page.goto(`${url}gift.html`);
+    await page.evaluate(() => window.scrollBy(0, 100));
+    let state = await page.evaluate(listElements);
+    const amount = state.elements.find((e: { role: string; name: string }) => e.role === "combobox" && e.name === "Amount");
+    const box = await page.frameLocator("iframe[title='Gift card']").getByLabel("Amount").boundingBox();
+    assert.ok(box && Math.abs(amount.x - box.x) <= 1 && Math.abs(amount.y - box.y) <= 1, `${engine.name()}: listed at ${amount.x},${amount.y}, on the screen at ${box?.x},${box?.y}`);
+    assert.deepEqual(amount.frames, [{ title: "Gift card", name: "", at: 0 }]);
+    assert.deepEqual(
+      state.frames.map((f: { title: string; readable: boolean }) => [f.title, f.readable]),
+      [["Gift card", true], ["Map of our tea gardens", false]],
+    );
+
+    // An iframe in an iframe: the place adds up through both
+    await page.setContent(`<h1>Frames</h1>${iframe('title="Outer"', iframe('title="Inner"', "<button>Deep</button>"))}`);
+    const deep = page.frameLocator("iframe[title='Outer']").frameLocator("iframe[title='Inner']").getByRole("button");
+    await deep.waitFor();
+    state = await page.evaluate(listElements);
+    const button = state.elements.find((e: { name: string }) => e.name === "Deep");
+    const at = await deep.boundingBox();
+    assert.ok(at && Math.abs(button.x - at.x) <= 1 && Math.abs(button.y - at.y) <= 1, `${engine.name()}: nested button listed at ${button.x},${button.y}, on the screen at ${at?.x},${at?.y}`);
+    assert.deepEqual(button.frames.map((f: { title: string }) => f.title), ["Outer", "Inner"]);
+    await browser.close();
+  }
+});
+
+test("an iframe is found by its title, its name or its place, checked on the live page", async () => {
+  const rec = new Recorder(loadPlaywright(ROOT), { url, persona: { id: "frames", profile: "p", goal: "g" }, device: "Desktop Chrome", outDir: OUT, port: 0, keyFile: "" });
+  await rec.open();
+  try {
+    await rec.page.setContent(
+      iframe('title="Card"', "<button>Pay</button>") +
+        iframe('title="Card"', "<button>Pay</button>") +
+        iframe('name="news"', "<button>Join</button>") +
+        iframe("", "<button>Close</button>") +
+        iframe('title="Outer"', iframe('title="Inner"', "<button>Deep</button>")),
+    );
+    await rec.page.frameLocator("iframe[title='Outer']").frameLocator("iframe[title='Inner']").getByRole("button").waitFor();
+    const state = await rec.screen();
+    const n = (name: string, i = 0) => (state.elements as { n: number; name: string }[]).filter((e) => e.name === name)[i]?.n ?? 0;
+    assert.deepEqual((await rec.targetFor(n("Pay", 1))).target, { role: "button", name: "Pay", frame: [{ title: "Card", nth: 1 }] });
+    assert.deepEqual((await rec.targetFor(n("Join"))).target, { role: "button", name: "Join", frame: [{ name: "news" }] });
+    assert.deepEqual((await rec.targetFor(n("Close"))).target, { role: "button", name: "Close", frame: [{ nth: 3 }] });
+    assert.deepEqual((await rec.targetFor(n("Deep"))).target, { role: "button", name: "Deep", frame: [{ title: "Outer" }, { title: "Inner" }] });
+    // The iframe with only a name and the one with nothing are the ones "wat" reports with no title
+    assert.equal((state.frames as { title: string }[]).filter((f) => !f.title).length, 2);
+  } finally {
+    await rec.close();
+  }
+});
+
+test("an element of a same-origin iframe is used through its frame, and the compiled test replays", () => {
+  // arjun's device is a Galaxy S24: recorded on Chromium, replayed on both engines
+  const first = watAs("arjun", "start", `${url}gift.html`);
+  assert.match(first, /\[6\] combobox "Amount" value "10 EUR" options: 10 EUR \| 25 EUR \| 50 EUR \(in frame "Gift card"\)/);
+  assert.match(first, /not listed: the iframe "Map of our tea gardens" \(about:srcdoc\) is from another origin/);
+  watAs("arjun", "select", "6", "50 EUR");
+  watAs("arjun", "fill", "8", "kai@example.com");
+  watAs("arjun", "click", "9");
+  // A text that only the iframe has is checked in the iframe
+  assert.match(watAs("arjun", "expect", "visible", "A gift card of 50 EUR is in your cart."), /"frame":\[\{"title":"Gift card"\}\]/);
+  assert.throws(() => watAs("arjun", "expect", "hidden", "Their email"), /false on the page now/);
+  watAs("arjun", "save", "gift-card");
+
+  const trace = JSON.parse(readFileSync(join(OUT, "traces", "arjun-gift-card.trace.json"), "utf8"));
+  assert.deepEqual(trace.steps[1].action, { kind: "select", target: { role: "combobox", name: "Amount", frame: [{ title: "Gift card" }] }, option: "50 EUR" });
+  const spec = readFileSync(join(OUT, "tests", "arjun-gift-card.spec.ts"), "utf8");
+  assert.ok(spec.includes(`page.frameLocator("iframe[title='Gift card']").getByRole("button", { name: "Add the gift card to the cart", exact: true }).click();`));
+  assertReplays("arjun-gift-card");
 });

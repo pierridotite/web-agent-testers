@@ -5,6 +5,9 @@
  * The elements a person can see on the screen now, numbered in page order: controls they can
  * use and text they can read. Covered or off-screen elements are left out. The numbered
  * elements are kept in window.__wat so that a command can name one by its number.
+ *
+ * The elements of an iframe of the same origin are listed where the iframe is, with their place
+ * on the screen. An iframe of another origin cannot be read from here: it is only noted.
  */
 export function listElements() {
   const CONTROL =
@@ -39,7 +42,7 @@ export function listElements() {
   const nameOf = (el) => {
     const by = el.getAttribute('aria-labelledby');
     if (by) {
-      const t = clean(by.split(/\s+/).map((id) => document.getElementById(id)).filter(Boolean).map((n) => n.textContent).join(' '));
+      const t = clean(by.split(/\s+/).map((id) => el.ownerDocument.getElementById(id)).filter(Boolean).map((n) => n.textContent).join(' '));
       if (t) return t;
     }
     const own = clean(el.getAttribute('aria-label') || el.getAttribute('alt'));
@@ -53,12 +56,43 @@ export function listElements() {
     }
     return clean(el.getAttribute('title') || el.getAttribute('placeholder'));
   };
+  // Each element is measured in its own document and window: the page's, or an iframe's
+  const style = (el) => el.ownerDocument.defaultView.getComputedStyle(el);
+  // Whether an iframe can be read from here, decided from its attributes without touching it:
+  // WebKit reports a touched iframe of another origin as an error of the page under test
+  const sameOrigin = (el) => {
+    if (el.hasAttribute('sandbox') && !el.sandbox.contains('allow-same-origin')) return false;
+    const src = (el.getAttribute('src') || '').trim();
+    if (el.hasAttribute('srcdoc') || !src || /^(about|javascript):/i.test(src)) return true;
+    try {
+      return new URL(src, el.ownerDocument.baseURI).origin === el.ownerDocument.defaultView.location.origin;
+    } catch {
+      return false;
+    }
+  };
+  const readable = (el) => (sameOrigin(el) ? el.contentDocument : null);
+  // Where a point of a document's viewport is on the screen, or null when an iframe around it
+  // does not show it (off its parent's screen, or covered there)
+  const onTop = (doc, x, y) => {
+    for (let view = doc.defaultView; view !== window; view = view.parent) {
+      const f = view.frameElement;
+      const r = f.getBoundingClientRect();
+      const s = style(f);
+      x += r.left + f.clientLeft + parseFloat(s.paddingLeft);
+      y += r.top + f.clientTop + parseFloat(s.paddingTop);
+      const up = f.ownerDocument;
+      if (x < 0 || y < 0 || x > up.defaultView.innerWidth || y > up.defaultView.innerHeight || up.elementFromPoint(x, y) !== f) return null;
+    }
+    return { x, y };
+  };
   const onScreen = (el) => {
+    const doc = el.ownerDocument;
+    const view = doc.defaultView;
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    if (r.width < 2 || r.height < 2 || cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) return null;
-    const s = getComputedStyle(el);
+    if (r.width < 2 || r.height < 2 || cx < 0 || cy < 0 || cx > view.innerWidth || cy > view.innerHeight) return null;
+    const s = style(el);
     // A checkbox drawn by its label (opacity 0 over a picture) can still be tapped, as Playwright knows
     if (s.visibility === 'hidden' || (Number(s.opacity) === 0 && !/^(checkbox|radio|file)$/.test(el.type || ''))) return null;
     // Visible if a point of it is on top: its centre, or a point to the left or right (another
@@ -66,13 +100,15 @@ export function listElements() {
     const hit = (top) => top && (top === el || el.contains(top) || (el.labels && Array.from(el.labels).some((l) => l.contains(top))));
     for (const fx of [0.5, 0.2, 0.8]) {
       const x = r.left + r.width * fx;
-      if (x >= 0 && x <= innerWidth && hit(document.elementFromPoint(x, cy))) return r;
+      if (x < 0 || x > view.innerWidth || !hit(doc.elementFromPoint(x, cy))) continue;
+      const at = onTop(doc, x, cy);
+      if (at) return { left: r.left + at.x - x, top: r.top + at.y - cy, width: r.width, height: r.height };
     }
     return null;
   };
   // WCAG 2.5.8 leaves a link inside a sentence out of the target size rule
   const inProse = (el) => {
-    if (el.tagName !== 'A' || getComputedStyle(el).display !== 'inline') return false;
+    if (el.tagName !== 'A' || style(el).display !== 'inline') return false;
     const block = el.closest('p,li,dd,td,blockquote,figcaption');
     return !!block && clean(block.innerText).length > clean(el.innerText).length + 10;
   };
@@ -83,57 +119,93 @@ export function listElements() {
     if (/^(INPUT|TEXTAREA)$/.test(el.tagName)) return clean(el.value);
     return '';
   };
+  // The focused element, inside the iframe that holds the focus if there is one
+  let active = document.activeElement;
+  while (active && active.tagName === 'IFRAME' && readable(active)) active = readable(active).activeElement;
   const kept = [];
   const keptText = new Set();
   const out = [];
-  for (const el of document.querySelectorAll(CONTROL + ',' + TEXT)) {
-    const control = el.matches(CONTROL);
-    if (!control && el.parentElement && el.parentElement.closest(CONTROL)) continue; // text inside a control
-    if (!control && !ownText(el)) continue; // only its children hold text: they are listed instead
-    if (!control) {
-      let up = el.parentElement;
-      while (up && !keptText.has(up)) up = up.parentElement;
-      if (up) continue; // part of a text already listed
+  const frames = [];
+  // Lists the elements of one document; `path` is the iframes it is in, from the outermost
+  const walk = (doc, path) => {
+    for (const el of doc.querySelectorAll(CONTROL + ',' + TEXT + ',iframe')) {
+      if (el.tagName === 'IFRAME') {
+        frame(el, path);
+        continue;
+      }
+      const control = el.matches(CONTROL);
+      if (!control && el.parentElement && el.parentElement.closest(CONTROL)) continue; // text inside a control
+      if (!control && !ownText(el)) continue; // only its children hold text: they are listed instead
+      if (!control) {
+        let up = el.parentElement;
+        while (up && !keptText.has(up)) up = up.parentElement;
+        if (up) continue; // part of a text already listed
+      }
+      if (!control && el.querySelector(CONTROL) && clean(el.innerText).length > 120) continue; // a big block of controls
+      const r = onScreen(el);
+      if (!r) continue;
+      const name = nameOf(el);
+      if (!control && !name) continue;
+      const field = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable;
+      kept.push(el);
+      if (!control) keptText.add(el);
+      out.push({
+        n: kept.length,
+        kind: control ? (field ? 'field' : 'control') : 'text',
+        role: roleOf(el),
+        name: name.slice(0, 120),
+        label: labelOf(el).slice(0, 120),
+        placeholder: clean(el.getAttribute('placeholder')).slice(0, 120),
+        testId: el.getAttribute('data-testid') || '',
+        text: clean(el.innerText).slice(0, 120),
+        value: valueOf(el).slice(0, 80),
+        options: el.tagName === 'SELECT' ? Array.from(el.options).map((o) => clean(o.text)).slice(0, 30) : undefined,
+        focused: el === active,
+        small: control && (r.width < 24 || r.height < 24) && !inProse(el),
+        placeholderOnly: field && !labelOf(el) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !!el.getAttribute('placeholder'),
+        frames: path,
+        x: Math.round(r.left),
+        y: Math.round(r.top),
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+      });
     }
-    if (!control && el.querySelector(CONTROL) && clean(el.innerText).length > 120) continue; // a big block of controls
-    const r = onScreen(el);
-    if (!r) continue;
-    const name = nameOf(el);
-    if (!control && !name) continue;
-    const field = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable;
-    kept.push(el);
-    if (!control) keptText.add(el);
-    out.push({
-      n: kept.length,
-      kind: control ? (field ? 'field' : 'control') : 'text',
-      role: roleOf(el),
-      name: name.slice(0, 120),
-      label: labelOf(el).slice(0, 120),
-      placeholder: clean(el.getAttribute('placeholder')).slice(0, 120),
-      testId: el.getAttribute('data-testid') || '',
-      text: clean(el.innerText).slice(0, 120),
-      value: valueOf(el).slice(0, 80),
-      options: el.tagName === 'SELECT' ? Array.from(el.options).map((o) => clean(o.text)).slice(0, 30) : undefined,
-      focused: el === document.activeElement,
-      small: control && (r.width < 24 || r.height < 24) && !inProse(el),
-      placeholderOnly: field && !labelOf(el) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !!el.getAttribute('placeholder'),
-      x: Math.round(r.left),
-      y: Math.round(r.top),
-      w: Math.round(r.width),
-      h: Math.round(r.height),
-    });
-  }
+  };
+  // An iframe on the screen: its elements are listed if its document can be read (same origin)
+  const frame = (el, path) => {
+    const view = el.ownerDocument.defaultView;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom <= 0 || r.left >= view.innerWidth || r.top >= view.innerHeight) return;
+    if (style(el).visibility === 'hidden') return;
+    const title = el.getAttribute('title') || '';
+    const name = el.getAttribute('name') || '';
+    // Its place among the iframes of its document tells two iframes with the same title apart
+    const at = Array.from(el.ownerDocument.querySelectorAll('iframe')).indexOf(el);
+    const inner = readable(el); // null for another origin, or a sandbox without allow-same-origin
+    frames.push({ title: clean(title).slice(0, 120), src: (el.getAttribute('srcdoc') !== null ? 'about:srcdoc' : el.src).slice(0, 120), readable: !!inner });
+    if (inner && inner.documentElement) walk(inner, [...path, { title, name, at }]);
+  };
+  walk(document, []);
   window.__wat = kept;
   window.__watInfo = out;
   const doc = document.scrollingElement || document.documentElement;
   return {
     elements: out,
+    frames,
     scroll: Math.round(doc.scrollTop),
     max: Math.max(0, Math.round(doc.scrollHeight - innerHeight)),
     sideways: doc.scrollWidth > innerWidth + 1,
     w: innerWidth,
     h: innerHeight,
   };
+}
+
+/** The iframe that element n is in, at a depth (0 for the outermost), as the last listElements numbered it. */
+export function frameOf(args) {
+  const el = (window.__wat || [])[args[0] - 1];
+  const chain = [];
+  for (let view = el ? el.ownerDocument.defaultView : null; view && view !== window; view = view.parent) chain.unshift(view.frameElement);
+  return chain[args[1]] || null;
 }
 
 /** The element numbered n by the last listElements, if it is still in the page. */
