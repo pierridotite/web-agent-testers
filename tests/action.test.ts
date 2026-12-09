@@ -134,6 +134,20 @@ test("action.yml uses only inputs, scripts and step outputs that exist", () => {
   for (const [, uses] of ACTION.matchAll(/uses: (\S+)/g)) assert.match(uses as string, /^actions\/[\w-]+@v\d+$/, "actions are pinned to a major version");
 });
 
+test("this repository's CI replays the examples through the action, with inputs it declares", () => {
+  const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+  const inputs = [...section("inputs").matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+  const jobs = ci.split(/^ {2}(?=\w)/m).filter((job) => /^\s+uses: \.\/$/m.test(job));
+  assert.deepEqual(jobs.map((job) => job.split(":")[0]), ["demo", "todomvc"]);
+  for (const job of jobs) {
+    assert.match(job, /^ {6}pull-requests: write$/m, "the job may comment on the pull request");
+    const step = job.split(/^ {6}- /m).find((s) => /^\s+uses: \.\/$/m.test(s)) ?? "";
+    const given = [...(/^ {8}with:\n((?: {10}.*\n)+)/m.exec(step)?.[1] ?? "").matchAll(/^ {10}([\w-]+):/gm)].map((m) => m[1]);
+    assert.ok(given.includes("base-url") && given.includes("tests"), `${given}`);
+    for (const name of given) assert.ok(inputs.includes(name), `the action has no input ${name}`);
+  }
+});
+
 test("one comment on the pull request, updated on each push, skipped when the token cannot comment", async () => {
   // A fake GitHub API: the comments of each pull request, and whether the token may write
   const comments = new Map<number, { id: number; body: string }[]>([[7, [{ id: 1, body: "Looks good to me" }]]]);
