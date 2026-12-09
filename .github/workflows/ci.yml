@@ -19,7 +19,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Firefox for the recorder test of a persona run with --browser firefox
+      - run: npx playwright install --with-deps chromium webkit firefox
       - run: npm run check
       - name: Replay the example paths on Chromium and WebKit (no model)
         run: npm run replay -- --trace off

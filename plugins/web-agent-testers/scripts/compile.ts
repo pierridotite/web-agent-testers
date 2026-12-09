@@ -6,7 +6,7 @@
  * `test.step` block, and the source map says which lines (law L3). A secret is
  * written by name and read from the environment at replay time (law L7).
  */
-import { hashTrace, isParamRef, parseTrace, type Action, type Check, type Oracle, type Target, type Text, type Trace } from "./trace.ts";
+import { hashTrace, isParamRef, parseTrace, type Action, type Browser, type Check, type Oracle, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface SourceRange {
   stepId: string;
@@ -96,11 +96,24 @@ function oracleLines(oracle: Oracle, indent: string): string[] {
   return [`${indent}${checkLine(oracle.check)} // ${oneLine(oracle.id)}`];
 }
 
+/**
+ * The engine Playwright opens a device in (its defaultBrowserType), told from the device's name so
+ * that the compiler needs no Playwright. tests/compile.test.ts checks it against Playwright's list.
+ */
+export function deviceEngine(device: string): Browser {
+  if (device.startsWith("Desktop Firefox")) return "firefox";
+  if (/^(Desktop Safari|iPhone|iPad|BlackBerry|Blackberry|Galaxy Note (3|II)|Galaxy S III|Kindle Fire|Nokia N9)/.test(device)) return "webkit";
+  return "chromium";
+}
+
 /** Where the persona's browser comes from: a Playwright device and the person's settings. */
 function useLines(trace: Trace, origin: string | undefined): string[] {
   const context = trace.persona.context ?? {};
   const device = typeof context.device === "string" ? context.device : "Desktop Chrome";
   const options = [`...devices[${q(device)}]`];
+  // A persona on another engine than its device's. defaultBrowserType rather than browserName: it
+  // picks the engine when the replay config does not, and a config's per-engine projects still choose.
+  if (typeof context.browser === "string" && context.browser !== deviceEngine(device)) options.push(`defaultBrowserType: ${q(context.browser)}`);
   if (trace.persona.locale) options.push(`locale: ${q(trace.persona.locale)}`);
   if (context.theme === "dark" || context.theme === "light") options.push(`colorScheme: ${q(context.theme)}`);
   if (context.reduceMotion === true) options.push('reducedMotion: "reduce"');

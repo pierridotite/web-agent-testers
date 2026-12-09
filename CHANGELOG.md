@@ -8,6 +8,9 @@
 - `wat setup` checks that Chromium and WebKit start and says which personas use each. When one does not, it says what to do: on Linux, the exact command that installs the missing system libraries. `wat setup --check` runs the check alone.
 - `wat start` gives the same message when the persona's browser engine does not start.
 - A workflow started by hand runs `wat setup` on Linux, macOS and Windows.
+- A persona's `browser` field (`chromium`, `webkit` or `firefox`) runs it on that engine instead of its device's; `wat start --browser` does it for one run. Firefox runs desktop devices only.
+- `wat personas` checks every persona and shows its engine; `wat start` refuses a bad persona with the same message, and says which engine it opened.
+- A path recorded on another engine than its device's keeps it in the trace (`persona.context.browser`), and its test asks for it with `defaultBrowserType`, so a replay config's projects can still choose.
 
 First version.
 

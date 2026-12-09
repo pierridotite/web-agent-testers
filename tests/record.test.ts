@@ -1,5 +1,5 @@
-// The recorder end to end: real browsers (Chromium, and WebKit for an iPhone persona) on the
-// demo shop, driven by the wat commands.
+// The recorder end to end: real browsers (Chromium, WebKit for an iPhone persona, Firefox when
+// asked for) on the demo shop, driven by the wat commands.
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
@@ -35,8 +35,7 @@ before(async () => {
 
 after(() => {
   try {
-    wat("stop");
-    watAs("tom", "stop");
+    wat("stop", "--all");
   } finally {
     server.kill();
   }
@@ -113,4 +112,19 @@ test("a path recorded on WebKit replays on WebKit with no edit", () => {
   assert.equal(result.projectName, "webkit");
   assert.equal(result.results[0].status, "passed");
   assert.ok(result.annotations.some((a: { type: string }) => a.type === "known bug"), "the cart counter bug is reported, not failed");
+});
+
+test("--browser runs a persona on another engine, and Firefox on a phone is refused", () => {
+  // paul's device, Desktop Safari, opens in WebKit; with --browser firefox the running browser says Firefox
+  assert.match(watAs("paul", "start", url, "--browser", "firefox"), /opened .* on Desktop Safari in firefox \d+/);
+  watAs("paul", "click", "9");
+  watAs("paul", "expect", "visible", "Sencha (50 g) is in your cart.");
+  watAs("paul", "save", "add-sencha");
+  const trace = JSON.parse(readFileSync(join(OUT, "traces", "paul-add-sencha.trace.json"), "utf8"));
+  assert.deepEqual(trace.persona.context, { device: "Desktop Safari", browser: "firefox", theme: "dark" });
+  const spec = readFileSync(join(OUT, "tests", "paul-add-sencha.spec.ts"), "utf8");
+  assert.ok(spec.includes('  ...devices["Desktop Safari"],\n  defaultBrowserType: "firefox",\n'), "the test asks for Firefox too");
+
+  // Playwright does not support phone emulation in Firefox: tom's iPhone SE is refused before a browser starts
+  assert.throws(() => watAs("tom", "start", url, "--browser", "firefox"), /persona "tom": browser "firefox" needs a desktop device/);
 });

@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { compileToPlaywright, hashInTest } from "../plugins/web-agent-testers/scripts/compile.ts";
+import { devices } from "@playwright/test";
+import { compileToPlaywright, deviceEngine, hashInTest } from "../plugins/web-agent-testers/scripts/compile.ts";
 import { hashTrace, parseTrace } from "../plugins/web-agent-testers/scripts/trace.ts";
 
 const examples = readdirSync("examples/traces").map((f) => JSON.parse(readFileSync(`examples/traces/${f}`, "utf8")));
@@ -94,6 +95,21 @@ test("a bad trace is refused with the place and the reason", () => {
   assert.throws(() => compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s1", action: { kind: "back" } }])), /used twice/);
   assert.throws(() => compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }], { invariants: [{ id: "i", check: { kind: "title", text: "A" }, observed: "failed" }] })), /invariant cannot be recorded as a bug/);
   assert.throws(() => compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/", extra: 1 } }])), /unknown field "extra"/);
+});
+
+test("the persona's engine is written only when it is not the device's own", () => {
+  const use = (context: Record<string, unknown>) =>
+    compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }], { persona: { id: "t", profile: "p", goal: "g", context } })).content;
+  assert.ok(use({ device: "Desktop Chrome", browser: "firefox" }).includes('  ...devices["Desktop Chrome"],\n  defaultBrowserType: "firefox",\n'));
+  assert.ok(use({ device: "iPhone SE", browser: "chromium" }).includes('  ...devices["iPhone SE"],\n  defaultBrowserType: "chromium",\n'));
+  for (const context of [{ device: "Desktop Firefox", browser: "firefox" }, { device: "Desktop Firefox" }, { device: "iPhone SE", browser: "webkit" }]) {
+    assert.ok(!use(context).includes("defaultBrowserType"), JSON.stringify(context));
+  }
+  assert.throws(() => use({ device: "Desktop Chrome", browser: "opera" }), /trace\.persona\.context: browser is "chromium", "webkit" or "firefox"/);
+});
+
+test("the compiler knows the engine Playwright opens each of its devices in", () => {
+  for (const [name, device] of Object.entries(devices)) assert.equal(deviceEngine(name), device.defaultBrowserType, name);
 });
 
 test("a text cannot break out of its string", () => {

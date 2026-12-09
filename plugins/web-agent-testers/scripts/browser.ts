@@ -16,12 +16,14 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { elementNumber, listElements } from "./page.js";
-import { ADAPTER_ID, TRACE_SCHEMA, type Action, type Check, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
+import { ADAPTER_ID, TRACE_SCHEMA, type Action, type Browser, type Check, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface Settings {
   url: string;
   persona: { id: string; profile: string; goal: string; locale?: string };
   device: string;
+  /** The engine to run instead of the device's own. */
+  browser?: Browser;
   theme?: "light" | "dark";
   reduceMotion?: boolean;
   increaseContrast?: boolean;
@@ -158,7 +160,7 @@ export class Recorder {
     const descriptor = this.pw.devices[device];
     if (!descriptor) throw new Error(`Unknown device "${device}": use a Playwright device name, such as "iPhone 15" or "Desktop Chrome"`);
     const { defaultBrowserType, ...options } = descriptor;
-    this.browser ??= await this.pw[defaultBrowserType].launch({ headless: true });
+    this.browser ??= await this.pw[this.settings.browser ?? defaultBrowserType].launch({ headless: true });
     this.context = await this.browser.newContext({
       ...options,
       locale: this.settings.persona.locale ?? "en-US",
@@ -350,6 +352,7 @@ export class Recorder {
     if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(name)) throw new Error("A path name is lowercase letters, digits and dashes, such as add-to-cart");
     if (this.steps.length < 2) throw new Error("Nothing to save yet: this path has no step after opening the site");
     const context: Record<string, unknown> = { device: this.settings.device === "desktop" ? "Desktop Chrome" : this.settings.device };
+    if (this.settings.browser) context.browser = this.settings.browser; // only when set: other traces stay as they were
     if (this.settings.theme) context.theme = this.settings.theme;
     if (this.settings.reduceMotion) context.reduceMotion = true;
     if (this.settings.increaseContrast) context.increaseContrast = true;
@@ -400,7 +403,7 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
   const element = async (): Promise<Target> => (await rec.targetFor(Number(a.n))).target;
   switch (cmd.do) {
     case "ping":
-      return { ok: true };
+      return { ok: true, browser: `${rec.browser.browserType().name()} ${rec.browser.version()}` };
     case "look":
       return rec.screen();
     case "click":
