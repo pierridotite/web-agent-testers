@@ -9,10 +9,12 @@ say so in the issue, and open draft pull requests early.
 
 ```
 npm install
-npx playwright install chromium
-npm run check        # type check, unit tests, recorder test, traces match their tests
-npm run replay       # replays examples/tests against the demo shop, no model
+npx playwright install chromium webkit
+npm run check        # type check, unit tests, recorder tests, traces match their tests
+npm run replay       # replays examples/tests against the demo shop on both engines, no model
 ```
+
+On Linux, WebKit needs system libraries: `sudo npx playwright install-deps webkit` installs them.
 
 ## Rules of the code
 
