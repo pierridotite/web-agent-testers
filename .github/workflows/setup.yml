@@ -1,0 +1,44 @@
+name: Setup
+
+# Runs `wat setup` as a user would, on Linux, macOS and Windows: it installs Playwright and the
+# two engines, then checks that each starts. Started by hand from the Actions tab only: macOS
+# minutes cost ten times more than Linux ones on a private repository.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # No npm ci: wat must use the Playwright it installs into WAT_HOME, not the repo's
+      - name: wat setup (installs Playwright and the browsers, then starts each engine)
+        id: setup
+        shell: bash
+        # On Linux, WebKit may miss system libraries: the next step runs the command wat printed
+        continue-on-error: ${{ runner.os == 'Linux' }}
+        run: node plugins/web-agent-testers/scripts/wat.ts setup 2>&1 | tee "$RUNNER_TEMP/setup.log"
+        env:
+          WAT_HOME: ${{ runner.temp }}/wat-home
+      - name: Run the install-deps command that wat printed
+        if: runner.os == 'Linux' && steps.setup.outcome == 'failure'
+        shell: bash
+        run: |
+          grep ' install-deps ' "$RUNNER_TEMP/setup.log" > "$RUNNER_TEMP/install-deps.sh"
+          cat "$RUNNER_TEMP/install-deps.sh"
+          bash -e "$RUNNER_TEMP/install-deps.sh"
+      - name: wat setup --check (both engines start)
+        run: node plugins/web-agent-testers/scripts/wat.ts setup --check
+        env:
+          WAT_HOME: ${{ runner.temp }}/wat-home

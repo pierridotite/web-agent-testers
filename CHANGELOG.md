@@ -5,6 +5,9 @@
 - `npm run check` checks that every relative link, image and anchor in the markdown files leads somewhere, in CI too.
 - The example paths (demo shop and TodoMVC) replay on WebKit as well as Chromium, in CI too.
 - A test records a path as an iPhone persona on WebKit and replays its compiled test on WebKit with no edit.
+- `wat setup` checks that Chromium and WebKit start and says which personas use each. When one does not, it says what to do: on Linux, the exact command that installs the missing system libraries. `wat setup --check` runs the check alone.
+- `wat start` gives the same message when the persona's browser engine does not start.
+- A workflow started by hand runs `wat setup` on Linux, macOS and Windows.
 
 First version.
 

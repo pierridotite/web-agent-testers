@@ -29,12 +29,16 @@ local address instead. Never let testers pay or enter real personal data.
 
 ## 2. Check the browsers once
 
-Run `wat personas`. Then start nothing yet: check that Playwright is there by running
-`wat start <url> --as nadia` and then `wat stop --all`.
+Run `wat personas`, then `wat setup --check`. It installs nothing: it starts each browser
+engine once and says which personas use it (Chromium for Chrome and Android, WebKit for
+Safari and iPhone).
 
-If it says Playwright is not installed, tell the user that `wat setup` downloads
-Playwright and two browsers (Chromium and WebKit, a few hundred MB, into
-`~/.web-agent-testers`), and run it once they agree.
+- If it says Playwright is not installed, tell the user that `wat setup` downloads
+  Playwright and two browsers (Chromium and WebKit, a few hundred MB, into
+  `~/.web-agent-testers`), and run it once they agree.
+- If an engine does not start, show the user the message: it says what to install. On
+  Linux it is a command with `sudo`: the user runs it, not you. Then run
+  `wat setup --check` again. Until the engine starts, use only personas of the other one.
 
 ## 3. Choose the personas
 
