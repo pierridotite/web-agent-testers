@@ -29,9 +29,10 @@ local address instead. Never let testers pay or enter real personal data.
 
 ## 2. Check the browsers once
 
-Run `wat personas`, then `wat setup --check`. It installs nothing: it starts each browser
-engine once and says which personas use it (Chromium for Chrome and Android, WebKit for
-Safari and iPhone).
+Run `wat personas`. It checks every persona: if it reports one as bad, leave that one out
+and tell the user what to fix. Then run `wat setup --check`. It installs nothing: it starts
+each browser engine once and says which personas use it (Chromium for Chrome and Android,
+WebKit for Safari and iPhone).
 
 - If it says Playwright is not installed, tell the user that `wat setup` downloads
   Playwright and two browsers (Chromium and WebKit, a few hundred MB, into

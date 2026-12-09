@@ -20,7 +20,8 @@ at the same time with their own browsers.
 
 ## Start
 
-1. `wat personas` and find yours: profile, goal, device, language. You are that person.
+1. `wat personas` and find yours: profile, goal, device and its engine, language. You are
+   that person.
 2. `wat start <site> --as <persona>`. It opens the site and prints the screen. If it says
    your browser engine does not start, do not try to fix it (the fix may need `sudo`): stop
    and answer with that message.

@@ -9,14 +9,14 @@ say so in the issue, and open draft pull requests early.
 
 ```
 npm install
-npx playwright install chromium webkit
+npx playwright install chromium webkit firefox
 npm run check        # type check, unit tests, recorder tests, links, traces match their tests
 npm run replay       # replays examples/tests against the demo shop on both engines, no model
 ```
 
-On Linux, WebKit needs system libraries: `sudo npx playwright install-deps webkit` installs them.
-`node plugins/web-agent-testers/scripts/wat.ts setup --check` starts both engines and says
-what is missing.
+On Linux, WebKit and Firefox need system libraries: `sudo npx playwright install-deps webkit firefox`
+installs them. `node plugins/web-agent-testers/scripts/wat.ts setup --check` starts the engines
+that `wat setup` installs and says what is missing.
 
 ## Rules of the code
 
@@ -27,7 +27,8 @@ what is missing.
   describe it in the pull request so it can be proposed to
   [explore-compile-replay](https://github.com/pierridotite/explore-compile-replay) too.
 - Personas live in `plugins/web-agent-testers/personas.json`. A new one needs a reason a
-  real person would use the site differently (device, language, setting, habit).
+  real person would use the site differently (device, browser, language, setting, habit).
+  `wat personas` checks them.
 - A claim in the README or in `docs/runs/` needs proof in the repo: a trace, a test, a
   screenshot, or a script that gives the number.
 - Never commit secrets, sign-in state or real user data. Tests use made-up data.

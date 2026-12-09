@@ -87,8 +87,10 @@ dark mode, reduced motion or high contrast.
 | arjun | Galaxy S24 | impatient, high contrast |
 
 Add your own in [`personas.json`](plugins/web-agent-testers/personas.json). Any
-[Playwright device](https://playwright.dev/docs/emulation#devices) works. iPhone personas
-run on WebKit, Safari's engine, not Safari itself.
+[Playwright device](https://playwright.dev/docs/emulation#devices) works, in its own engine:
+iPhone and Safari personas run on WebKit, Safari's engine, not Safari itself. A `browser`
+field (`chromium`, `webkit` or `firefox`) runs a persona on another engine; Firefox runs
+desktop devices only. `wat personas` checks every persona and shows its engine.
 
 </details>
 

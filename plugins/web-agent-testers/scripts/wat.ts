@@ -4,8 +4,9 @@
  *
  *   wat setup [--check]                        install Playwright and its browsers once, then check that
  *                                              they start (--check: only the check, nothing installed)
- *   wat personas                               the personas you can test as
+ *   wat personas                               the personas you can test as and their engine, checked
  *   wat start <url> --as <persona> [--goal "..."]   open the site in the persona's browser
+ *         [--device "Desktop Chrome"] [--browser chromium|webkit|firefox]   another device or engine
  *   wat look | click N | hover N | fill N "text" | select N "option" | check N | uncheck N
  *   wat press Enter | scroll down|up | back | goto /path
  *   wat expect visible|hidden N|"text" | url /path | title "text"   a check that holds now
@@ -25,6 +26,8 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileToPlaywright, hashInTest } from "./compile.ts";
+import { engineOf, personaError, type Devices, type Persona } from "./personas.ts";
+import type { Browser } from "./trace.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = resolve(HERE, "..");
@@ -32,17 +35,6 @@ const HOME = process.env.WAT_HOME ?? join(homedir(), ".web-agent-testers");
 const OUT = resolve(process.env.WAT_OUT ?? "web-agent-testers");
 const RUN = join(OUT, "run");
 const PLAYWRIGHT_VERSION = "1.63.0";
-
-interface Persona {
-  id: string;
-  profile: string;
-  goal: string;
-  locale?: string;
-  device: string;
-  theme?: "light" | "dark";
-  reduce_motion?: boolean;
-  increase_contrast?: boolean;
-}
 
 function die(message: string): never {
   console.error(message);
@@ -70,7 +62,19 @@ function parse(argv: string[]): { words: string[]; flags: Record<string, string 
 }
 
 function personas(): Persona[] {
-  return JSON.parse(readFileSync(join(PLUGIN, "personas.json"), "utf8")) as Persona[];
+  const list = JSON.parse(readFileSync(join(PLUGIN, "personas.json"), "utf8")) as unknown;
+  if (!Array.isArray(list)) die(`${join(PLUGIN, "personas.json")} is a list of personas: [{ "id": ..., "device": ... }]`);
+  return list as Persona[];
+}
+
+/** Playwright's device list, to check personas against; undefined before "wat setup". */
+async function playwrightDevices(): Promise<Devices | undefined> {
+  const { loadPlaywright } = await import("./browser.ts");
+  try {
+    return loadPlaywright(HOME).devices as Devices;
+  } catch {
+    return undefined; // "wat start" says how to install it
+  }
 }
 
 function stateFile(as: string): string {
@@ -149,11 +153,13 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
     goal: typeof flags.goal === "string" ? flags.goal : "Use the main feature of the site",
     device: "Desktop Chrome",
   };
-  if (!/^[a-z0-9-]+$/.test(persona.id)) die("A persona id is lowercase letters, digits and dashes");
   if (typeof flags.goal === "string") persona.goal = flags.goal;
-  if (typeof flags.device === "string") persona.device = flags.device;
+  if (typeof flags.device === "string") persona.device = flags.device === "desktop" ? "Desktop Chrome" : flags.device;
+  if (typeof flags.browser === "string") persona.browser = flags.browser as Browser;
   if (typeof flags.locale === "string") persona.locale = flags.locale;
   if (flags.dark) persona.theme = "dark";
+  const problem = personaError(persona, await playwrightDevices());
+  if (problem) die(problem);
   if (existsSync(stateFile(as))) await call(as, "stop").catch(() => undefined);
   mkdirSync(RUN, { recursive: true });
   const port = await freePort();
@@ -162,6 +168,7 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
     url,
     persona: { id: persona.id, profile: persona.profile, goal: persona.goal, ...(persona.locale ? { locale: persona.locale } : {}) },
     device: persona.device,
+    browser: persona.browser,
     theme: persona.theme,
     reduceMotion: persona.reduce_motion === true || flags["reduce-motion"] === true,
     increaseContrast: persona.increase_contrast === true || flags["increase-contrast"] === true,
@@ -180,7 +187,9 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
     await new Promise((r) => setTimeout(r, 500));
     if (existsSync(keyFile)) {
       writeFileSync(stateFile(as), JSON.stringify({ port, keyFile, pid: child.pid, url }));
-      console.log(`${persona.id} opened ${url} on ${persona.device}${persona.locale ? `, ${persona.locale}` : ""}${persona.theme === "dark" ? ", dark mode" : ""}`);
+      // The engine as the running browser reports it, such as "firefox 155.0"
+      const { browser } = await call(as, "ping");
+      console.log(`${persona.id} opened ${url} on ${persona.device} in ${browser}${persona.locale ? `, ${persona.locale}` : ""}${persona.theme === "dark" ? ", dark mode" : ""}`);
       show(await call(as, "look"));
       return;
     }
@@ -189,12 +198,7 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
   const text = existsSync(log) ? readFileSync(log, "utf8") : "";
   // The engine itself did not start (system libraries missing, browser not downloaded): say what to do
   const launch = text.indexOf("browserType.launch:");
-  if (launch >= 0) {
-    const { loadPlaywright } = await import("./browser.ts");
-    const pw = loadPlaywright(HOME);
-    const engine = pw.devices[persona.device === "desktop" ? "Desktop Chrome" : persona.device]?.defaultBrowserType ?? "chromium";
-    die(await cannotStartMessage(pw, engine, text.slice(launch)));
-  }
+  if (launch >= 0) die(await cannotStartMessage(engineOf(persona), text.slice(launch)));
   die(`The browser did not start. Its log: ${relative(process.cwd(), log)}\n${text.slice(-1500)}`);
 }
 
@@ -293,21 +297,21 @@ function compile(words: string[], flags: Record<string, string | true>): void {
   }
 }
 
-/** The engines `wat setup` downloads. A persona's device picks one of them. */
+/** The engines `wat setup` downloads. A persona's device, or its `browser`, picks one of them. */
 const ENGINES = ["chromium", "webkit"];
 
-/** The personas whose device opens in this engine, as "id: device". */
-function usersOf(pw: any, engine: string): string[] {
+/** The personas whose browser runs on this engine, as "id: device". */
+function usersOf(engine: string): string[] {
   return personas()
-    .filter((p) => pw.devices[p.device]?.defaultBrowserType === engine)
+    .filter((p) => engineOf(p) === engine)
     .map((p) => `${p.id}: ${p.device}`);
 }
 
 /** The clear message when an engine does not start, from Playwright's error. */
-async function cannotStartMessage(pw: any, engine: string, error: string): Promise<string> {
+async function cannotStartMessage(engine: string, error: string): Promise<string> {
   const { cannotStart, findPlaywright } = await import("./browser.ts");
   const cli = join(dirname(findPlaywright(HOME)), "cli.js");
-  return cannotStart(engine, usersOf(pw, engine), error, { platform: process.platform, node: process.execPath, cli, root: process.getuid?.() === 0 });
+  return cannotStart(engine, usersOf(engine), error, { platform: process.platform, node: process.execPath, cli, root: process.getuid?.() === 0 });
 }
 
 function install(): void {
@@ -338,11 +342,11 @@ async function setup(flags: Record<string, string | true>): Promise<void> {
   for (const engine of ENGINES) {
     const error = await engineError(pw, engine);
     if (!error) {
-      console.log(`${engine}: starts (${usersOf(pw, engine).join(", ") || "no persona uses it"})`);
+      console.log(`${engine}: starts (${usersOf(engine).join(", ") || "no persona uses it"})`);
       continue;
     }
     failed++;
-    console.log(await cannotStartMessage(pw, engine, error));
+    console.log(await cannotStartMessage(engine, error));
   }
   if (failed) die(`${failed} of ${ENGINES.length} browser engines do not start: the personas that need them cannot test until they do.`);
   console.log("Ready: both browser engines start.");
@@ -358,9 +362,21 @@ async function main(): Promise<void> {
     }
     case "setup":
       return setup(flags);
-    case "personas":
-      for (const p of personas()) console.log(`${p.id.padEnd(8)} ${p.device.padEnd(18)} ${p.locale ?? ""}  ${p.profile}\n${" ".repeat(9)}goal: ${p.goal}`);
+    case "personas": {
+      const devices = await playwrightDevices();
+      let bad = 0;
+      for (const p of personas()) {
+        const problem = personaError(p, devices);
+        if (problem) {
+          bad++;
+          console.log(`error: ${problem}`);
+        } else {
+          console.log(`${p.id.padEnd(8)} ${p.device.padEnd(18)} ${engineOf(p).padEnd(8)} ${p.locale ?? ""}  ${p.profile}\n${" ".repeat(9)}goal: ${p.goal}`);
+        }
+      }
+      if (bad) die(`${bad} persona(s) to fix in ${join(PLUGIN, "personas.json")}; the others can be used`);
       return;
+    }
     case "start":
       return start(words, flags);
     case "stop": {

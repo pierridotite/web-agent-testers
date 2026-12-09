@@ -11,6 +11,14 @@ import { createHash } from "node:crypto";
 export const TRACE_SCHEMA = "ecr.trace/0";
 export const ADAPTER_ID = "web-playwright";
 
+/** The browser engines Playwright drives. A persona's `browser` and a trace's `persona.context.browser` name one. */
+const BROWSERS = ["chromium", "webkit", "firefox"] as const;
+export type Browser = (typeof BROWSERS)[number];
+
+export function isBrowser(value: unknown): value is Browser {
+  return BROWSERS.includes(value as Browser);
+}
+
 /** A literal, or the name of a value supplied at replay time (never the value of a secret). */
 export type Text = string | { param: string };
 
@@ -253,6 +261,9 @@ export function parseTrace(value: unknown): Trace {
   if (adapter.id !== ADAPTER_ID) fail("trace.adapter", `id must be "${ADAPTER_ID}"`);
   const persona = object(t.persona, "trace.persona");
   for (const key of ["id", "profile", "goal"]) if (typeof persona[key] !== "string") fail("trace.persona", `${key} must be a string`);
+  // The compiled test asks Playwright for this engine: refuse one it does not have
+  const browser = (persona.context as Record<string, unknown> | undefined)?.browser;
+  if (browser !== undefined && !isBrowser(browser)) fail("trace.persona.context", 'browser is "chromium", "webkit" or "firefox"');
   const params = (t.params ?? []) as unknown[];
   if (!Array.isArray(params)) fail("trace", "params must be a list");
   const names = new Set<string>();
