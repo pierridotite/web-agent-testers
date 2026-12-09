@@ -132,6 +132,10 @@ persona and shows its engine.
 
 </details>
 
+## How it works
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg"><img src="assets/how-it-works-light.svg" alt="Three steps. Explore, with a model, on your machine: a URL goes to the test-site skill in your Claude Code, which starts one web-tester agent per persona, here nadia on Desktop Chrome, tom on an iPhone SE and arjun on a Galaxy S24, each with its own browser that it drives through wat. Compile, with no model: each path becomes an ECR trace, such as nadia-buy-assam.trace.json, and the compiler turns it into a Playwright test, nadia-buy-assam.spec.ts. Replay, in CI with no model: npx playwright test replays the tests; checks pass or fail, and known bugs are reported, not failed." width="420"></picture></p>
+
 ## Every path becomes a test
 
 A tester that walks through your site took a path no script would have written. Each
