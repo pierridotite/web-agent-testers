@@ -1,12 +1,14 @@
-// The recorder end to end: a real browser (Chromium) on the demo shop, driven by the wat commands.
+// The recorder end to end: real browsers (Chromium, and WebKit for an iPhone persona) on the
+// demo shop, driven by the wat commands.
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const WAT = join(import.meta.dirname, "../plugins/web-agent-testers/scripts/wat.ts");
+const ROOT = join(import.meta.dirname, "..");
+const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
 const OUT = mkdtempSync(join(tmpdir(), "wat-test-"));
 // The shop runs in its own process: execFileSync blocks this one while a command runs.
 let server: ChildProcess;
@@ -14,7 +16,11 @@ const port = 4300 + Math.floor(Math.random() * 500);
 const url = `http://127.0.0.1:${port}/`;
 
 function wat(...args: string[]): string {
-  return execFileSync(process.execPath, [WAT, ...args, "--as", "nadia"], {
+  return watAs("nadia", ...args);
+}
+
+function watAs(as: string, ...args: string[]): string {
+  return execFileSync(process.execPath, [WAT, ...args, "--as", as], {
     env: { ...process.env, WAT_OUT: OUT, SHOP_PASSWORD: "hunter2-not-in-trace" },
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -30,6 +36,7 @@ before(async () => {
 after(() => {
   try {
     wat("stop");
+    watAs("tom", "stop");
   } finally {
     server.kill();
   }
@@ -74,4 +81,36 @@ test("after a save the next path starts fresh on the start page", () => {
 
 test("goto stays on the site under test", () => {
   assert.throws(() => wat("goto", "https://example.com/"), /pages of the site under test only/);
+});
+
+test("a path recorded on WebKit replays on WebKit with no edit", () => {
+  // tom's device is an iPhone SE: wat opens it in WebKit, and the compiled test asks for it too
+  assert.match(watAs("tom", "start", url), /opened .* on iPhone SE/);
+  watAs("tom", "select", "8", "100 g");
+  watAs("tom", "click", "9");
+  watAs("tom", "expect", "visible", "Sencha (100 g) is in your cart.");
+  watAs("tom", "bug", "visible", "Cart (1)");
+  watAs("tom", "goto", "/cart.html");
+  watAs("tom", "fill", "6", "tom@example.com");
+  watAs("tom", "press", "Enter");
+  watAs("tom", "expect", "visible", "Thank you! Your order is on its way.");
+  watAs("tom", "save", "buy-sencha");
+  const spec = readFileSync(join(OUT, "tests", "tom-buy-sencha.spec.ts"), "utf8");
+  assert.match(spec, /devices\["iPhone SE"\]/);
+
+  // Replay the test as written, from a folder where it finds @playwright/test
+  symlinkSync(join(ROOT, "node_modules"), join(OUT, "node_modules"), "junction");
+  const cli = join(ROOT, "node_modules/@playwright/test/cli.js");
+  const json = execFileSync(process.execPath, [cli, "test", "tom-buy-sencha", "--browser=webkit", "--reporter=json", "--trace=off", "--output", join(OUT, "test-results")], {
+    cwd: OUT,
+    env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: "" },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 120000,
+  });
+  const report = JSON.parse(json);
+  const result = report.suites[0].specs[0].tests[0];
+  assert.equal(result.projectName, "webkit");
+  assert.equal(result.results[0].status, "passed");
+  assert.ok(result.annotations.some((a: { type: string }) => a.type === "known bug"), "the cart counter bug is reported, not failed");
 });

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The example paths (demo shop and TodoMVC) replay on WebKit as well as Chromium, in CI too.
+- A test records a path as an iPhone persona on WebKit and replays its compiled test on WebKit with no edit.
+
 First version.
 
 - Claude Code plugin: the `test-site` skill starts one `web-tester` agent per persona, in parallel, and merges their reports.
