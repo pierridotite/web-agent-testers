@@ -21,6 +21,12 @@
 - Demo shop: 24 seeded bugs for the benchmark, each switched on with `?bug=<id>` for the visit and described in `bench/bugs.json`. With no flag the shop is unchanged.
 - GitHub Action (`pierridotite/web-agent-testers@v1`): replays the compiled tests against a URL such as a preview deploy, uploads the HTML report and the screenshots, and sums up on the pull request: paths passed, paths failed with the failing step, known bugs still there, bugs fixed.
 - CI replays the example paths through this action, so this repository's pull requests get its comment.
+- `wat press` takes combinations and characters: `Shift+Tab`, `ControlOrMeta+a`, `Alt+ArrowDown`, `/`. A trace's `press.key` can hold them too. `Meta` is refused for `ControlOrMeta`, which is Cmd on a Mac and Ctrl elsewhere.
+- The list shows what a date, time, month, week, colour or slider field takes in `wat fill` (`date: fill with YYYY-MM-DD`). `wat fill` refuses another format with a message that gives the right one, instead of Playwright's "Malformed value", the same in every engine.
+- Inside a date or time field, `wat press` refuses keys other than Enter: Chromium moves between the parts of the date there, WebKit leaves the field.
+- On a phone page wider than the screen, the warning now shows in Chromium too, with both widths, and the list leaves out what is off the screen to the right.
+- A new demo page, `delivery.html` (a date, a time slot, a gift-wrap box, a long list), and an example path recorded on it by paul with the keyboard alone, on WebKit, replayed on every engine.
+- A test compares Chromium and WebKit on the demo pages: what differs (date fields, month fields, colour fields in the Tab order, control sizes, fonts on Linux) and what is the same.
 
 First version.
 

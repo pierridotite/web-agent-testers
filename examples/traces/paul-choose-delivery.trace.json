@@ -1,0 +1,192 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "paul-choose-delivery",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "paul",
+    "profile": "Retired engineer, 70, on a big desktop screen, uses only the keyboard and dark mode.",
+    "goal": "Reach and finish the main action with the keyboard alone, noting where focus gets lost.",
+    "locale": "en-US",
+    "context": {
+      "device": "Desktop Safari",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/delivery.html"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/paul/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Starts from the top of the page with Tab",
+      "evidence": {
+        "screen": "runs/paul/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/paul/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Reaches the delivery day",
+      "evidence": {
+        "screen": "runs/paul/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "label": "Delivery day"
+        },
+        "text": "2026-12-24"
+      },
+      "checkpoints": [],
+      "intent": "Types the day he wants, a Thursday",
+      "evidence": {
+        "screen": "runs/paul/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Time slot"
+        },
+        "option": "10:00 - 12:00"
+      },
+      "checkpoints": [],
+      "intent": "Picks a morning slot",
+      "evidence": {
+        "screen": "runs/paul/006.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Note for the driver"
+        },
+        "text": "Please ring twice"
+      },
+      "checkpoints": [],
+      "intent": "Leaves a note for the driver",
+      "evidence": {
+        "screen": "runs/paul/007.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "press",
+        "key": "Shift+Tab"
+      },
+      "checkpoints": [],
+      "intent": "Goes back to the gift wrap box he passed",
+      "evidence": {
+        "screen": "runs/paul/008.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "press",
+        "key": "Space"
+      },
+      "checkpoints": [],
+      "intent": "Ticks gift wrap with the space bar",
+      "evidence": {
+        "screen": "runs/paul/009.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/paul/010.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [],
+      "intent": "Reaches the confirm button",
+      "evidence": {
+        "screen": "runs/paul/011.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s12-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Delivery on Thursday 24 December 2026, 10:00 - 12:00, gift-wrapped."
+            }
+          }
+        }
+      ],
+      "intent": "Confirms with Enter",
+      "evidence": {
+        "screen": "runs/paul/012.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4173"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T22:57:58.276Z",
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
+  }
+}

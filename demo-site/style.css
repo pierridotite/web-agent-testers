@@ -34,3 +34,15 @@ html.bug-motion-ignores-reduce main > h1 + p { white-space: nowrap; overflow: hi
   html.bug-dark-low-contrast .tea { background: #18181b; border-color: #3f3f46; }
   html.bug-dark-low-contrast footer { color: #a1a1aa; }
 }
+
+/* delivery.html */
+.delivery { max-width: 420px; }
+.delivery label { display: block; }
+/* A checkbox drawn by its label: the real one is invisible on top of the drawn box */
+.tick { position: relative; margin: 4px 0 12px; }
+.tick input { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: 0; opacity: 0; }
+.tick span::before { content: ""; display: inline-block; width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; border: 2px solid #16a34a; border-radius: 4px; background: #fff; }
+.tick input:checked + span::before { background: #16a34a; }
+.tick input:focus-visible + span::before { outline: 3px solid #2563eb; outline-offset: 2px; }
+.points { padding-left: 20px; }
+.points li { margin: 0 0 12px; }

@@ -57,7 +57,7 @@ export type Action =
   | { kind: "select"; target: Target; option: Text }
   | { kind: "check"; target: Target }
   | { kind: "uncheck"; target: Target }
-  | { kind: "press"; key: string }
+  | { kind: "press"; key: string } // "Enter", "Shift+Tab", "ControlOrMeta+a": see isKey
   | { kind: "scroll"; direction: "up" | "down" }
   | { kind: "back" }
   | { kind: "switchTab"; tab: number; closed?: true }
@@ -129,7 +129,40 @@ export function isParamRef(value: unknown): value is { param: string } {
 }
 
 const PARAM_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const KEYS = new Set(["Enter", "Escape", "Tab", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Home", "End", "PageUp", "PageDown"]);
+
+/** The named keys a tester may press. */
+export const KEYS = ["Enter", "Escape", "Tab", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Home", "End", "PageUp", "PageDown"];
+/** Modifiers, as Playwright names them. ControlOrMeta is Meta (Cmd) on macOS and Control elsewhere. */
+export const MODIFIERS = ["Shift", "Control", "Alt", "Meta", "ControlOrMeta"];
+
+/** Splits a key the way Playwright's keyboard.press does: "Shift+Tab" is Shift and Tab, "Control++" is Control and +. */
+export function keyParts(key: string): string[] {
+  const parts: string[] = [];
+  let part = "";
+  for (const char of key) {
+    if (char === "+" && part) {
+      parts.push(part);
+      part = "";
+    } else part += char;
+  }
+  parts.push(part);
+  return parts;
+}
+
+/**
+ * A key a tester may press: a named key or one character of a US keyboard, after modifiers if
+ * needed, each once: "Enter", "Shift+Tab", "ControlOrMeta+a", "Alt+ArrowDown", "/". Playwright's
+ * keyboard.press knows no other character ("é" is an unknown key): text goes in with fill.
+ */
+export function isKey(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const parts = keyParts(value);
+  const key = parts.pop() as string;
+  if (new Set(parts).size !== parts.length || !parts.every((m) => MODIFIERS.includes(m))) return false;
+  return KEYS.includes(key) || /^[!-~]$/.test(key);
+}
+
+export const KEY_HELP = `a key is ${KEYS.join(", ")} or one character of a US keyboard, after modifiers if needed (${MODIFIERS.join(", ")}), such as Shift+Tab or ControlOrMeta+a`;
 // The ARIA roles Playwright's getByRole accepts that a tester clicks, fills or checks.
 const ROLES = new Set([
   "button", "link", "textbox", "searchbox", "checkbox", "radio", "combobox", "listbox", "option", "switch", "tab",
@@ -244,7 +277,7 @@ export function parseAction(value: unknown, where: string): Action {
       break;
     case "press":
       only(a, ["kind", "key"], where);
-      if (typeof a.key !== "string" || !KEYS.has(a.key)) fail(where, `unknown key "${String(a.key)}"`);
+      if (!isKey(a.key)) fail(where, `unknown key "${String(a.key)}": ${KEY_HELP}`);
       break;
     case "scroll":
       only(a, ["kind", "direction"], where);

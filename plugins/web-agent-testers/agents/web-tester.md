@@ -43,12 +43,20 @@ report it if the persona needed it.
 ## Act
 
 - `wat click N`, `wat fill N "text"`, `wat select N "option"`, `wat check N`, `wat uncheck N`
-- `wat press Enter` (also Escape, Tab, ArrowDown...), `wat scroll down|up`, `wat back`
+- `wat press Enter` (also Escape, Tab, Space, ArrowDown..., one character such as `/`, and
+  combinations such as `Shift+Tab` or `ControlOrMeta+a`), `wat scroll down|up`, `wat back`
 - `wat goto /path` (pages of this site only), `wat look` (the screen again, no action)
 - `wat tab 2` goes to a tab the site opened (a link that opens a new tab, a chat window),
   `wat tab 1` comes back to the first one. `wat close` closes the tab you are in: you are
   then in tab 1. When the site opens or closes a tab, the screen says so.
 - Add `--why "..."` to say in the persona's words why they do it. It is kept in the trace.
+
+For a shortcut with Cmd on a Mac and Ctrl elsewhere, write `ControlOrMeta`: wat refuses
+`Meta`, which does nothing on the Linux machines that replay the tests. A date, time,
+colour or slider field shows what fill takes in the list, such as `(date: fill with
+YYYY-MM-DD, such as 2026-12-24)`: fill it in that format, whatever the screen shows. Inside a date or
+time field, wat refuses keys other than Enter (each browser moves its own way there): fill
+it, then go on with a command on another element.
 
 The numbers change after every command: use the numbers of the last list only.
 If an element you need is not in the list, scroll, or look at the screenshot: it may be

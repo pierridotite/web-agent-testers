@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { devices } from "@playwright/test";
 import { compileToPlaywright, deviceEngine, hashInTest } from "../plugins/web-agent-testers/scripts/compile.ts";
-import { frameSelector, hashTrace, parseTrace } from "../plugins/web-agent-testers/scripts/trace.ts";
+import { frameSelector, hashTrace, isKey, keyParts, parseTrace } from "../plugins/web-agent-testers/scripts/trace.ts";
 
 const examples = readdirSync("examples/traces").map((f) => JSON.parse(readFileSync(`examples/traces/${f}`, "utf8")));
 
@@ -225,6 +225,27 @@ test("a bad frame is refused with the reason", () => {
   assert.throws(() => compileToPlaywright(click([{ title: "" }])), /title must be a non-empty string/);
   assert.throws(() => compileToPlaywright(click([{ title: "A", name: "b" }])), /unknown field "name"/);
   assert.throws(() => compileToPlaywright(click([{ nth: -1 }])), /nth must be an integer from 0/);
+});
+
+test("a key is a named key or one character, after modifiers, as Playwright splits it", () => {
+  assert.deepEqual(keyParts("Shift+Tab"), ["Shift", "Tab"]);
+  assert.deepEqual(keyParts("Control++"), ["Control", "+"]);
+  assert.deepEqual(keyParts("+"), ["+"]);
+  for (const key of ["Enter", "Tab", "Space", "Shift+Tab", "ControlOrMeta+a", "Alt+ArrowDown", "Shift+Alt+End", "A", "/", "Control++", "~"]) {
+    assert.ok(isKey(key), key);
+  }
+  // Playwright's keyboard.press knows no "é"; a modifier alone or twice, or a key that is not one, is refused
+  for (const key of ["", " ", "é", "F5", "Delete", "Shift", "Shift+Shift+a", "Shift+Space+x", "Hyper+a", "a+", "Tab+Shift", 13]) {
+    assert.ok(!isKey(key), String(key));
+  }
+});
+
+test("a key combination compiles to keyboard.press, and a key that is not one is refused", () => {
+  const press = (key: unknown) => compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "press", key } }])).content;
+  assert.ok(press("Shift+Tab").includes('await page.keyboard.press("Shift+Tab");'));
+  assert.ok(press("ControlOrMeta+a").includes('await page.keyboard.press("ControlOrMeta+a");'));
+  assert.ok(press('"').includes(String.raw`await page.keyboard.press("\"");`));
+  assert.throws(() => press("Shift+Shift+a"), /unknown key "Shift\+Shift\+a": a key is Enter, .* or one character of a US keyboard/);
 });
 
 test("a text cannot break out of its string", () => {
