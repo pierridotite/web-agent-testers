@@ -166,6 +166,7 @@ runs everything offline, `npm run replay` replays the demo paths.
 
 ## Contributors
 
+Co-maintained by Antonin Rivron ([@AntoninR-cmd](https://github.com/AntoninR-cmd)), who drives the [roadmap to 1.0](https://github.com/pierridotite/web-agent-testers/issues/13).
 Thanks to everyone who has contributed. Want to help? [Start here](CONTRIBUTING.md).
 
 <a href="https://github.com/pierridotite/web-agent-testers/graphs/contributors"><img src="https://contrib.rocks/image?repo=pierridotite/web-agent-testers" alt="Contributors" /></a>

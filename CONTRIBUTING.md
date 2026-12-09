@@ -1,8 +1,9 @@
 # Contributing
 
 Issues and pull requests are welcome. Big pieces of work are tracked as issues labelled
-`roadmap`, grouped in milestones: pick one, say so in the issue, and open draft pull
-requests early.
+`roadmap`, grouped in milestones and listed in the
+[roadmap to 1.0](https://github.com/pierridotite/web-agent-testers/issues/13): pick one,
+say so in the issue, and open draft pull requests early.
 
 ## Set up
 
@@ -36,3 +37,4 @@ npm run replay       # replays examples/tests against the demo shop, no model
 ## Maintainers
 
 - Pierre Raffalli ([@pierridotite](https://github.com/pierridotite)): architecture, releases.
+- Antonin Rivron ([@AntoninR-cmd](https://github.com/AntoninR-cmd)): co-maintainer, the [roadmap to 1.0](https://github.com/pierridotite/web-agent-testers/issues/13).
