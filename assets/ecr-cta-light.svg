@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="96" viewBox="0 0 640 96">
+  <rect x="1" y="1" width="638" height="94" rx="14" fill="#18181B" stroke="#18181B" stroke-width="2"/>
+  <g transform="translate(20 20)">
+    <rect width="56" height="56" rx="10" fill="#FFFFFF"/>
+    <g transform="translate(-5.6 -4.9) scale(0.686)">
+      <circle cx="24" cy="48" r="7.8" fill="none" stroke="#18181B" stroke-width="5"/>
+      <rect x="39.6" y="39.6" width="16.8" height="16.8" rx="3.6" fill="#18181B"/>
+      <path d="M66.6 37.9v20.2a1.9 1.9 0 0 0 2.9 1.7l16.8-10.1a1.9 1.9 0 0 0 0-3.4l-16.8-10.1a1.9 1.9 0 0 0-2.9 1.7z" fill="#2EA043"/>
+    </g>
+  </g>
+  <text x="94" y="33" font-family="Helvetica-Bold, Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" letter-spacing="0.6" fill="#A1A1AA">THE OPEN FORMAT BEHIND EVERY REPLAY</text>
+  <text x="93" y="60" font-family="Helvetica-Bold, Helvetica, Arial, sans-serif" font-size="26" font-weight="bold" fill="#FFFFFF">Explore-Compile-Replay</text>
+  <text x="94" y="80" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#D4D4D8">Spec and paper: an agent's path becomes a test with no model</text>
+  <rect x="502" y="27" width="118" height="42" rx="21" fill="#2EA043"/>
+  <text x="550" y="54" text-anchor="middle" font-family="Helvetica-Bold, Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" fill="#FFFFFF">Open</text>
+  <path d="M579 48h18M590 41l7 7-7 7" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -7,12 +7,13 @@
 **AI testers use your website like real people, on desktop and phone. Every path they take becomes a Playwright test.**
 
 [![CI](https://github.com/pierridotite/web-agent-testers/actions/workflows/ci.yml/badge.svg)](https://github.com/pierridotite/web-agent-testers/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/pierridotite/web-agent-testers?style=flat)](https://github.com/pierridotite/web-agent-testers/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Desktop + phone](https://img.shields.io/badge/browsers-desktop%20%2B%20phone-blue)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-orange)
-![Playwright](https://img.shields.io/badge/tests-Playwright-2EAD33)
 [![Paper](https://img.shields.io/badge/paper-Explore--Compile--Replay-18181B)](https://doi.org/10.5281/zenodo.24565285)
 
-**[Quick start](#quick-start)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Example test](examples/tests/nadia-buy-assam.spec.ts)** · **[Privacy](PRIVACY.md)** · **[Contributing](CONTRIBUTING.md)**
+**[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Contributing](CONTRIBUTING.md)**
 
 <a href="https://www.linkedin.com/in/pierre-raffalli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/linkedin-follow-dark.svg"><img src="assets/linkedin-follow-light.svg" alt="Follow Pierre Raffalli on LinkedIn" width="160" height="54"></picture></a>
 
@@ -20,13 +21,14 @@
 
 <p align="center"><img src="assets/demo.png" alt="Two testers on the demo shop. Left, nadia on Desktop Chrome adds a tea: the message says it is in the cart but the header still says Cart (0), recorded as a bug. Middle, arjun on a Galaxy S24 taps Add to cart and nothing on his screen changes. Right, the Playwright test compiled from nadia's path, with the bug written as a known-bug check." width="100%"></p>
 
-A Claude Code plugin. You give it a URL. It starts several testers at once, each one a
-persona with its own browser: a careful buyer on a laptop, a plumber on an old iPhone SE,
-a French nurse on Android in dark mode. They use the site like new visitors, write a
-report with screenshots, and save each path as a plain Playwright test that replays in
-CI with no model.
+No test scripts to write. You give a URL to Claude Code. It starts several testers at
+once, each a persona with its own browser: a careful buyer on a laptop, a plumber on an
+old iPhone SE, a French nurse on Android in dark mode. They use the site like new
+visitors, write a report with screenshots, and save each path they took as a plain
+Playwright test that replays in CI with no model.
 
-Everything runs in your own Claude Code, on your machine. No runner, no API key, no server.
+Everything runs in your own Claude Code, on your machine: no runner, no API key, no server.
+The testers' turns count on your Claude plan.
 
 ## Quick start
 
@@ -38,50 +40,41 @@ In Claude Code:
 /web-agent-testers:test-site http://localhost:3000
 ```
 
-The first run asks to download Playwright and two browsers (Chromium and WebKit) into
-`~/.web-agent-testers`. Then you get:
-
-- `web-agent-testers/REPORT.md`: the problems, most serious first, merged across personas
-- `web-agent-testers/tests/*.spec.ts`: one Playwright test per path
-- `web-agent-testers/traces/*.trace.json`: what each tester did, step by step
-- `web-agent-testers/runs/<persona>/`: screenshots and each tester's own report
-
-Test sites you own or may test. Testers fill forms with made-up data and are told to stop before any payment.
-
-## Replay with no model
+The first run offers to download Playwright and two browsers (Chromium, WebKit) into
+`~/.web-agent-testers`. You get `web-agent-testers/REPORT.md` (the problems, most serious
+first, merged across personas), one test per path in `web-agent-testers/tests/`, and the
+screenshots. Then, with no model:
 
 ```
 npm install -D @playwright/test && npx playwright install
 BASE_URL=https://staging.example.com npx playwright test web-agent-testers/tests
 ```
 
-A test fails when the site stops behaving the way the persona saw it, and names the step.
-A problem the tester recorded as a bug does not fail the test: it shows as a `known bug`
-annotation while it is there, and as `bug fixed` once it is gone.
+Test sites you own or may test. Testers use made-up data and are told to stop before any payment.
 
 <details>
-<summary>How it works</summary>
+<summary>What the demo run finds</summary>
 
-- Each tester drives a headless browser through `wat`, a small command line in the plugin
-  (`wat look`, `wat click 14`, `wat fill 6 "text"`, `wat expect visible "Thank you"`,
-  `wat bug visible "Cart (1)"`, `wat save buy-tea`). After each command it gets a
-  screenshot and a numbered list of what is on the screen.
-- Before an action runs, the recorder finds the most readable locator for the element
-  (test id, role and name, label, placeholder, text) and checks on the live page that it
-  finds exactly that element. The action then runs through that locator, so what was
-  explored is what the test replays.
-- Each path is saved as an [Explore-Compile-Replay](https://github.com/pierridotite/explore-compile-replay)
-  trace, then compiled to a test. The compiler is pure (same trace, same bytes), maps each
-  step to one `test.step`, and writes secrets by name only (`--secret PASSWORD` reads
-  `$PASSWORD` at record and at replay time).
-- `wat compile --check` fails when a test no longer matches its trace.
+The [demo shop](demo-site/) has two deliberate bugs: the cart counter stays at 0 after
+"Add to cart", and the newsletter field has no label. On desktop, nadia recorded the first
+as a bug; `wat` flagged the second on the first screen. On a Galaxy S24, arjun found one
+nobody planted: after "Add to cart", the confirmation is below the fold and nothing on his
+screen changes. Both paths are in [examples/](examples/) and replay in CI.
 
 </details>
 
-<details>
-<summary>Personas</summary>
+## What it does
 
-| Persona | Device | Setting |
+Each persona uses the site toward its goal and reports what gets in the way: broken
+paths, wrong totals, controls with no name, fields with only a placeholder, targets under
+24 px, pages that scroll sideways on a phone, console errors and failed requests. Six
+personas come with the plugin, two on desktop and four on phones, with their language,
+dark mode, reduced motion or high contrast.
+
+<details>
+<summary>The six personas</summary>
+
+| Persona | Browser | Setting |
 |---|---|---|
 | nadia | Desktop Chrome | careful buyer, en-GB |
 | paul | Desktop Safari | dark mode, keyboard only |
@@ -90,8 +83,61 @@ annotation while it is there, and as `bug fixed` once it is gone.
 | lena | iPhone 15 Pro Max | German, reduced motion |
 | arjun | Galaxy S24 | impatient, high contrast |
 
-Edit [`personas.json`](plugins/web-agent-testers/personas.json) to add your own. Any
-[Playwright device](https://playwright.dev/docs/emulation#devices) works.
+Add your own in [`personas.json`](plugins/web-agent-testers/personas.json). Any
+[Playwright device](https://playwright.dev/docs/emulation#devices) works. iPhone personas
+run on WebKit, Safari's engine, not Safari itself.
+
+</details>
+
+## Every path becomes a test
+
+A tester that walks through your site took a path no script would have written. Each
+action goes through the locator that will be written in the test (a test id, a role and
+its name, a label, a placeholder, a text), after the recorder checked on the live page that
+this locator finds exactly the element the tester chose. So what was explored is what the
+test replays. A problem recorded as a bug becomes part of the test: it shows as `known bug`
+while it is there and `bug fixed` once it is gone, without stopping the rest of the path.
+
+The paths follow Explore-Compile-Replay (ECR), my open format for turning an agent's path
+into a standard test with no model in the loop. [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers)
+compiles them to Maestro flows for phone apps; this plugin compiles them to Playwright tests
+for the web. ECR has its own repository and a paper.
+
+<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ecr-cta-dark.svg"><img src="assets/ecr-cta-light.svg" alt="Open Explore-Compile-Replay on GitHub: the spec and the paper behind every replay" width="640" height="96"></picture></a><br>
+<a href="https://github.com/pierridotite/explore-compile-replay"><b>Open Explore-Compile-Replay</b></a> · <a href="https://doi.org/10.5281/zenodo.24565285">Read the paper</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">Cite it (BibTeX)</a></p>
+
+<details>
+<summary>How the testers drive the browser</summary>
+
+Each tester drives a headless browser through `wat`, a small command line in the plugin:
+`wat look`, `wat click 14`, `wat fill 6 "text"`, `wat expect visible "Thank you"`,
+`wat bug visible "Cart (1)"`, `wat save buy-tea`. After each command it gets a screenshot
+and a numbered list of what is on the screen. A secret is typed with `--secret PASSWORD`:
+the trace and the test keep the name, never the value. `wat compile --check` fails when a
+test no longer matches its trace.
+
+</details>
+
+## Real runs
+
+On [TodoMVC](https://github.com/tastejs/todomvc) (React), the to-do app web frameworks use
+to compare themselves, three personas recorded four paths and found that the checkbox of
+every to-do has no accessible name, that "Clear completed" is 19 px high, and that on a
+phone the only way to delete a to-do appears after touching the row. The four tests replay
+in about 1.5 s with no model, in CI, on every push.
+
+<details>
+<summary>The run, persona by persona</summary>
+
+| Persona | Device | Paths | What stood out |
+|---|---|---|---|
+| nadia | Desktop Chrome | plan the week, drop a task | unnamed checkboxes, delete only under the mouse |
+| amelie | Pixel 7, French, dark | remove an item | delete hidden until the row is touched, "Double-click to edit" on a phone |
+| arjun | Galaxy S24, high contrast | clear everything | "Clear completed" target 19 px high |
+
+Details, screenshots and what was checked again by hand: [docs/runs/todomvc-react.md](docs/runs/todomvc-react.md).
+In this run the tester was Claude in a Claude Code session typing the `wat` commands, as
+the plugin's agent does.
 
 </details>
 
@@ -100,16 +146,20 @@ Edit [`personas.json`](plugins/web-agent-testers/personas.json) to add your own.
 
 - One tab per tester. Pages the site opens in a new tab are reported, not followed.
 - No file upload, no drag and drop, no iframes, no sign-in through another site.
-- The cost of a run is whatever your Claude plan spends on the testers' turns. It has not
-  been measured yet.
-- iPhone personas use WebKit, which is Safari's engine, not Safari itself.
+- The cost of a run on your Claude plan has not been measured yet.
 
 </details>
 
-## Related
+## Contributing
 
-- [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers): the same idea for iOS and Android apps, on GitHub Actions.
-- [Explore-Compile-Replay](https://github.com/pierridotite/explore-compile-replay): the pattern both use. Explore once with an agent, compile to a standard test, replay with no model. [Paper](https://doi.org/10.5281/zenodo.24565285).
+Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). `npm run check`
+runs everything offline, `npm run replay` replays the demo paths.
+
+## Credits
+
+[Claude Code](https://docs.claude.com/en/docs/claude-code) ·
+[Playwright](https://playwright.dev) ·
+[TodoMVC](https://github.com/tastejs/todomvc)
 
 ## Contributors
 
