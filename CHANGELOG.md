@@ -7,6 +7,7 @@
 - The baseline words of `bench/bugs.json` are narrower: a finding about the Subscribe button's label, a faint focus ring or a button that changes its text no longer counts as a known issue of the shop.
 - The brief the `test-site` skill gives each tester asks it to write its `runs/<persona>/report.md` before it answers, and the tester's page says to write it even when the brief says to report what it finds: in the benchmark sample, some testers only returned their findings.
 - Docs in `docs/`: getting started, personas, commands, compiler, CI and FAQ, built into a site with Jekyll that GitHub Pages publishes once a maintainer turns Pages on.
+- A "How it works" diagram in the README, in light and dark: explore with a model, compile and replay with none.
 
 ## 0.2.0 - 2026-12-11
 
