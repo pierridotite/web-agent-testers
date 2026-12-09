@@ -95,6 +95,8 @@ export class Recorder {
       colorScheme: this.settings.theme ?? "light",
       reducedMotion: this.settings.reduceMotion ? "reduce" : "no-preference",
       contrast: this.settings.increaseContrast ? "more" : "no-preference",
+      // WAT_VIDEO=1 films the tester's screen (for a demo); it changes nothing in the trace
+      ...(process.env.WAT_VIDEO === "1" ? { recordVideo: { dir: join(this.settings.outDir, "runs", this.settings.persona.id, "video"), size: options.viewport } } : {}),
     });
     this.page = await this.context.newPage();
     this.watch(this.page);
@@ -161,8 +163,22 @@ export class Recorder {
     throw new Error(`Element ${n} has no name, label, text or role a test could find it by: report it (an unnamed control is an accessibility bug too)`);
   }
 
+  /** While filming, rings the element about to be used, so a viewer can follow. */
+  async showTarget(action: Action): Promise<void> {
+    if (process.env.WAT_VIDEO !== "1" || !("target" in action)) return;
+    await this.locatorFor(action.target)
+      .evaluate((el: HTMLElement) => {
+        el.style.outline = "4px solid #22c55e";
+        el.style.outlineOffset = "2px";
+        setTimeout(() => (el.style.outline = ""), 900);
+      })
+      .catch(() => {});
+    await this.page.waitForTimeout(700);
+  }
+
   async perform(action: Action, values: Map<string, string>): Promise<void> {
     const timeout = { timeout: 10000 };
+    await this.showTarget(action);
     switch (action.kind) {
       case "goto":
         await this.page.goto(this.origin + action.path, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -289,6 +305,7 @@ export class Recorder {
   }
 
   async close(): Promise<void> {
+    await this.context?.close().catch(() => {}); // writes the video, if one is filmed
     await this.browser?.close();
   }
 }

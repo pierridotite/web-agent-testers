@@ -19,7 +19,8 @@
 
 </div>
 
-<p align="center"><img src="assets/demo.png" alt="Two testers on the demo shop. Left, nadia on Desktop Chrome adds a tea: the message says it is in the cart but the header still says Cart (0), recorded as a bug. Middle, arjun on a Galaxy S24 taps Add to cart and nothing on his screen changes. Right, the Playwright test compiled from nadia's path, with the bug written as a known-bug check." width="100%"></p>
+<p align="center"><a href="assets/launch-video.mp4"><img src="assets/launch-video.gif" alt="Launch video, 25 seconds. Real screen recordings of three testers using TodoMVC at the same time: nadia on Desktop Chrome, amelie on a Pixel 7 in French, arjun on a Galaxy S24. Each element is ringed in green just before the tester uses it. Then an excerpt of the Playwright test compiled from nadia's path, and the replay: 4 passed in 1.2 s, with no model." width="100%"></a><br>
+<sub>Real recordings of the <a href="docs/runs/todomvc-react.md">TodoMVC run</a>. <a href="assets/launch-video.mp4">Video (MP4)</a></sub></p>
 
 No test scripts to write. You give a URL to Claude Code. It starts several testers at
 once, each a persona with its own browser: a careful buyer on a laptop, a plumber on an
@@ -54,6 +55,8 @@ Test sites you own or may test. Testers use made-up data and are told to stop be
 
 <details>
 <summary>What the demo run finds</summary>
+
+<p align="center"><img src="assets/demo.png" alt="Two testers on the demo shop. Left, nadia on Desktop Chrome adds a tea: the message says it is in the cart but the header still says Cart (0), recorded as a bug. Middle, arjun on a Galaxy S24 taps Add to cart and nothing on his screen changes. Right, the Playwright test compiled from nadia's path, with the bug written as a known-bug check." width="100%"></p>
 
 The [demo shop](demo-site/) has two deliberate bugs: the cart counter stays at 0 after
 "Add to cart", and the newsletter field has no label. On desktop, nadia recorded the first
