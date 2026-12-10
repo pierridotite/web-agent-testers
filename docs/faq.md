@@ -18,11 +18,13 @@ More in [PRIVACY.md](../PRIVACY.md).
 ## Which browsers?
 
 Playwright's Chromium, WebKit and Firefox, headless, on your machine. `wat setup` downloads
-them once into `~/.web-agent-testers`. Desktop Chrome and Android personas run on Chromium,
-iPhone and Desktop Safari personas on WebKit, Safari's engine, not Safari itself, and ines on
-Playwright's build of Firefox. A persona's `browser` field picks another engine; Firefox runs
-desktop devices only ([engines](personas.md#engines)). A phone is emulated: its screen size,
-pixel density, touch and user agent, not a real device.
+them once into Playwright's own folder, `~/.cache/ms-playwright` on Linux
+([other systems](browsers.md#setting-up)). Desktop Chrome and Android personas run on
+Chromium, iPhone and Desktop Safari personas on WebKit, Safari's engine, not Safari itself,
+and ines on Playwright's build of Firefox. A persona's `browser` field picks another engine;
+Firefox runs desktop devices only. A phone is emulated: its screen size, pixel density, touch
+and user agent, not a real device. [Browsers](browsers.md) says what differs between engines
+and what a phone persona does not reproduce.
 
 ## What if a browser does not start?
 
@@ -30,7 +32,8 @@ pixel density, touch and user agent, not a real device.
 that downloads it, or on Linux the system libraries it lacks and the `sudo` command that
 installs them. You run that command yourself: the plugin does not. Until the engine starts,
 the plugin tests with the personas of the other engines. See
-[`wat setup`](commands.md#wat-setup).
+[`wat setup`](commands.md#wat-setup), and [setting up](browsers.md#setting-up) for Linux, WSL,
+macOS and Windows.
 
 ## Will two runs give the same paths?
 
@@ -46,10 +49,21 @@ which starts the testers and merges their reports, runs on your session's model.
 
 ## Can a tester sign in?
 
-Yes, with a test account. Set the password in an environment variable before you start Claude
-Code, and the tester types it with `wat fill N --secret NAME`. The trace and the test keep the
-name, and the test reads the value again at replay. Sign-in through another site is not
-supported yet.
+Yes, with a test account. List its fields in `web-agent-testers/accounts.json`, each with the
+name of the environment variable that holds it, and set the variables before you start Claude
+Code. The tester types a field with `wat fill N --account shopper.password`, or any secret with
+`wat fill N --secret NAME`. The trace and the test keep the name, and the test reads the value
+again at replay. A one-time code can come from a command that prints it. `wat save-signin`
+keeps a sign-in, and `wat start --signed-in` starts from it
+([accounts](commands.md#wat-accounts), [sign-in](commands.md#wat-save-signin)). Use accounts
+that reach no real data and no money: [Security](security.md). Sign-in through another site is
+not supported yet.
+
+## What does a run cost?
+
+`wat cost` reads the transcript Claude Code wrote and prints the tokens and estimated cost of
+the skill and of each tester ([wat cost](commands.md#wat-cost)). The run on the VitePress docs,
+three testers, cost about 0.48 USD at list prices ([the run](runs/vitepress.md)).
 
 ## Will testers pay, or use my data?
 
@@ -70,6 +84,8 @@ test by hand: `wat compile --check` reports it as stale.
 
 ## What does it not do yet?
 
-- One tab per tester. Pages the site opens in a new tab are reported, not followed.
-- No file upload, no drag and drop, no iframes, no sign-in through another site.
-- The cost of a run on your Claude plan has not been measured yet.
+- No sign-in through another site.
+- An iframe from another origin, such as a payment form on its provider's domain, is noted on
+  the screen, not entered: the tester sees it on the screenshot only.
+- An upload goes through a file field or its label, and a drag drops on the middle of an
+  element.

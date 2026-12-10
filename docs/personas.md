@@ -37,27 +37,25 @@ Dark mode, reduced motion and high contrast are what a site can read, as from a 
 computer set this way. A site that ignores them looks the same, which is a finding too.
 
 The habits in a profile, such as paul's keyboard or arjun's impatience, are not settings of
-the browser: the tester plays them. A keyboard-only tester moves with `wat press Tab` and acts
-with `wat press Enter`, and the screen marks the element that has focus.
+the browser: the tester plays them. A keyboard-only tester moves with `wat press Tab` and
+`wat press Shift+Tab` and acts with `wat press Enter`, and the screen marks the element that
+has focus.
 
 ## Engines
 
-Each Playwright device opens in one engine. Desktop Chrome and Android devices run on
-Chromium. iPhones and Desktop Safari run on WebKit, Safari's engine, not Safari itself.
-Desktop Firefox runs on Playwright's build of Firefox.
-
-The `browser` field runs a persona on another engine: Desktop Chrome on Firefox, say, to see
-the same screen in both. Firefox runs desktop devices only, as Playwright does not emulate
-phones in Firefox. `wat personas` and `wat start` refuse a phone on Firefox, with what to
+The device picks the engine, and the `browser` field can pick another one.
+[Browsers](browsers.md) says which engine each persona runs on and why, what changes from one
+engine to another, and what a phone persona does not reproduce. Playwright does not emulate
+phones in Firefox, so `wat personas` and `wat start` refuse a phone on Firefox, with what to
 change:
 
 ```
 persona "tom": browser "firefox" needs a desktop device: Playwright does not support phone emulation in Firefox (use "Desktop Firefox", or another browser for iPhone SE)
 ```
 
-The trace of a path recorded on another engine than its device's keeps the engine, and its
-test asks for it with `defaultBrowserType`. A replay config with
-[one project per engine](ci.md#engines-and-projects) still chooses.
+A path recorded on another engine than its device's keeps it: its test asks for it with
+`defaultBrowserType`, and a replay config with [one project per engine](ci.md#engines-and-projects)
+still chooses.
 
 ## Add a persona
 

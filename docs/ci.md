@@ -19,6 +19,23 @@ path was recorded on. `--with-deps` installs the browsers' Linux libraries too. 
 engines your personas use only: Chromium for Chrome and Android, WebKit for Safari and
 iPhones, Firefox for Firefox.
 
+## The GitHub Action
+
+This repository is also a GitHub Action that runs the replay on a pull request, or on each
+preview deploy, and sums it up there:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: pierridotite/web-agent-testers@v0.2.0
+  with:
+    base-url: https://staging.example.com
+```
+
+It installs what the tests need, replays them with no model, uploads the HTML report and the
+screenshots, posts one comment on the pull request, updated on each push, and fails the job
+when a test failed. Its inputs, outputs, the comment, and workflows for a preview deploy or a
+site started in the job: [GitHub Action](github-action.md).
+
 ## Engines and projects
 
 With no Playwright config, each test runs on the engine of its persona: Chromium for nadia,
@@ -48,7 +65,7 @@ export default defineConfig({
 ```
 
 The persona's screen, touch, language and settings come from the test itself, on every
-engine.
+engine. To replay on one engine, see [Browsers](browsers.md#replaying-on-one-engine).
 
 ## Parameters and secrets
 
@@ -98,30 +115,69 @@ node "$RUNNER_TEMP/wat/plugins/web-agent-testers/scripts/wat.ts" compile --check
 ## Example: the TodoMVC job
 
 This repository's CI replays the four [TodoMVC paths](runs/todomvc-react.md) on every push.
-The job serves a pinned copy of TodoMVC, then points the tests at it with `BASE_URL`, and the
-config's three projects replay each path on Chromium and WebKit, and nadia's two desktop paths
-on Firefox. From [ci.yml](../.github/workflows/ci.yml):
+The job serves a pinned copy of TodoMVC, then replays the paths through the action on
+Chromium, WebKit and Firefox: the phone paths are left out on Firefox. From
+[ci.yml](../.github/workflows/ci.yml):
 
 ```yaml
 todomvc:
   runs-on: ubuntu-24.04
   timeout-minutes: 15
+  permissions:
+    contents: read
+    pull-requests: write
   steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
       with:
         node-version: 22
         cache: npm
+    # With npm ci: the action uses the project's own @playwright/test
     - run: npm ci
-    - run: npx playwright install --with-deps chromium webkit firefox
     - name: Serve TodoMVC (the gh-pages build, pinned)
       run: |
         git clone --depth 50 -b gh-pages https://github.com/tastejs/todomvc "$RUNNER_TEMP/todomvc"
         git -C "$RUNNER_TEMP/todomvc" checkout 07f3c4bcbd38e2a10c996493e9a541755f042f1b
         (cd "$RUNNER_TEMP/todomvc" && python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &)
         sleep 2
-    - name: Replay the four TodoMVC paths on Chromium and WebKit, and the two desktop ones on Firefox (no model)
-      run: npx playwright test --config examples/todomvc/playwright.config.ts --trace off
-      env:
-        BASE_URL: http://127.0.0.1:8080
+    - name: Replay the four TodoMVC paths on Chromium, WebKit and Firefox (no model)
+      uses: ./
+      with:
+        base-url: http://127.0.0.1:8080
+        tests: examples/todomvc/tests
+        browsers: chromium, webkit, firefox
+        artifact-name: replay-todomvc
 ```
+
+## Flaky paths
+
+A path that passes once may fail the next time: a page still loading, an animation, a timer.
+`npm run flaky`, in a clone of this repository, replays every example path 20 times on each
+engine of the replay configs, with no retry, and prints how many replays passed:
+
+```
+npm run flaky                      20 replays of each path on each engine
+npm run flaky -- 100 --workers 4   100 replays; the words after the number go to Playwright
+```
+
+It serves the demo shop itself. The TodoMVC paths need its build served as the TodoMVC job
+does, and its address in `TODOMVC_URL`. The end of a run, from
+[flaky-20.txt](replays/flaky-20.txt):
+
+```
+TodoMVC: each path replayed 20 times per engine, in 215 s
+  amelie-remove-an-item   chromium 20/20  webkit 20/20
+  arjun-clear-everything  chromium 20/20  webkit 20/20
+  nadia-drop-a-task       chromium 20/20  webkit 20/20  firefox 20/20
+  nadia-plan-the-week     chromium 20/20  webkit 20/20  firefox 20/20
+
+No replay failed.
+```
+
+A path that failed gets a line per engine with the first line of its error, and the line of
+the test. The count of known bugs says in how many replays a known bug was reported: fewer
+than all means that its check held in some of them. It exits with code 1 when a replay
+failed. The `flaky` job of [ci.yml](../.github/workflows/ci.yml) runs
+`npm run flaky -- 20 --workers 2` on each push to main, and by hand with Run workflow: it
+takes several minutes, so pull requests skip it. A run with 100 replays:
+[flaky-100.txt](replays/flaky-100.txt).

@@ -65,7 +65,32 @@ of these is refused: a control with no name is an accessibility bug, and the tes
 
 The action then runs through that locator, so the test replays what the tester did.
 
+### Iframes
+
+An element of an iframe has a `frame` in its target: the iframes it is in, from the
+outermost, each found by its title, its name, or as a last resort its position among the
+iframes of its page (`nth`, from 0). From
+[tom-gift-card.trace.json](../examples/traces/tom-gift-card.trace.json):
+
+```json
+"target": { "role": "combobox", "name": "Amount", "frame": [{ "title": "Gift card" }] }
+```
+
+The test finds the iframe first, then the element in it, as in
+[tom-gift-card.spec.ts](../examples/tests/tom-gift-card.spec.ts):
+
+```ts
+await page.frameLocator("iframe[title='Gift card']").getByRole("combobox", { name: "Amount", exact: true }).selectOption({ label: "25 EUR" });
+```
+
+An iframe found by its position is
+`page.locator("iframe").nth(1).contentFrame()`. Iframes from another origin are not read, so no
+target is in one ([iframes](commands.md#iframes)).
+
 ## Actions
+
+The main ones. [The trace format](trace.md#actions) shows each action and check with the code
+it compiles to, and the helpers a test gets for some of them.
 
 | Trace | Test |
 |---|---|
@@ -76,9 +101,60 @@ The action then runs through that locator, so the test replays what the tester d
 | `select` | `await <locator>.selectOption({ label: "100 g" });` |
 | `check` | `await <locator>.check();` |
 | `uncheck` | `await <locator>.uncheck();` |
-| `press` | `await page.keyboard.press("Enter");` |
-| `scroll` | `await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.6)));`, with a minus sign for up |
+| `press` | `await page.keyboard.press("Shift+Tab");` |
+| `scroll` | `await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.6)));`, with a minus sign for up; with a target, `await scrollArea(<locator>, "down");` |
+| `upload` | `await <locator>.setInputFiles(fixture("tea-photo.png"));` |
+| `drag` | `await <locator>.dragTo(<locator>);` |
+| `dialog` | `answerNextDialog(page, (dialog) => dialog.accept());` |
 | `back` | `await page.goBack();` |
+| `switchTab` | `page = await tab(context, 2);` |
+| `closeTab` | `await page.close();` then `page = await tab(context, 1);` |
+
+A key is one of the keys of [`wat press`](commands.md#wat-press), after its modifiers:
+`Shift+Tab`, `ControlOrMeta+a`. The trace accepts `Meta` too, but `wat press` refuses it: it is
+Cmd on a Mac and the Windows key elsewhere, so the test would do something else in CI.
+
+### Tabs
+
+A path that goes to another tab gets a `tab` helper, and its test takes the browser context
+as well as the page. `page` then points to the tab the path is in. From
+[nadia-read-the-terms.spec.ts](../examples/tests/nadia-read-the-terms.spec.ts):
+
+```ts
+/** Tab n, counted from 1 in the order the tabs opened, once it is open. The steps after this one act in it. */
+async function tab(context: BrowserContext, n: number): Promise<Page> {
+  await expect.poll(() => context.pages().length, { message: `tab ${n} should be open` }).toBeGreaterThanOrEqual(n);
+  const page = context.pages()[n - 1] as Page;
+  await page.bringToFront();
+  await page.waitForLoadState("domcontentloaded");
+  return page;
+}
+
+test("nadia: Read the delivery terms before ordering, and ask the shop a question", async ({ page, context }) => {
+  ...
+  await test.step("s3: The terms opened in a new tab", async () => {
+    page = await tab(context, 2);
+    await expect(page.getByText("Free delivery from two bags. One bag costs 4 EUR to send.", { exact: true })).toBeVisible(); // s3-visible-1
+  });
+  await test.step("s4: She has read them and goes back to the shop", async () => {
+    await page.close();
+    page = await tab(context, 1);
+  });
+```
+
+When the site closes the tab during a step, such as a chat window after Send, the action of
+that step is wrapped in a `closesTab` helper, so that the tab closing under the click does not
+fail the test (the trace marks the next step `"closed": true`):
+
+```ts
+await test.step("s8: Sends it", async () => {
+  await closesTab(page, async () => {
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+  });
+});
+```
+
+A path with no tab step compiles as before, with `async ({ page })`.
 
 ## Checks
 
@@ -88,6 +164,10 @@ The action then runs through that locator, so the test replays what the tester d
 | `expect hidden` | `notVisible` | `await expect(<locator>.filter({ visible: true })).toHaveCount(0);` |
 | `expect url /cart.html` | `url` | `await expect(page).toHaveURL(/^[^:]+:\/\/[^/]+\/cart\.html(#.*)?$/);` |
 | `expect title "..."` | `title` | `await expect(page).toHaveTitle("...");` |
+| `expect dialog "..."` | `dialog` | `await expect.poll(() => lastDialog(page)).toBe("...");` |
+| `expect focused N` | `focused` | `await expect(<locator>).toBeFocused();` |
+| `expect size N` | `targetSize` | `await expect.poll(() => problems(<locator>, targetSize)).toEqual([]);` |
+| `expect name N`, `contrast N`, `zoom`, `motion` | `accessibleName`, `textContrast`, `zoom`, `reducedMotion` | a poll of their own measure, as for `size` ([accessibility checks](trace.md#accessibility-checks)) |
 
 The address check compares the path only, so the test passes on any `BASE_URL`. A path
 without `#` matches any hash, and a path with one, such as `/#/active`, must match it. Each
