@@ -1,8 +1,8 @@
 /**
- * The tester's browser: one Playwright page kept open between commands, and the
- * recorder that turns each command into a step of an ECR trace.
+ * The tester's browser: its tabs kept open between commands, and the recorder that
+ * turns each command into a step of an ECR trace.
  *
- * Each `wat` command is a separate process, so the page lives here, behind a small
+ * Each `wat` command is a separate process, so the browser lives here, behind a small
  * HTTP server on 127.0.0.1 that only answers requests carrying the key written to a
  * file of this user (the site under test can reach 127.0.0.1 too, but cannot read it).
  *
@@ -139,7 +139,12 @@ export class Recorder {
   settings: Settings;
   browser: any;
   context: any;
+  /** The tab the tester is in. The other tabs are in context.pages(), in the order they opened. */
   page: any;
+  /** Tabs the tester was told about, so that a new tab is announced once. */
+  known = new Set<any>();
+  /** The number of the tester's tab at the last screen, to say which one the site closed. */
+  shownTab = 1;
   events = new Map<string, [string, number]>();
   steps: Step[] = [];
   params = new Map<string, Param>();
@@ -175,20 +180,50 @@ export class Recorder {
     });
     this.page = await this.context.newPage();
     this.watch(this.page);
-    this.context.on("page", (page: any) => page !== this.page && this.watch(page, true));
+    this.context.on("page", (page: any) => page !== this.page && this.watch(page));
+    this.known = new Set([this.page]);
+    this.shownTab = 1;
     this.steps = [];
     this.params = new Map();
     await this.run({ kind: "goto", path: this.startPath }, "Open the site");
   }
 
-  watch(page: any, opened = false): void {
+  watch(page: any): void {
     page.on("pageerror", (e: Error) => this.note(`page error: ${e.message}`));
     page.on("console", (m: any) => m.type() === "error" && this.note(`console error: ${m.text()}`));
     page.on("response", (r: any) => r.status() >= 400 && this.note(`HTTP ${r.status()} ${r.url()}`));
     page.on("requestfailed", (r: any) => !/abort|cancel/i.test(r.failure()?.errorText ?? "") && this.note(`request failed: ${r.url()}`));
-    if (opened) {
-      this.note("the site opened a new tab: the test follows the page that was open before");
-    }
+  }
+
+  /** Tab n (from 1, in the order the tabs opened), waiting a few seconds for the site to open it, as the test does. */
+  async tab(n: number): Promise<any> {
+    for (let waited = 0; this.context.pages().length < n && waited < 5000; waited += 100) await new Promise((r) => setTimeout(r, 100));
+    const page = this.context.pages()[n - 1];
+    if (!page) throw new Error(`There is no tab ${n}: ${this.context.pages().length} tab(s) are open. Run "wat look" to see them`);
+    return page;
+  }
+
+  /** Tells the tester, once, about each tab the site opened: they stay where they are until "wat tab N". */
+  announceTabs(): void {
+    this.context.pages().forEach((page: any, i: number) => {
+      if (this.known.has(page)) return;
+      this.known.add(page);
+      const url = new URL(page.url());
+      this.note(`the site opened tab ${i + 1} (${url.origin === this.origin ? url.pathname + url.search : url.href}): "wat tab ${i + 1}" goes to it`);
+    });
+  }
+
+  /**
+   * When the site closes the tab the tester is in (a popup that closes itself once sent), the
+   * path goes on in tab 1, as after "wat close". This is recorded as a step, so that the
+   * compiled test goes back to tab 1 too.
+   */
+  async followClosedTab(): Promise<void> {
+    if (!this.page.isClosed()) return;
+    if (!this.context.pages().length) throw new Error('The site closed its last tab: save the path with "wat save", or start again with "wat start"');
+    const closed = this.shownTab;
+    await this.run({ kind: "switchTab", tab: 1, closed: true }, `The site closed tab ${closed}: back to tab 1`);
+    this.note(`the site closed tab ${closed}, the one you were in: you are back in tab 1 (recorded as a step)`);
   }
 
   /** What went wrong since the last screen; the same message with other numbers is counted once. */
@@ -286,12 +321,23 @@ export class Recorder {
       case "back":
         await this.page.goBack({ timeout: 15000 });
         return;
+      case "switchTab":
+        this.page = await this.tab(action.tab);
+        await this.page.bringToFront();
+        return;
+      case "closeTab":
+        if (this.context.pages().length < 2) throw new Error('This is the only tab: closing it would end the path. Save the path with "wat save" instead');
+        await this.page.close();
+        this.page = await this.tab(1);
+        await this.page.bringToFront();
+        return;
     }
   }
 
   async settle(): Promise<void> {
-    await this.page.waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => {});
-    await this.page.waitForTimeout(400);
+    // The tab may be gone: a popup can close itself after a click
+    if (!this.page.isClosed()) await this.page.waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 400));
   }
 
   /** Runs one action on the page and records it as a step. A failed action is not recorded. */
@@ -338,6 +384,8 @@ export class Recorder {
 
   async screen(): Promise<Record<string, unknown>> {
     await this.settle();
+    await this.followClosedTab();
+    this.announceTabs();
     const dir = join(this.settings.outDir, "runs", this.settings.persona.id);
     mkdirSync(dir, { recursive: true });
     this.shot += 1;
@@ -348,7 +396,10 @@ export class Recorder {
     if (step) step.evidence = { screen: file.split("/").slice(-3).join("/") };
     const events = [...this.events.values()].map(([t, more]) => (more ? `${t} (and ${more} more like it)` : t));
     this.events.clear();
-    return { ...state, screenshot: file, url: this.page.url(), title: await this.page.title(), steps: this.steps.length, events };
+    const pages: any[] = this.context.pages();
+    this.shownTab = pages.indexOf(this.page) + 1;
+    const tabs = await Promise.all(pages.map(async (page, i) => ({ n: i + 1, url: page.url(), title: await page.title().catch(() => "") })));
+    return { ...state, screenshot: file, url: this.page.url(), title: await this.page.title(), steps: this.steps.length, events, tab: this.shownTab, tabs };
   }
 
   /** Writes the path recorded so far as a trace, then starts a fresh path from the start page. */
@@ -405,6 +456,11 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
   for (const p of (a.params ?? []) as Param[]) rec.params.set(p.name, p);
   const intent = typeof a.why === "string" && a.why ? a.why : undefined;
   const element = async (): Promise<Target> => (await rec.targetFor(Number(a.n))).target;
+  if (!["ping", "look", "save"].includes(cmd.do) && rec.page.isClosed()) {
+    // Never act on a screen the tester has not seen: the tab they were looking at is gone
+    await rec.followClosedTab();
+    throw new Error('The site closed the tab you were in since your last screen: you are back in tab 1. Run "wat look" to see it, then go on');
+  }
   switch (cmd.do) {
     case "ping":
       return { ok: true, browser: `${rec.browser.browserType().name()} ${rec.browser.version()}` };
@@ -434,6 +490,16 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
       return rec.screen();
     case "back":
       await rec.run({ kind: "back" }, intent);
+      return rec.screen();
+    case "tab": {
+      const n = Number(a.n);
+      if (!Number.isInteger(n) || n < 1) throw new Error("wat tab <tab number, from 1>");
+      if (rec.context.pages()[n - 1] === rec.page) throw new Error(`You are already in tab ${n}`);
+      await rec.run({ kind: "switchTab", tab: n }, intent);
+      return rec.screen();
+    }
+    case "close":
+      await rec.run({ kind: "closeTab" }, intent);
       return rec.screen();
     case "goto": {
       const url = new URL(String(a.path), rec.origin);

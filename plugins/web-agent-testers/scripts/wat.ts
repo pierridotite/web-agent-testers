@@ -9,6 +9,7 @@
  *         [--device "Desktop Chrome"] [--browser chromium|webkit|firefox]   another device or engine
  *   wat look | click N | hover N | fill N "text" | select N "option" | check N | uncheck N
  *   wat press Enter | scroll down|up | back | goto /path
+ *   wat tab N | close                          go to tab N (one the site opened), close the tab you are in
  *   wat expect visible|hidden N|"text" | url /path | title "text"   a check that holds now
  *   wat bug    visible|hidden N|"text" | url /path | title "text"   a check that should hold and does not
  *   wat save <path-name>                       write the path as a trace and its Playwright test
@@ -121,11 +122,13 @@ function freePort(): Promise<number> {
 /** What the tester reads after each command: where the screenshot is, then what is on the screen. */
 function show(state: Record<string, any>): void {
   if (state.error) die(`failed: ${state.error}`);
+  const tabs = state.tabs as { n: number; url: string; title: string }[];
   const lines = [
     `screenshot: ${relative(process.cwd(), state.screenshot)} (${state.w}x${state.h}; read it to see the screen)`,
-    `page: ${state.url} "${String(state.title).slice(0, 70)}"  steps in this path: ${state.steps}`,
+    `page: ${state.url} "${String(state.title).slice(0, 70)}"  tab ${state.tab} of ${tabs.length}  steps in this path: ${state.steps}`,
     state.max ? `scrolled ${state.scroll} of ${state.max} px` : "the page does not scroll",
   ];
+  for (const t of tabs) if (t.n !== state.tab) lines.push(`other tab: [${t.n}] ${t.url} "${t.title.slice(0, 70)}" ("wat tab ${t.n}" goes to it)`);
   if (state.sideways) lines.push("WARNING: the page scrolls sideways on this screen");
   for (const e of state.elements as any[]) {
     let line = `[${e.n}] ${e.kind === "text" ? "text" : e.role || e.kind} "${e.name || e.text}"`;
@@ -243,6 +246,11 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
       return show(await call(as, "scroll", { direction: words[0] ?? "down", why }));
     case "back":
       return show(await call(as, "back", { why }));
+    case "tab":
+      if (!/^[1-9]\d*$/.test(n ?? "")) die("wat tab <tab number, from 1>");
+      return show(await call(as, "tab", { n: Number(n), why }));
+    case "close":
+      return show(await call(as, "close", { why }));
     case "goto":
       if (!words[0]) die("wat goto /path");
       return show(await call(as, "goto", { path: words[0], why }));
@@ -401,6 +409,8 @@ async function main(): Promise<void> {
     case "press":
     case "scroll":
     case "back":
+    case "tab":
+    case "close":
     case "goto":
     case "expect":
     case "bug":

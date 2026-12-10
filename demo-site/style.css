@@ -10,3 +10,4 @@ button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; backg
 select, input { font: inherit; padding: 8px; border: 1px solid #a1a1aa; border-radius: 6px; width: 100%; margin: 4px 0 12px; }
 .note { color: #52525b; font-size: .9rem; }
 footer { max-width: 880px; margin: 24px auto; padding: 0 20px; color: #52525b; }
+textarea { font: inherit; padding: 8px; border: 1px solid #a1a1aa; border-radius: 6px; width: 100%; margin: 4px 0 12px; }

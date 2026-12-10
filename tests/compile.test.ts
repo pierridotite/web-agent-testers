@@ -112,6 +112,83 @@ test("the compiler knows the engine Playwright opens each of its devices in", ()
   for (const [name, device] of Object.entries(devices)) assert.equal(deviceEngine(name), device.defaultBrowserType, name);
 });
 
+test("a tab step points page to another tab, waiting for it, with no sleep", () => {
+  const compiled = compileToPlaywright(
+    minimal([
+      { id: "s1", action: { kind: "goto", path: "/help.html" } },
+      { id: "s2", action: { kind: "click", target: { role: "link", name: "Terms" } } },
+      { id: "s3", action: { kind: "switchTab", tab: 2 } },
+      { id: "s4", action: { kind: "closeTab" }, checkpoints: [{ id: "o1", check: { kind: "title", text: "Help" } }] },
+    ]),
+  );
+  const content = compiled.content;
+  assert.ok(content.includes('import { test, expect, devices, type BrowserContext, type Page } from "@playwright/test";'));
+  assert.ok(content.includes("async ({ page, context }) => {"));
+  assert.ok(content.includes("await expect.poll(() => context.pages().length, { message: `tab ${n} should be open` }).toBeGreaterThanOrEqual(n);"));
+  assert.ok(!/waitForTimeout|setTimeout/.test(content), "no fixed sleep");
+  assert.ok(content.includes('  await test.step("s3", async () => {\n    page = await tab(context, 2);\n  });'));
+  // L3: the two lines of a close stay in the range of their step, before its checks
+  const lines = content.split("\n");
+  const close = compiled.sourceMap.find((r) => r.stepId === "s4");
+  assert.deepEqual(lines.slice((close?.startLine ?? 0) - 1, close?.endLine), [
+    '  await test.step("s4", async () => {',
+    "    await page.close();",
+    "    page = await tab(context, 1);",
+    '    await expect(page).toHaveTitle("Help"); // o1',
+    "  });",
+  ]);
+});
+
+test("a step after which the site closes the tab waits for the close, and Playwright's closed error does not fail it", () => {
+  const steps = [
+    { id: "s1", action: { kind: "goto", path: "/help.html" } },
+    { id: "s2", action: { kind: "click", target: { role: "button", name: "Chat" } } },
+    { id: "s3", action: { kind: "switchTab", tab: 2 } },
+    { id: "s4", action: { kind: "click", target: { role: "button", name: "Send" } } },
+    { id: "s5", action: { kind: "switchTab", tab: 1, closed: true }, checkpoints: [{ id: "o1", check: { kind: "visible", target: { text: "Thanks" } } }] },
+  ];
+  const compiled = compileToPlaywright(minimal(steps, { invariants: [{ id: "i1", check: { kind: "title", text: "Help" } }] }));
+  const lines = compiled.content.split("\n");
+  const range = (id: string) => {
+    const r = compiled.sourceMap.find((s) => s.stepId === id);
+    return lines.slice((r?.startLine ?? 0) - 1, r?.endLine);
+  };
+  // The invariant is not checked in the tab that is closing, only in the tab the path goes on in
+  assert.deepEqual(range("s4"), [
+    '  await test.step("s4", async () => {',
+    "    await closesTab(page, async () => {",
+    '      await page.getByRole("button", { name: "Send", exact: true }).click();',
+    "    });",
+    "  });",
+  ]);
+  assert.deepEqual(range("s5").slice(0, 2), ['  await test.step("s5", async () => {', "    page = await tab(context, 1);"]);
+  assert.ok(range("s5").some((l) => l.includes("// i1")));
+  assert.ok(compiled.content.includes('if (!/closed/i.test(error.message)) throw error;'));
+  assert.ok(compiled.content.includes('await expect.poll(() => page.isClosed(), { message: "the site should close this tab" }).toBe(true);'));
+  // Without a closed tab, no helper
+  assert.ok(!compileToPlaywright(minimal(steps.slice(0, 3))).content.includes("closesTab"));
+  for (const closed of [false, "yes", 1]) {
+    assert.throws(() => compileToPlaywright(minimal([steps[0], { id: "s2", action: { kind: "switchTab", tab: 1, closed } }])), /closed is true/);
+  }
+});
+
+test("a path with no tab step compiles as before: no context, no tab helper", () => {
+  for (const trace of examples.filter((t) => !t.steps.some((s: { action: { kind: string } }) => /Tab$/.test(s.action.kind)))) {
+    const content = compileToPlaywright(trace).content;
+    assert.ok(content.includes('import { test, expect, devices } from "@playwright/test";'));
+    assert.ok(content.includes("async ({ page }) => {"));
+    assert.ok(!content.includes("function tab("));
+  }
+});
+
+test("a bad tab step is refused with the reason", () => {
+  const open = { id: "s1", action: { kind: "goto", path: "/" } };
+  for (const tab of [0, -1, 1.5, "2", undefined]) {
+    assert.throws(() => compileToPlaywright(minimal([open, { id: "s2", action: { kind: "switchTab", tab } }])), /tab is a number from 1/);
+  }
+  assert.throws(() => compileToPlaywright(minimal([open, { id: "s2", action: { kind: "closeTab", tab: 2 } }])), /unknown field "tab"/);
+});
+
 test("a text cannot break out of its string", () => {
   const content = compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "click", target: { text: '"); process.exit(1); ("' } } }])).content;
   assert.ok(content.includes(String.raw`page.getByText("\"); process.exit(1); (\"", { exact: true })`));
