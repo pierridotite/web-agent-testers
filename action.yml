@@ -1,0 +1,137 @@
+name: web-agent-testers replay
+description: Replays the Playwright tests compiled by web-agent-testers against a URL, with no model, and sums them up on the pull request.
+author: Pierre Raffalli
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  base-url:
+    description: The address of the site to test, such as a preview deploy. Each test opens its pages there (BASE_URL).
+    required: true
+  tests:
+    description: The folder of the compiled tests.
+    default: web-agent-testers/tests
+  browsers:
+    description: Engines to replay every test on, such as "chromium, webkit" (firefox too). Empty replays each test on its persona's engine.
+    default: ""
+  comment:
+    description: Post the summary on the pull request as one comment, updated on each push ("true" or "false").
+    default: "true"
+  github-token:
+    description: The token used to comment. The job needs the pull-requests write permission.
+    default: ${{ github.token }}
+  artifact-name:
+    description: The name of the uploaded HTML report and screenshots. Give each use of the action in a workflow its own name.
+    default: web-agent-testers-report
+
+outputs:
+  passed:
+    description: Number of paths that passed on every engine.
+    value: ${{ steps.summary.outputs.passed }}
+  failed:
+    description: Number of paths that failed on at least one engine.
+    value: ${{ steps.summary.outputs.failed }}
+  known-bugs:
+    description: Number of known bugs still there.
+    value: ${{ steps.summary.outputs.known-bugs }}
+  bugs-fixed:
+    description: Number of known bugs that are fixed now.
+    value: ${{ steps.summary.outputs.bugs-fixed }}
+  report-url:
+    description: The address of the uploaded HTML report and screenshots.
+    value: ${{ steps.upload.outputs.artifact-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check Node
+      id: node
+      shell: bash
+      run: |
+        # The action's scripts are TypeScript, run by Node 22.18 or later with no build step
+        if node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' 2> /dev/null; then
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Set up Node 22
+      if: steps.node.outputs.ready != 'true'
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Set up Playwright
+      id: setup
+      shell: bash
+      env:
+        WAT_TESTS: ${{ inputs.tests }}
+        WAT_BROWSERS: ${{ inputs.browsers }}
+      run: node "$GITHUB_ACTION_PATH/action/setup.ts" "$WAT_TESTS" "$WAT_BROWSERS"
+
+    - name: Install the browsers
+      shell: bash
+      env:
+        PLAYWRIGHT_CLI: ${{ steps.setup.outputs.cli }}
+        ENGINES: ${{ steps.setup.outputs.engines }}
+      run: node "$PLAYWRIGHT_CLI" install --with-deps $ENGINES
+
+    - name: Replay the tests
+      id: replay
+      shell: bash
+      env:
+        PLAYWRIGHT_CLI: ${{ steps.setup.outputs.cli }}
+        BASE_URL: ${{ inputs.base-url }}
+        WAT_TESTS: ${{ inputs.tests }}
+        WAT_BROWSERS: ${{ inputs.browsers }}
+        WAT_OUTPUT: ${{ steps.setup.outputs.output }}
+      run: |
+        # A failed test must not skip the steps that report it: the exit code is checked last
+        set +e
+        node "$PLAYWRIGHT_CLI" test --config "$GITHUB_ACTION_PATH/action/playwright.config.ts"
+        echo "exit-code=$?" >> "$GITHUB_OUTPUT"
+
+    - name: Upload the HTML report and the screenshots
+      id: upload
+      if: always() && steps.replay.outcome == 'success'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.setup.outputs.output }}
+        overwrite: true
+
+    - name: Sum up
+      id: summary
+      if: always() && steps.replay.outcome == 'success'
+      shell: bash
+      env:
+        WAT_TESTS: ${{ inputs.tests }}
+        BASE_URL: ${{ inputs.base-url }}
+        WAT_OUTPUT: ${{ steps.setup.outputs.output }}
+        WAT_REPORT_URL: ${{ steps.upload.outputs.artifact-url }}
+        WAT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: node "$GITHUB_ACTION_PATH/action/summary.ts" "$WAT_OUTPUT/report.json" "$WAT_OUTPUT/summary.md"
+
+    - name: Comment on the pull request
+      if: always() && steps.summary.outcome == 'success' && inputs.comment == 'true'
+      shell: bash
+      env:
+        WAT_TOKEN: ${{ inputs.github-token }}
+        WAT_TESTS: ${{ inputs.tests }}
+        WAT_OUTPUT: ${{ steps.setup.outputs.output }}
+      run: node "$GITHUB_ACTION_PATH/action/comment.ts" "$WAT_OUTPUT/summary.md"
+
+    - name: Clean up
+      if: always() && steps.setup.outputs.link != ''
+      shell: bash
+      env:
+        LINK: ${{ steps.setup.outputs.link }}
+      run: rm -f "$LINK"
+
+    - name: Fail if a test failed
+      if: always() && steps.replay.outputs.exit-code != '' && steps.replay.outputs.exit-code != '0'
+      shell: bash
+      env:
+        FAILED: ${{ steps.summary.outputs.failed }}
+      run: |
+        echo "::error title=web-agent-testers::The replay failed (${FAILED:-?} path(s) failed): see the summary"
+        exit 1

@@ -11,11 +11,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(fileURLToPath(import.meta.url), "../../demo-site");
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript" };
 
-export function serveDemo(port: number): Promise<Server> {
+/** Serves the demo shop, or another copy of it (`root`), such as one changed by a test. */
+export function serveDemo(port: number, root = ROOT): Promise<Server> {
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
-    const file = join(ROOT, path === "/" ? "index.html" : path);
-    if (!file.startsWith(ROOT)) return void res.writeHead(403).end();
+    const file = join(root, path === "/" ? "index.html" : path);
+    if (!file.startsWith(root)) return void res.writeHead(403).end();
     try {
       const body = await readFile(file);
       res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body);

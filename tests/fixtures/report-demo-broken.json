@@ -1,0 +1,229 @@
+{
+  "suites": [
+    {
+      "title": "arjun-subscribe.spec.ts",
+      "file": "arjun-subscribe.spec.ts",
+      "specs": [
+        {
+          "title": "arjun: Reach the main action of the site as fast as possible and report what slows him down.",
+          "file": "arjun-subscribe.spec.ts",
+          "line": 16,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "status": "expected",
+              "annotations": [],
+              "results": [
+                {
+                  "status": "passed",
+                  "annotations": [],
+                  "errors": [],
+                  "steps": [
+                    {
+                      "title": "s1: Open the site"
+                    },
+                    {
+                      "title": "s2: Taps the first add button he sees"
+                    },
+                    {
+                      "title": "s3"
+                    },
+                    {
+                      "title": "s4: Signs up for the news"
+                    },
+                    {
+                      "title": "s5"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "arjun: Reach the main action of the site as fast as possible and report what slows him down.",
+          "file": "arjun-subscribe.spec.ts",
+          "line": 16,
+          "tests": [
+            {
+              "projectName": "webkit",
+              "status": "expected",
+              "annotations": [],
+              "results": [
+                {
+                  "status": "passed",
+                  "annotations": [],
+                  "errors": [],
+                  "steps": [
+                    {
+                      "title": "s1: Open the site"
+                    },
+                    {
+                      "title": "s2: Taps the first add button he sees"
+                    },
+                    {
+                      "title": "s3"
+                    },
+                    {
+                      "title": "s4: Signs up for the news"
+                    },
+                    {
+                      "title": "s5"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "nadia-buy-assam.spec.ts",
+      "file": "nadia-buy-assam.spec.ts",
+      "specs": [
+        {
+          "title": "nadia: Understand what the site offers and its price, then do the main action end to end.",
+          "file": "nadia-buy-assam.spec.ts",
+          "line": 33,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "status": "unexpected",
+              "annotations": [
+                {
+                  "type": "bug fixed",
+                  "description": "s3-visible-2 now holds: record it as held in the trace"
+                }
+              ],
+              "results": [
+                {
+                  "status": "failed",
+                  "annotations": [
+                    {
+                      "type": "bug fixed",
+                      "description": "s3-visible-2 now holds: record it as held in the trace"
+                    }
+                  ],
+                  "errors": [
+                    {
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('Thank you! Your order is on its way.', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('Thank you! Your order is on its way.', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Thank you! Your order is on its way.', { exact: true })\u001b[22m\n\n\n  54 |   await test.step(\"s6: Places the order\", async () => {\n  55 |     await page.getByRole(\"button\", { name: \"Place order\", exact: true }).click();\n> 56 |     await expect(page.getByText(\"Thank you! Your order is on its way.\", { exact: true })).toBeVisible(); // s6-visible-1\n     |                                                                                           ^\n  57 |   });\n  58 | });\n  59 |\n    at examples/tests/nadia-buy-assam.spec.ts:56:91\n    at examples/tests/nadia-buy-assam.spec.ts:54:3"
+                    }
+                  ],
+                  "steps": [
+                    {
+                      "title": "s1: Open the site"
+                    },
+                    {
+                      "title": "s2: She wants the bigger bag of Assam"
+                    },
+                    {
+                      "title": "s3: Adds the Assam to her cart"
+                    },
+                    {
+                      "title": "s4: Goes to the cart to pay"
+                    },
+                    {
+                      "title": "s5: Types her email for the receipt"
+                    },
+                    {
+                      "title": "s6: Places the order",
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('Thank you! Your order is on its way.', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('Thank you! Your order is on its way.', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Thank you! Your order is on its way.', { exact: true })\u001b[22m\n"
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "path": "<output>/test-results/nadia-buy-assam-nadia-Unde-a8f85-the-main-action-end-to-end--chromium/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "path": "<output>/test-results/nadia-buy-assam-nadia-Unde-a8f85-the-main-action-end-to-end--chromium/error-context.md"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "nadia: Understand what the site offers and its price, then do the main action end to end.",
+          "file": "nadia-buy-assam.spec.ts",
+          "line": 33,
+          "tests": [
+            {
+              "projectName": "webkit",
+              "status": "unexpected",
+              "annotations": [
+                {
+                  "type": "bug fixed",
+                  "description": "s3-visible-2 now holds: record it as held in the trace"
+                }
+              ],
+              "results": [
+                {
+                  "status": "failed",
+                  "annotations": [
+                    {
+                      "type": "bug fixed",
+                      "description": "s3-visible-2 now holds: record it as held in the trace"
+                    }
+                  ],
+                  "errors": [
+                    {
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('Thank you! Your order is on its way.', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('Thank you! Your order is on its way.', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Thank you! Your order is on its way.', { exact: true })\u001b[22m\n\n\n  54 |   await test.step(\"s6: Places the order\", async () => {\n  55 |     await page.getByRole(\"button\", { name: \"Place order\", exact: true }).click();\n> 56 |     await expect(page.getByText(\"Thank you! Your order is on its way.\", { exact: true })).toBeVisible(); // s6-visible-1\n     |                                                                                           ^\n  57 |   });\n  58 | });\n  59 |\n    at examples/tests/nadia-buy-assam.spec.ts:56:91\n    at examples/tests/nadia-buy-assam.spec.ts:54:3"
+                    }
+                  ],
+                  "steps": [
+                    {
+                      "title": "s1: Open the site"
+                    },
+                    {
+                      "title": "s2: She wants the bigger bag of Assam"
+                    },
+                    {
+                      "title": "s3: Adds the Assam to her cart"
+                    },
+                    {
+                      "title": "s4: Goes to the cart to pay"
+                    },
+                    {
+                      "title": "s5: Types her email for the receipt"
+                    },
+                    {
+                      "title": "s6: Places the order",
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText('Thank you! Your order is on its way.', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByText('Thank you! Your order is on its way.', { exact: true }) with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByText('Thank you! Your order is on its way.', { exact: true })\u001b[22m\n"
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "path": "<output>/test-results/nadia-buy-assam-nadia-Unde-a8f85-the-main-action-end-to-end--webkit/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "path": "<output>/test-results/nadia-buy-assam-nadia-Unde-a8f85-the-main-action-end-to-end--webkit/error-context.md"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "expected": 2,
+    "unexpected": 2,
+    "flaky": 0,
+    "skipped": 0
+  }
+}

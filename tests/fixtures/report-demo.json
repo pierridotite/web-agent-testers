@@ -1,0 +1,110 @@
+{
+  "suites": [
+    {
+      "title": "arjun-subscribe.spec.ts",
+      "file": "arjun-subscribe.spec.ts",
+      "specs": [
+        {
+          "title": "arjun: Reach the main action of the site as fast as possible and report what slows him down.",
+          "file": "arjun-subscribe.spec.ts",
+          "line": 16,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "status": "expected",
+              "annotations": [],
+              "results": [
+                {
+                  "status": "passed",
+                  "annotations": [],
+                  "errors": [],
+                  "steps": [
+                    {
+                      "title": "s1: Open the site"
+                    },
+                    {
+                      "title": "s2: Taps the first add button he sees"
+                    },
+                    {
+                      "title": "s3"
+                    },
+                    {
+                      "title": "s4: Signs up for the news"
+                    },
+                    {
+                      "title": "s5"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "nadia-buy-assam.spec.ts",
+      "file": "nadia-buy-assam.spec.ts",
+      "specs": [
+        {
+          "title": "nadia: Understand what the site offers and its price, then do the main action end to end.",
+          "file": "nadia-buy-assam.spec.ts",
+          "line": 33,
+          "tests": [
+            {
+              "projectName": "chromium",
+              "status": "expected",
+              "annotations": [
+                {
+                  "type": "known bug",
+                  "description": "s3-visible-2 is still there"
+                }
+              ],
+              "results": [
+                {
+                  "status": "passed",
+                  "annotations": [
+                    {
+                      "type": "known bug",
+                      "description": "s3-visible-2 is still there"
+                    }
+                  ],
+                  "errors": [],
+                  "steps": [
+                    {
+                      "title": "s1: Open the site"
+                    },
+                    {
+                      "title": "s2: She wants the bigger bag of Assam"
+                    },
+                    {
+                      "title": "s3: Adds the Assam to her cart"
+                    },
+                    {
+                      "title": "s4: Goes to the cart to pay"
+                    },
+                    {
+                      "title": "s5: Types her email for the receipt"
+                    },
+                    {
+                      "title": "s6: Places the order"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "expected": 2,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0
+  }
+}

@@ -19,6 +19,8 @@
 - Testers follow the tabs a site opens (a link to a new tab, a popup): `wat tab N` goes to one, `wat close` closes it, and when a popup closes itself the tester is back in the first tab. The compiled test follows the same tabs, and waits for a popup to close itself (`switchTab` with `closed: true`). New trace actions `switchTab` and `closeTab`.
 - The screen list shows the elements of same-origin iframes, at their place on the screen, and notes the iframes it cannot read (another origin). A target in an iframe keeps the iframe (`frame`, by title, name or position) and compiles to `page.frameLocator(...)`.
 - Demo shop: 24 seeded bugs for the benchmark, each switched on with `?bug=<id>` for the visit and described in `bench/bugs.json`. With no flag the shop is unchanged.
+- GitHub Action (`pierridotite/web-agent-testers@v1`): replays the compiled tests against a URL such as a preview deploy, uploads the HTML report and the screenshots, and sums up on the pull request: paths passed, paths failed with the failing step, known bugs still there, bugs fixed.
+- CI replays the example paths through this action, so this repository's pull requests get its comment.
 
 First version.
 
