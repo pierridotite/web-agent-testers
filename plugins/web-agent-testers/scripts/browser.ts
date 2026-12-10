@@ -12,7 +12,7 @@
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { elementNumber, frameOf, listElements } from "./page.js";
@@ -713,5 +713,7 @@ export async function serve(pw: any, settings: Settings): Promise<void> {
   });
   await rec.open();
   writeFileSync(settings.keyFile, key, { mode: 0o600 });
+  // Gone with the browser: on "wat stop", or when the browser ends
+  process.on("exit", () => rmSync(settings.keyFile, { force: true }));
   console.log(`browser ready on port ${settings.port}`);
 }
