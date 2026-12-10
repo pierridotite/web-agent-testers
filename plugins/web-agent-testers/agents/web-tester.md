@@ -56,6 +56,10 @@ report it if the persona needed it.
 - `wat drag 5 7` drags element 5 and drops it on element 7 (a card onto a column, an item
   of a list onto another place). The list marks what the page made draggable. If a drag
   is the only way to do something, a keyboard user cannot do it: report that too.
+- When the page opens a browser dialog (an alert, a confirmation, a prompt), the screen says
+  `DIALOG` with its message, the screenshot shows it, and the page waits for your answer:
+  `wat dialog accept` (OK), `wat dialog dismiss` (Cancel), `wat dialog accept "text"` (types
+  the text in a prompt, then OK). An alert has only OK. Nothing else can be done until then.
 - Add `--why "..."` to say in the persona's words why they do it. It is kept in the trace.
 
 For a shortcut with Cmd on a Mac and Ctrl elsewhere, write `ControlOrMeta`: wat refuses
@@ -75,6 +79,7 @@ After an action, record what should now be true, so that the test checks it late
 
 - `wat expect visible "exact text"` or `wat expect visible N` (an element of the list)
 - `wat expect hidden "exact text"`, `wat expect url /path`, `wat expect title "text"`
+- `wat expect dialog "message"`: what the last dialog you answered said
 
 When something that should be true is not (the cart still shows 0, an error does not
 appear, a page title is wrong), record it as a bug instead, right after the step where you

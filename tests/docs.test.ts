@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compileToPlaywright, type CompiledTest } from "../plugins/web-agent-testers/scripts/compile.ts";
-import { isParamRef } from "../plugins/web-agent-testers/scripts/trace.ts";
+import { isParamRef, parseCheck } from "../plugins/web-agent-testers/scripts/trace.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const PAGE = readFileSync(join(ROOT, "docs/trace.md"), "utf8");
@@ -42,6 +42,17 @@ function kindsOf(type: string): string[] {
 
 const CHECKS = kindsOf("Check");
 const OPEN = { id: "s1", action: { kind: "goto", path: "/" }, checkpoints: [] as unknown[] };
+
+/** An example is a check when it reads as one: `dialog` is both an action and a check, with other fields. */
+function isCheck(example: Record<string, unknown>): boolean {
+  if (!CHECKS.includes(String(example.kind))) return false;
+  try {
+    parseCheck(example, "example");
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** The names an example reads with { "param": "NAME" }: its trace declares them. */
 function paramsOf(value: unknown): string[] {
@@ -90,7 +101,7 @@ function compileExample(example: Record<string, unknown>): { test: string; shown
   } else if ("check" in example) {
     compiled = compileToPlaywright(traceOf([{ ...OPEN, checkpoints: [example] }], example));
     lines = stepLines(compiled, "s1").slice(1);
-  } else if (CHECKS.includes(String(example.kind))) {
+  } else if (isCheck(example)) {
     compiled = compileToPlaywright(traceOf([{ ...OPEN, checkpoints: [{ id: "o1", check: example }] }], example));
     lines = stepLines(compiled, "s1").slice(1).map((line) => line.replace(/ \/\/ o1$/, ""));
   } else if ("kind" in example) {

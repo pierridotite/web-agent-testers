@@ -482,6 +482,49 @@ async function tab(context: BrowserContext, n: number): Promise<Page> {
 }
 ```
 
+### dialog
+
+The answer to the next browser dialog the page opens: an alert, a confirmation, a prompt,
+or the question a page asks before it is left. `accept` is OK (or Leave), `dismiss` is
+Cancel (or Stay), and `text` is what is typed in a prompt before OK (`""` leaves it empty).
+
+```json
+{ "kind": "dialog", "answer": "accept" }
+```
+
+```ts
+answerNextDialog(page, (dialog) => dialog.accept());
+```
+
+```json
+{ "kind": "dialog", "answer": "accept", "text": "Mia" }
+```
+
+```ts
+answerNextDialog(page, (dialog) => dialog.accept("Mia"));
+```
+
+```json
+{ "kind": "dialog", "answer": "dismiss" }
+```
+
+```ts
+answerNextDialog(page, (dialog) => dialog.dismiss());
+```
+
+`wat dialog accept ["text"]` and `wat dialog dismiss` record it. The step comes before the
+action that opens the dialog, because that action does not end while the dialog waits: the
+answer must be ready first. Several answers in a row answer the next dialogs in that order,
+and the answers to the dialogs a page opens while it loads come before the first `goto`.
+Without an answer, Playwright would dismiss every dialog by itself. The test declares the
+helper only when the trace has a dialog:
+
+```ts
+/** The answers the tester gave to the dialogs still to come, in order, and what the last dialog said. */
+type Dialogs = { answers: ((dialog: Dialog) => Promise<void>)[]; last?: string };
+const dialogs = new WeakMap<Page, Dialogs>();
+```
+
 ## Checks
 
 A check is kept in an oracle, with an id (see [below](#known-bugs-and-invariants)). Each
@@ -539,6 +582,19 @@ await expect(page).toHaveURL(/^[^:]+:\/\/[^/]+\/#\/active$/);
 ```ts
 await expect(page).toHaveTitle("Your cart - Pebble Tea");
 ```
+
+### dialog
+
+```json
+{ "kind": "dialog", "message": "Delete this order?" }
+```
+
+```ts
+await expect.poll(() => lastDialog(page)).toBe("Delete this order?");
+```
+
+What the last dialog the page opened said, once answered, with spaces and line breaks as
+single spaces, as Playwright compares texts.
 
 ## Known bugs and invariants
 

@@ -307,3 +307,51 @@ test("a text cannot break out of its string", () => {
   const content = compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "click", target: { text: '"); process.exit(1); ("' } } }])).content;
   assert.ok(content.includes(String.raw`page.getByText("\"); process.exit(1); (\"", { exact: true })`));
 });
+
+test("a dialog answer is planned before the action that opens it, and its message is checked", () => {
+  const content = compileToPlaywright(
+    minimal(
+      [
+        { id: "s1", action: { kind: "goto", path: "/order" } },
+        { id: "s2", action: { kind: "dialog", answer: "accept" } },
+        { id: "s3", action: { kind: "click", target: { role: "button", name: "Checkout" } }, checkpoints: [{ id: "o1", check: { kind: "dialog", message: "Subtotal: 29.45 EUR" } }] },
+        { id: "s4", action: { kind: "dialog", answer: "dismiss" } },
+        { id: "s5", action: { kind: "dialog", answer: "accept", text: "For Ann" } },
+        { id: "s6", action: { kind: "dialog", answer: "accept", text: "" } },
+        { id: "s7", action: { kind: "dialog", answer: "accept", text: { param: "NOTE" } } },
+        { id: "s8", action: { kind: "click", target: { text: "Gift" } }, checkpoints: [{ id: "o2", check: { kind: "dialog", message: "Saved" }, observed: "failed" }] },
+      ],
+      { params: [{ name: "NOTE" }] },
+    ),
+  ).content;
+  assert.ok(content.includes('import { test, expect, devices, type Dialog, type Page } from "@playwright/test";'));
+  assert.ok(content.includes("function answerNextDialog(page: Page, answer: (dialog: Dialog) => Promise<void>): void {"));
+  assert.ok(content.includes('  await test.step("s2", async () => {\n    answerNextDialog(page, (dialog) => dialog.accept());\n  });'));
+  assert.ok(content.includes('    await expect.poll(() => lastDialog(page)).toBe("Subtotal: 29.45 EUR"); // o1'));
+  assert.ok(content.includes("answerNextDialog(page, (dialog) => dialog.dismiss());"));
+  assert.ok(content.includes('answerNextDialog(page, (dialog) => dialog.accept("For Ann"));'));
+  assert.ok(content.includes('answerNextDialog(page, (dialog) => dialog.accept(""));'));
+  assert.ok(content.includes('answerNextDialog(page, (dialog) => dialog.accept(param("NOTE")));'));
+  assert.ok(content.includes('await expect.poll(() => lastDialog(page), { timeout: 2000 }).toBe("Saved");'));
+  assert.ok(content.includes("async ({ page }) => {"), "no browser context: a dialog stays in its page");
+  assert.ok(!/waitForTimeout|setTimeout/.test(content), "no fixed sleep");
+});
+
+test("a path with no dialog compiles as before: no dialog helper", () => {
+  for (const trace of examples) assert.ok(!compileToPlaywright(trace).content.includes("answerNextDialog"));
+});
+
+test("the answer to a dialog the first page opens comes before it; a bad dialog step is refused", () => {
+  const open = { id: "s2", action: { kind: "goto", path: "/" } };
+  const first = compileToPlaywright(minimal([{ id: "s1", action: { kind: "dialog", answer: "accept" } }, open])).content;
+  assert.ok(first.indexOf("answerNextDialog(page, (dialog) => dialog.accept());") < first.indexOf("await page.goto("));
+  assert.throws(() => compileToPlaywright(minimal([{ id: "s1", action: { kind: "dialog", answer: "accept" } }])), /first step opens a page \(goto\), after the answers to the dialogs it opens/);
+  const step = (action: unknown) => minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action }]);
+  assert.throws(() => compileToPlaywright(step({ kind: "dialog", answer: "ok" })), /answer is "accept" \(OK, or Leave\) or "dismiss"/);
+  assert.throws(() => compileToPlaywright(step({ kind: "dialog", answer: "dismiss", text: "x" })), /only "accept" types a text/);
+  assert.throws(() => compileToPlaywright(step({ kind: "dialog", answer: "accept", text: 3 })), /text/);
+  assert.throws(() => compileToPlaywright(step({ kind: "dialog", answer: "accept", message: "x" })), /unknown field "message"/);
+  const check = (c: unknown) => minimal([{ id: "s1", action: { kind: "goto", path: "/" }, checkpoints: [{ id: "o1", check: c }] }]);
+  assert.throws(() => compileToPlaywright(check({ kind: "dialog" })), /message/);
+  assert.throws(() => compileToPlaywright(check({ kind: "dialog", message: "x", text: "y" })), /unknown field "text"/);
+});

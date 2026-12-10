@@ -152,6 +152,22 @@ test("without the run log, the paths come from the traces: their steps, intents 
   assertInOrder(tom, ["runs/tom/001.png", "runs/tom/002.png", "runs/tom/004.png", "Other screens", "runs/tom/003.png", "runs/tom/005.png"], "tom's screens");
 });
 
+test("a dialog the tester saw, the answer and the check on its message are in words", () => {
+  const dir = copyRun((d) => {
+    const log = join(d, "runs", "tom", "log.jsonl");
+    const lines = [
+      { command: "click", args: { n: 5 }, target: '[5] button "Checkout"', ok: true, events: [], dialog: { type: "alert", message: "Subtotal: 29.45 EUR" } },
+      { command: "dialog", args: { answer: "accept" }, ok: true, events: [], answered: { type: "alert", message: "Subtotal: 29.45 EUR", answer: "accept", step: "s3" } },
+      { command: "expect", args: { what: "dialog", value: "Subtotal: 29.45 EUR" }, ok: true, check: { kind: "dialog", message: "Subtotal: 29.45 EUR" }, oracle: "s3-dialog-1", observed: "held" },
+      { command: "dialog", args: { answer: "accept", text: "For Ann" }, ok: true, events: [] },
+    ];
+    writeFileSync(log, readFileSync(log, "utf8") + lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
+  });
+  writeReport(dir);
+  const tom = text(html(dir, "tom.html"));
+  assertInOrder(tom, ['Clicks button "Checkout": the page shows an alert that says "Subtotal: 29.45 EUR"', "Answers the dialog with OK", 'the last dialog said "Subtotal: 29.45 EUR"', 'Types "For Ann" in the prompt and presses OK'], "dialog");
+});
+
 test("a log line cut short, or written by another version, does not stop the report", () => {
   const dir = copyRun((d) => {
     const log = join(d, "runs", "arjun", "log.jsonl");

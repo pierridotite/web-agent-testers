@@ -50,6 +50,12 @@ export type Target = (
  * a step after which the site closed the tab the path was in, such as a popup that closes itself.
  * `upload` gives a file field the files named, from the fixtures folder (see fixtureFile).
  * `drag` drags its target and drops it on the middle of `to`.
+ *
+ * `dialog` is the answer to the next browser dialog the page opens (alert, confirm, prompt, or the
+ * question before leaving a page): "accept" is OK (or Leave), "dismiss" is Cancel (or Stay), and
+ * `text` is what is typed in a prompt before OK. It comes before the action that opens the dialog:
+ * that action does not end while the dialog waits, so the answer must be ready first. Several
+ * answers in a row answer the next dialogs in that order.
  */
 export type Action =
   | { kind: "goto"; path: string }
@@ -65,13 +71,24 @@ export type Action =
   | { kind: "scroll"; direction: "up" | "down" }
   | { kind: "back" }
   | { kind: "switchTab"; tab: number; closed?: true }
-  | { kind: "closeTab" };
+  | { kind: "closeTab" }
+  | { kind: "dialog"; answer: "accept" | "dismiss"; text?: Text };
 
+/** What a check may say. `dialog`: the last dialog the page opened said `message`, compared as normalizeText does. */
 export type Check =
   | { kind: "visible"; target: Target }
   | { kind: "notVisible"; target: Target }
   | { kind: "url"; path: string }
-  | { kind: "title"; text: Text };
+  | { kind: "title"; text: Text }
+  | { kind: "dialog"; message: Text };
+
+/**
+ * A text as Playwright compares it in a locator or an assertion: zero-width spaces and soft
+ * hyphens removed, spaces and line breaks as single spaces, none at either end.
+ */
+export function normalizeText(value: string): string {
+  return value.replace(/[\u200b\u00ad]/g, "").trim().replace(/\s+/g, " ");
+}
 
 export interface Oracle {
   id: string;
@@ -324,6 +341,12 @@ export function parseAction(value: unknown, where: string): Action {
       if (!Number.isInteger(a.tab) || (a.tab as number) < 1) fail(where, "tab is a number from 1 (tabs are counted in the order they opened)");
       if (a.closed !== undefined && a.closed !== true) fail(where, "closed is true (the site closed the tab the path was in) or left out");
       break;
+    case "dialog":
+      only(a, ["kind", "answer", "text"], where);
+      if (a.answer !== "accept" && a.answer !== "dismiss") fail(where, 'answer is "accept" (OK, or Leave) or "dismiss" (Cancel, or Stay)');
+      if (a.text !== undefined && a.answer !== "accept") fail(where, 'only "accept" types a text (in a prompt, before OK)');
+      if (a.text !== undefined && a.text !== "") text(a.text, `${where}.text`); // "" leaves the prompt empty
+      break;
     default:
       fail(where, `unknown action "${String(a.kind)}"`);
   }
@@ -345,6 +368,10 @@ export function parseCheck(value: unknown, where: string): Check {
     case "title":
       only(c, ["kind", "text"], where);
       text(c.text, `${where}.text`);
+      break;
+    case "dialog":
+      only(c, ["kind", "message"], where);
+      text(c.message, `${where}.message`);
       break;
     default:
       fail(where, `unknown check "${String(c.kind)}"`);
@@ -407,7 +434,9 @@ export function parseTrace(value: unknown): Trace {
     }
     return { ...step, checkpoints } as Step;
   });
-  if ((steps[0] as Step).action.kind !== "goto") fail("trace.steps[0]", "the first step opens a page (goto)");
+  // A dialog the first page opens while it loads is answered before it: the first other step opens the page
+  const first = Math.max(0, steps.findIndex((s) => s.action.kind !== "dialog"));
+  if ((steps[first] as Step).action.kind !== "goto") fail(`trace.steps[${first}]`, "the first step opens a page (goto), after the answers to the dialogs it opens");
   for (const name of paramNames([steps.map((s) => [s.action, s.checkpoints]), invariants])) {
     if (!names.has(name)) fail("trace", `parameter ${name} is used but not declared in params`);
   }

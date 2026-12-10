@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your order</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; }
+    button { font: inherit; padding: .5rem 1rem; margin: .25rem 0; display: block; }
+  </style>
+</head>
+<body>
+  <!-- A made-up order page whose buttons open the browser's own dialogs, for tests/dialogs.test.ts -->
+  <main>
+    <h1>Your order</h1>
+    <ul>
+      <li id="teapot">Blue teapot, 24.00 EUR</li>
+      <li>Green tea, 5.45 EUR</li>
+    </ul>
+    <p id="note">No gift note</p>
+    <p id="status">Not sent</p>
+    <button id="checkout">Checkout</button>
+    <button id="remove">Remove the teapot</button>
+    <button id="gift">Add a gift note</button>
+    <button id="later">Save for later</button>
+  </main>
+  <script>
+    const status = document.getElementById("status");
+    document.getElementById("checkout").addEventListener("click", () => {
+      alert("Checkout - Subtotal:\n29.45 EUR");
+      status.textContent = "Order sent";
+    });
+    // A confirmation, then an alert after OK: two dialogs from one click
+    document.getElementById("remove").addEventListener("click", () => {
+      if (!confirm("Remove the teapot from your order?")) {
+        status.textContent = "The teapot stays";
+        return;
+      }
+      document.getElementById("teapot").remove();
+      alert("The teapot is removed");
+      status.textContent = "Teapot removed";
+    });
+    document.getElementById("gift").addEventListener("click", () => {
+      const note = prompt("Write a gift note", "Happy birthday");
+      document.getElementById("note").textContent = note === null ? "No gift note" : `Gift note: ${note}`;
+    });
+    // An alert that opens a moment after the click has ended
+    document.getElementById("later").addEventListener("click", () => {
+      setTimeout(() => {
+        alert("Saved for later");
+        status.textContent = "Saved";
+      }, 200);
+    });
+  </script>
+</body>
+</html>

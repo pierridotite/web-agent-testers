@@ -12,12 +12,12 @@
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { createRequire } from "node:module";
-import { elementNumber, frameOf, listElements } from "./page.js";
+import { drawDialog, elementNumber, frameOf, listElements } from "./page.js";
 import { RunLog } from "./runlog.ts";
-import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, keyParts, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
+import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, keyParts, normalizeText, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface Settings {
   url: string;
@@ -98,6 +98,24 @@ export function keyInsideProblem(type: string, key: string): string {
       : `in Chromium and Firefox, Tab and the arrows move between the parts of the ${type === "datetime-local" ? "date and time" : type}; in WebKit, Tab leaves the field`;
   return `Keys inside a ${type} field differ between browsers: ${engines}. Type the value with "wat fill" (${FORMATS[type]?.takes}), then go on with a command on another element (fill, select, check, click), or press Enter to send the form.`;
 }
+/** A dialog the tester's tab opened (alert, confirm, prompt, or beforeunload when leaving a page), until it is answered. */
+interface OpenDialog {
+  dialog: any;
+  type: string;
+  /** What it says, as texts are compared (normalizeText). */
+  message: string;
+  /** What it says, line breaks kept, to draw it. */
+  text: string;
+  /** What the field of a prompt holds. */
+  value: string;
+  /** Where its answer goes among the steps: before the action this command recorded, if it opened after it; else last. */
+  before?: number;
+  /** The last picture of it. */
+  screen?: string;
+}
+
+/** How a dialog is called in what the tester reads. */
+const DIALOG_NAMES: Record<string, string> = { alert: "an alert", confirm: "a confirmation", prompt: "a prompt", beforeunload: "a question before leaving the page" };
 
 /** Where Playwright is: WAT_PLAYWRIGHT, the project in the current folder, or the folder `wat setup` installs into. */
 export function findPlaywright(home: string): string {
@@ -203,6 +221,20 @@ export class Recorder {
   startPath: string;
   /** The element the current command used, for the run log. */
   used?: ElementInfo;
+  /** The dialog the tester's tab shows: the page waits for its answer, and nothing else can be done there. */
+  dialog?: OpenDialog;
+  /** The action a dialog stopped: it goes on once the dialog is answered, and is recorded after the answer. */
+  pending?: { action: Action; intent?: string; done: Promise<unknown> };
+  /** What the last dialog the tester answered in this path said: the dialog check compares it. */
+  lastDialog?: string;
+  /** The index of the action step the current command recorded, if any: a dialog it opens afterwards is answered before it. */
+  acted?: number;
+  /** The last screenshot of the page and its title, shown behind a dialog (a page that waits for an answer gives no title). */
+  lastShot?: string;
+  lastTitle = "";
+  /** Resolves when the tester's tab opens a dialog: whatever waits on the page waits for this too. */
+  dialogOpened!: Promise<"dialog">;
+  wakeOnDialog!: () => void;
 
   constructor(pw: any, settings: Settings) {
     this.pw = pw;
@@ -210,6 +242,43 @@ export class Recorder {
     const url = new URL(settings.url);
     this.origin = url.origin;
     this.startPath = url.pathname + url.search;
+    this.armDialogSignal();
+  }
+
+  armDialogSignal(): void {
+    this.dialogOpened = new Promise((resolve) => (this.wakeOnDialog = () => resolve("dialog")));
+  }
+
+  /** Resolves when a dialog is open in the tester's tab: now, or when one opens. */
+  dialogOpens(): Promise<"dialog"> {
+    return this.dialog ? Promise.resolve("dialog") : this.dialogOpened;
+  }
+
+  /** What a page call gives, or undefined if a dialog opens first: the call then waits for the answer, and its result is dropped. */
+  async unlessDialog<T>(work: Promise<T>): Promise<T | undefined> {
+    work.catch(() => {});
+    const first = await Promise.race([work.then((value) => ({ value })), this.dialogOpens()]);
+    return first === "dialog" ? undefined : first.value;
+  }
+
+  /**
+   * A dialog stops its page until it is answered, and Playwright answers it by itself only when no
+   * one listens. In the tester's tab it waits for the tester ("wat dialog"). In another tab it is
+   * answered as Playwright does with no answer planned (Leave the page; Cancel, or OK for an alert),
+   * and noted.
+   */
+  onDialog(page: any, dialog: any): void {
+    const type = String(dialog.type());
+    const text = String(dialog.message());
+    const message = normalizeText(text);
+    if (page !== this.page || this.dialog) {
+      void (type === "beforeunload" ? dialog.accept() : dialog.dismiss()).catch(() => {});
+      this.note(`another tab showed ${DIALOG_NAMES[type] ?? "a dialog"}${message ? ` that said "${message}"` : ""}: it was closed as a test does with no answer for it`);
+      return;
+    }
+    this.dialog = { dialog, type, message, text, value: String(dialog.defaultValue() ?? ""), before: this.acted };
+    this.wakeOnDialog();
+    this.armDialogSignal();
   }
 
   async open(): Promise<void> {
@@ -234,6 +303,11 @@ export class Recorder {
     this.shownTab = 1;
     this.steps = [];
     this.params = new Map();
+    this.dialog = undefined;
+    this.pending = undefined;
+    this.lastDialog = undefined;
+    this.lastShot = undefined;
+    this.lastTitle = "";
     await this.run({ kind: "goto", path: this.startPath }, "Open the site");
   }
 
@@ -242,6 +316,7 @@ export class Recorder {
     page.on("console", (m: any) => m.type() === "error" && this.note(`console error: ${m.text()}`));
     page.on("response", (r: any) => r.status() >= 400 && this.note(`HTTP ${r.status()} ${r.url()}`));
     page.on("requestfailed", (r: any) => !/abort|cancel/i.test(r.failure()?.errorText ?? "") && this.note(`request failed: ${r.url()}`));
+    page.on("dialog", (dialog: any) => this.onDialog(page, dialog));
   }
 
   /** Tab n (from 1, in the order the tabs opened), waiting a few seconds for the site to open it, as the test does. */
@@ -477,19 +552,76 @@ export class Recorder {
   }
 
   async settle(): Promise<void> {
-    // The tab may be gone: a popup can close itself after a click
-    if (!this.page.isClosed()) await this.page.waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => {});
+    // The tab may be gone: a popup can close itself after a click. A dialog stops the page loading until it is answered
+    if (!this.page.isClosed()) await this.unlessDialog(this.page.waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => {}));
     await new Promise((r) => setTimeout(r, 400));
   }
 
-  /** Runs one action on the page and records it as a step. A failed action is not recorded. */
-  async run(action: Action, intent?: string, values: Map<string, string> = new Map()): Promise<Step> {
-    await this.perform(action, values);
+  /**
+   * Runs one action on the page and records it as a step. A failed action is not recorded.
+   * An action that opens a dialog does not end while the dialog waits: it is kept as pending, and
+   * recorded once the tester answers ("wat dialog"), after the answer.
+   */
+  async run(action: Action, intent?: string, values: Map<string, string> = new Map()): Promise<void> {
+    const done = this.perform(action, values);
+    if ((await this.unlessDialog(done.then(() => true))) === undefined) {
+      this.pending = { action, intent, done };
+      return;
+    }
+    this.record(action, intent); // before settling: a dialog that opens meanwhile is answered before this action
     await this.settle();
+  }
+
+  /** Adds an action that ended as a step. */
+  record(action: Action, intent?: string): void {
     const step: Step = { id: `s${this.steps.length + 1}`, action, checkpoints: [] };
     if (intent) step.intent = intent;
     this.steps.push(step);
-    return step;
+    // A dialog that opens from now on in this command was opened by this action, so its answer
+    // goes before it. Not after a tab change: the answer is planned in the tab the dialog opens in
+    if (action.kind !== "switchTab" && action.kind !== "closeTab") this.acted = this.steps.length - 1;
+  }
+
+  /**
+   * Answers the dialog the tester's tab shows, as a person does: OK or Leave ("accept"), Cancel or
+   * Stay ("dismiss"), after typing a text in a prompt. The answer is recorded as a step before the
+   * action that opened the dialog, since a test must plan it before that action; the action is
+   * recorded after it, once it ends.
+   */
+  async answer(answer: "accept" | "dismiss", text: Text | undefined, intent: string | undefined, values: Map<string, string>): Promise<Record<string, unknown>> {
+    const open = this.dialog;
+    if (!open) throw new Error('No dialog is open in this tab: run "wat look" to see the page');
+    const name = DIALOG_NAMES[open.type] ?? "a dialog";
+    if (open.type === "alert" && answer === "dismiss") throw new Error('An alert has only OK: answer it with "wat dialog accept"');
+    if (text !== undefined && (open.type !== "prompt" || answer === "dismiss")) throw new Error(`Only a prompt takes a text, with OK. This is ${name}: answer it with "wat dialog ${answer}" alone`);
+    // OK on a prompt sends what its field holds: the test types it too, as engines differ when nothing is typed
+    const typed = open.type === "prompt" && answer === "accept" ? (text ?? open.value) : undefined;
+    const value = typed === undefined ? undefined : typeof typed === "string" ? typed : (values.get(typed.param) ?? "");
+    const pending = this.pending;
+    this.dialog = undefined;
+    await (answer === "accept" ? open.dialog.accept(value) : open.dialog.dismiss()).catch(() => {});
+    const answered = { type: open.type, message: open.message, answer, ...(value === undefined || (typed !== undefined && typeof typed !== "string") ? {} : { text: value }) };
+    if (open.type === "beforeunload" && answer === "dismiss" && (pending?.action.kind === "goto" || pending?.action.kind === "back")) {
+      // Staying on the page cancels the move: nothing happened, and a test cannot replay a move that fails
+      this.pending = undefined;
+      this.note(`you stayed on the page: the ${pending.action.kind === "goto" ? "goto" : "back"} and this answer are not recorded`);
+      return answered;
+    }
+    const step: Step = { id: "", action: typed === undefined ? { kind: "dialog", answer } : { kind: "dialog", answer, text: typed }, checkpoints: [] };
+    if (intent) step.intent = intent;
+    if (open.screen) step.evidence = { screen: open.screen, dialog: { type: open.type, message: open.message } };
+    this.steps.splice(Math.min(open.before ?? this.steps.length, this.steps.length), 0, step);
+    this.steps.forEach((s, i) => (s.id = `s${i + 1}`));
+    this.lastDialog = open.message;
+    if (pending) {
+      // The action goes on once its dialog is answered, unless it opens another one
+      const late = new Promise((r) => setTimeout(() => r("late"), 10000));
+      if ((await Promise.race([pending.done.then(() => "done", () => "done"), this.dialogOpens(), late])) === "dialog") return { ...answered, step: step.id };
+      this.pending = undefined;
+      this.record(pending.action, pending.intent);
+      await this.settle();
+    }
+    return { ...answered, step: step.id };
   }
 
   /** Runs a check now. Returns whether it holds. */
@@ -506,6 +638,8 @@ export class Recorder {
         }
         case "title":
           return (await this.page.title()) === check.text;
+        case "dialog":
+          return typeof check.message === "string" && this.lastDialog === normalizeText(check.message);
       }
     } catch {
       return false;
@@ -515,6 +649,9 @@ export class Recorder {
   /** Adds a check to the last step: `held` must be true now, a bug (`failed`) must be false now. */
   async expect(check: Check, observed: "held" | "failed"): Promise<Oracle> {
     const ok = await this.holds(check);
+    if (check.kind === "dialog" && observed === "held" && !ok) {
+      throw new Error(this.lastDialog === undefined ? 'No dialog has been answered in this path: "expect dialog" checks what the last one said, once answered' : `This check is false: the last dialog said "${this.lastDialog}"`);
+    }
     if (observed === "held" && !ok) throw new Error('This check is false on the page now. If it should be true, it is a bug: record it with "wat bug" instead');
     if (observed === "failed" && ok) throw new Error('This check is true on the page now, so it is not a bug: record it with "wat expect" instead');
     const step = this.steps[this.steps.length - 1] as Step;
@@ -528,23 +665,62 @@ export class Recorder {
     await this.settle();
     await this.followClosedTab();
     this.announceTabs();
+    if (this.dialog) return this.dialogScreen();
+    // A dialog can open while the page is read: the page then waits for it, and the dialog is shown instead
+    const state = (await this.unlessDialog(this.page.evaluate(listElements))) as Record<string, unknown> | undefined;
+    const picture = state ? ((await this.unlessDialog(this.page.screenshot({ scale: "css", timeout: 30000 }))) as Buffer | undefined) : undefined;
+    if (!state || !picture) return this.dialogScreen();
+    for (const e of state.elements as ElementInfo[]) if (FORMATS[e.type] && e.type !== "number") (e as ElementInfo & { takes: string }).takes = takes(e);
+    const file = this.nextShot();
+    writeFileSync(file, picture);
+    this.lastShot = file;
+    this.lastTitle = await titleOf(this.page);
+    const step = this.steps[this.steps.length - 1];
+    if (step && step.action.kind !== "dialog") step.evidence = { screen: file.split("/").slice(-3).join("/") };
+    // The size of the screenshot: the persona's screen, whatever the page does to innerWidth
+    const { width: w, height: h } = this.page.viewportSize();
+    return { ...state, w, h, screenshot: file, url: this.page.url(), title: this.lastTitle, steps: this.steps.length, ...(await this.around()) };
+  }
+
+  /** The file of the next screenshot. */
+  nextShot(): string {
     const dir = join(this.settings.outDir, "runs", this.settings.persona.id);
     mkdirSync(dir, { recursive: true });
     this.shot += 1;
-    const file = join(dir, `${String(this.shot).padStart(3, "0")}.png`);
-    const state = await this.page.evaluate(listElements);
-    for (const e of state.elements as ElementInfo[]) if (FORMATS[e.type] && e.type !== "number") (e as ElementInfo & { takes: string }).takes = takes(e);
-    await this.page.screenshot({ path: file, scale: "css", timeout: 30000 });
-    const step = this.steps[this.steps.length - 1];
-    if (step) step.evidence = { screen: file.split("/").slice(-3).join("/") };
+    return join(dir, `${String(this.shot).padStart(3, "0")}.png`);
+  }
+
+  /** What a screen tells besides the page: what went wrong since the last one, and the tabs. */
+  async around(): Promise<Record<string, unknown>> {
     const events = [...this.events.values()].map(([t, more]) => (more ? `${t} (and ${more} more like it)` : t));
     this.events.clear();
     const pages: any[] = this.context.pages();
     this.shownTab = pages.indexOf(this.page) + 1;
-    const tabs = await Promise.all(pages.map(async (page, i) => ({ n: i + 1, url: page.url(), title: await page.title().catch(() => "") })));
-    // The size of the screenshot: the persona's screen, whatever the page does to innerWidth
-    const { width: w, height: h } = this.page.viewportSize();
-    return { ...state, w, h, screenshot: file, url: this.page.url(), title: await this.page.title(), steps: this.steps.length, events, tab: this.shownTab, tabs };
+    const tabs = await Promise.all(pages.map(async (page, i) => ({ n: i + 1, url: page.url(), title: await titleOf(page) })));
+    return { events, tab: this.shownTab, tabs };
+  }
+
+  /**
+   * The screen while a dialog waits for its answer. The page can be neither read nor pictured (it
+   * waits too), so the dialog is drawn over the last picture of the page, in a blank page of the
+   * same browser, and nothing on the page is listed.
+   */
+  async dialogScreen(): Promise<Record<string, unknown>> {
+    const open = this.dialog as OpenDialog;
+    const file = this.nextShot();
+    const viewport = this.page.viewportSize() ?? { width: 1280, height: 720 };
+    const scratch = await this.browser.newContext({ viewport, deviceScaleFactor: 1 });
+    try {
+      const page = await scratch.newPage();
+      const behind = this.lastShot && existsSync(this.lastShot) ? `data:image/png;base64,${readFileSync(this.lastShot).toString("base64")}` : "";
+      await page.evaluate(drawDialog, { behind, host: new URL(this.page.url()).host, type: open.type, message: open.text, value: open.value });
+      await page.screenshot({ path: file });
+    } finally {
+      await scratch.close().catch(() => {});
+    }
+    open.screen = file.split("/").slice(-3).join("/");
+    const dialog = { type: open.type, message: open.message, ...(open.type === "prompt" ? { value: open.value } : {}) };
+    return { dialog, screenshot: file, w: viewport.width, h: viewport.height, url: this.page.url(), title: (await titleOf(this.page)) || this.lastTitle, steps: this.steps.length, ...(await this.around()) };
   }
 
   /** Writes the path recorded so far as a trace, then starts a fresh path from the start page. */
@@ -583,6 +759,12 @@ export class Recorder {
   }
 }
 
+/** The title of a tab, or "" if it does not answer within 2 s. */
+async function titleOf(page: any): Promise<string> {
+  const late = new Promise<string>((r) => setTimeout(() => r(""), 2000).unref());
+  return Promise.race([page.title().catch(() => ""), late]);
+}
+
 /** The details of element n, as the last listElements kept them (runs in the page). */
 function listElementInfo(n: number): unknown {
   const all = (window as any).__watInfo as unknown[] | undefined;
@@ -605,6 +787,11 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     // Never act on a screen the tester has not seen: the tab they were looking at is gone
     await rec.followClosedTab();
     throw new Error('The site closed the tab you were in since your last screen: you are back in tab 1. Run "wat look" to see it, then go on');
+  }
+  if (rec.dialog && !["ping", "start", "look", "dialog"].includes(cmd.do)) {
+    // A dialog stops its page: nothing else can be done there, as for a person, until it is answered
+    const name = DIALOG_NAMES[rec.dialog.type] ?? "a dialog";
+    throw new Error(`The page shows ${name} and waits for your answer: answer it first with "wat dialog accept" or "wat dialog dismiss" ("wat look" shows it again)`);
   }
   switch (cmd.do) {
     case "ping":
@@ -690,6 +877,11 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
       await rec.run({ kind: "goto", path: url.pathname + url.search + url.hash }, intent);
       return rec.screen();
     }
+    case "dialog": {
+      if (a.answer !== "accept" && a.answer !== "dismiss") throw new Error('wat dialog accept ["text"] | dismiss');
+      const answered = await rec.answer(a.answer, a.text as Text | undefined, intent, values);
+      return { ...(await rec.screen()), answered };
+    }
     case "expect":
     case "bug": {
       const check = await checkFrom(rec, a);
@@ -710,7 +902,8 @@ async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<Check> 
     return { kind: "url", path: url.pathname + url.search + url.hash };
   }
   if (what === "title") return { kind: "title", text: String(a.value) };
-  if (what !== "visible" && what !== "hidden") throw new Error("wat expect|bug visible|hidden <number or text> | url <path> | title <text>");
+  if (what === "dialog") return { kind: "dialog", message: normalizeText(String(a.value)) };
+  if (what !== "visible" && what !== "hidden") throw new Error("wat expect|bug visible|hidden <number or text> | url <path> | title <text> | dialog <message>");
   const kind = what === "visible" ? "visible" : "notVisible";
   if (/^\d+$/.test(String(a.value))) return { kind, target: (await rec.targetFor(Number(a.value))).target };
   return { kind, target: await rec.textTarget(String(a.value)) };
@@ -735,12 +928,14 @@ export async function serve(pw: any, settings: Settings): Promise<void> {
         let out: Record<string, unknown>;
         let cmd: Command | undefined;
         rec.used = undefined;
+        rec.acted = undefined;
         try {
           cmd = JSON.parse(body) as Command;
           out = cmd.do === "stop" ? { ok: true } : await handle(rec, cmd);
         } catch (e) {
           out = { error: String((e as Error).message ?? e).split("\n")[0]?.slice(0, 400) };
         }
+        rec.acted = undefined; // a dialog that opens between commands is answered after the last step
         if (cmd && cmd.do !== "ping") await log.command(rec, cmd, out);
         res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(out));
         if (cmd?.do === "stop") {

@@ -9,6 +9,7 @@
 - `docs/github-action.md`, linked from the README: the action on each preview deploy or with the site started in the job, its inputs and outputs, parameters and secrets, and an optional workflow, off by default, that runs the testers with your own Anthropic API key.
 - `npm run bench:replay` replays the example paths against the demo shop with each seeded bug on, and prints which bugs they catch, by which test and step. The results, and what compiled tests cannot catch, are in `docs/benchmark.md`.
 - `node tests/serve-demo.ts <port> --bug <id>[,<id>]` serves the demo shop with seeded bugs on in every page, with nothing in the address.
+- Testers see the browser's dialogs (alert, confirm, prompt) instead of Playwright closing them: the type and message in the output, drawn on the screenshot, and in the run log. `wat dialog accept ["text"] | dismiss` answers one, and the compiled test answers it the same way. `wat expect dialog "message"` checks what the last one said. New trace action and check `dialog`.
 
 ## 0.1.0 - 2026-12-11
 

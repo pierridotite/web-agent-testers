@@ -14,6 +14,10 @@
  *   step           the id of the trace step it recorded; expect and bug add oracle, check, observed
  *   path, trace, test   for save: the path name and the files written, relative to <out>
  *   events, flags  what went wrong since the previous screen, and counts of what the list flagged
+ *   dialog         the dialog the page shows after the command and waits to be answered: type, message
+ *                  (and value, what a prompt holds); the screenshot draws it over the last screen
+ *   answered       for wat dialog: the dialog answered (type, message), the answer, the text typed
+ *                  in a prompt, and the step it recorded
  *
  * run.json: a summary rewritten after every command: persona, device, engine, locale, site,
  * started, ended, and the numbers of commands, screenshots and failed commands, and the paths saved.
@@ -140,6 +144,8 @@ export class RunLog {
     }
     if (Array.isArray(out.events) && out.events.length) entry.events = out.events;
     if (Array.isArray(out.elements)) entry.flags = flags(out.elements, out.sideways === true);
+    if (out.dialog) entry.dialog = out.dialog;
+    if (out.answered) entry.answered = out.answered;
     return entry;
   }
 
