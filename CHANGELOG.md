@@ -4,6 +4,7 @@
 
 - `wat drag N M` drags element N and drops it on element M, and the list marks the elements a page made draggable. New trace action `drag`, compiled to `dragTo`.
 - `docs/trace.md` shows every target, action and check of a trace with an example and the code it compiles to, and a test checks each example against the compiler. It also holds the text proposed to Explore-Compile-Replay for the new actions and `frame`.
+- The action replays each test on its persona's engine (the one its test names, else its device's), or on every engine of the `browsers` input, except a path recorded on a phone on Firefox.
 
 ## 0.1.0 - 2026-12-11
 
