@@ -19,8 +19,8 @@ import { createRequire } from "node:module";
 import { accessibleName, motion, targetSize, textContrast, zoomLayout, type Measure } from "./a11y.ts";
 import type { AxeRule } from "./axe.ts";
 import { drawDialog, elementNumber, focusInfo, frameOf, frameOffset, listElements, quietBlur, quietRefocus, ring, scrollArea, unring } from "./page.js";
-import { RunLog } from "./runlog.ts";
-import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, isMeasured, keyParts, normalizeText, type Action, type Browser, type Check, type FrameRef, type MeasuredCheck, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
+import { RunLog, secretIn } from "./runlog.ts";
+import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, isMeasured, isParamRef, keyParts, normalizeText, type Action, type Browser, type Check, type FrameRef, type MeasuredCheck, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
 /** What an accessibility check measured on the page, and the screenshot that rings it. */
 export interface Measured extends Measure {
@@ -42,6 +42,8 @@ export interface Settings {
   outDir: string;
   port: number;
   keyFile: string;
+  /** Environment variables whose values are hidden from the start: the fields of the test accounts (names only). */
+  mask?: string[];
 }
 
 interface ElementInfo {
@@ -363,6 +365,10 @@ export class Recorder {
   /** Resolves when the tester's tab opens a dialog: whatever waits on the page waits for this too. */
   dialogOpened!: Promise<"dialog">;
   wakeOnDialog!: () => void;
+  /** The values kept out of the trace and hidden on the screenshots, by variable name (the run log's own). */
+  secrets = new Map<string, string>();
+  /** The fields of this path typed from a secret: hidden on every screenshot after. */
+  typed: any[] = [];
 
   constructor(pw: any, settings: Settings) {
     this.pw = pw;
@@ -436,6 +442,7 @@ export class Recorder {
     this.lastDialog = undefined;
     this.lastShot = undefined;
     this.lastTitle = "";
+    this.typed = [];
     await this.run({ kind: "goto", path: this.startPath }, "Open the site");
   }
 
@@ -556,7 +563,14 @@ export class Recorder {
     if (info.text && info.text.length <= 80) candidates.push({ text: info.text });
     if (info.role) candidates.push({ role: info.role });
     let fallback: Target | undefined;
+    let shows: string | undefined;
     for (const candidate of candidates) {
+      // A test that finds it by a secret's value would write the value
+      const secret = secretIn(this.secrets, candidate);
+      if (secret) {
+        shows ??= secret;
+        continue;
+      }
       const loc = this.locatorFor({ ...candidate, ...frame });
       const index: number = await loc.evaluateAll((els: unknown[], el: unknown) => els.indexOf(el), handle);
       if (index < 0) continue;
@@ -565,6 +579,7 @@ export class Recorder {
       fallback ??= { ...candidate, nth: index, ...frame };
     }
     if (fallback) return { target: fallback, info };
+    if (shows) throw new Error(`Element ${n} shows the value of ${shows}: a test cannot find it by that without writing the value. Use another element`);
     throw new Error(`Element ${n} has no name, label, text or role a test could find it by: report it (an unnamed control is an accessibility bug too)`);
   }
 
@@ -739,17 +754,25 @@ export class Recorder {
     await new Promise((r) => setTimeout(r, 400));
   }
 
+  /** Refuses what would write a secret's value in the trace: a text to type or to check, an address, a reason. */
+  noSecret(value: unknown): void {
+    const name = secretIn(this.secrets, value);
+    if (name) throw new Error(`This would write the value of ${name} in the trace. Type a secret with --account or --secret only, and check a text that does not show it`);
+  }
+
   /**
    * Runs one action on the page and records it as a step. A failed action is not recorded.
    * An action that opens a dialog does not end while the dialog waits: it is kept as pending, and
    * recorded once the tester answers ("wat dialog"), after the answer.
    */
   async run(action: Action, intent?: string, values: Map<string, string> = new Map()): Promise<void> {
+    this.noSecret({ action, intent });
     const done = this.perform(action, values);
     if ((await this.unlessDialog(done.then(() => true))) === undefined) {
       this.pending = { action, intent, done };
       return;
     }
+    if (action.kind === "fill" && isParamRef(action.text) && this.params.get(action.text.param)?.secret) this.typed.push(this.locatorFor(action.target, values));
     this.record(action, intent); // before settling: a dialog that opens meanwhile is answered before this action
     await this.settle();
   }
@@ -917,7 +940,7 @@ export class Recorder {
     const file = join(dir, `${String(this.shot).padStart(3, "0")}.png`);
     await this.page.evaluate(ring, [boxes, colour]);
     try {
-      await this.page.screenshot({ path: file, scale: "css", timeout: 30000 });
+      await this.page.screenshot({ path: file, scale: "css", timeout: 30000, mask: await this.masks([]) });
     } finally {
       await this.page.evaluate(unring);
     }
@@ -929,6 +952,7 @@ export class Recorder {
    * A measured check gives what it measured instead of being run again.
    */
   async expect(check: Check, observed: "held" | "failed", measured?: Measure): Promise<Oracle> {
+    this.noSecret(check);
     const ok = measured ? measured.problems.length === 0 : await this.holds(check);
     if (check.kind === "dialog" && observed === "held" && !ok) {
       throw new Error(this.lastDialog === undefined ? 'No dialog has been answered in this path: "expect dialog" checks what the last one said, once answered' : `This check is false: the last dialog said "${this.lastDialog}"`);
@@ -984,7 +1008,8 @@ export class Recorder {
     if (this.dialog) return this.dialogScreen();
     // A dialog can open while the page is read: the page then waits for it, and the dialog is shown instead
     const state = (await this.unlessDialog(this.page.evaluate(listElements))) as Record<string, unknown> | undefined;
-    const picture = state ? ((await this.unlessDialog(this.page.screenshot({ scale: "css", timeout: 30000 }))) as Buffer | undefined) : undefined;
+    const mask = state ? await this.masks(state.elements as ElementInfo[]) : [];
+    const picture = state ? ((await this.unlessDialog(this.page.screenshot({ scale: "css", timeout: 30000, mask }))) as Buffer | undefined) : undefined;
     if (!state || !picture) return this.dialogScreen();
     for (const e of state.elements as ElementInfo[]) if (FORMATS[e.type] && e.type !== "number") (e as ElementInfo & { takes: string }).takes = takes(e);
     const file = this.nextShot();
@@ -1041,10 +1066,35 @@ export class Recorder {
     return { dialog, screenshot: file, w: viewport.width, h: viewport.height, url: this.page.url(), title: (await titleOf(this.page)) || this.lastTitle, steps: this.steps.length, ...(await this.around()) };
   }
 
+  /**
+   * What hides the secrets on a screenshot: Playwright draws a box over each element of `mask`.
+   * The fields of this path typed from a secret, every element whose text holds a secret's value
+   * (Playwright's own text search: in any case, also split by tags), and every field on the screen
+   * whose value holds one (filled by the site). A value drawn in a picture or a canvas is not found.
+   */
+  async masks(elements: ElementInfo[]): Promise<any[]> {
+    if (!this.secrets.size) return [];
+    const values = [...this.secrets.values()].map((v) => v.toLowerCase());
+    // A field typed in another tab is not on this screenshot (and that tab may be closed)
+    const masks = [...this.typed.filter((field) => field.page() === this.page), ...values.map((v) => this.page.getByText(v))];
+    const used = this.used; // targetFor notes the element for the run log: not this one
+    for (const e of elements) {
+      if (e.kind !== "field" || !values.some((v) => e.value.toLowerCase().includes(v))) continue;
+      masks.push(await this.targetFor(e.n).then(({ target }) => this.locatorFor(target), () => this.page.locator("input, textarea")));
+    }
+    this.used = used;
+    return masks;
+  }
+
   /** Writes the path recorded so far as a trace, then starts a fresh path from the start page. */
   async save(name: string, now = new Date()): Promise<string> {
     if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(name)) throw new Error("A path name is lowercase letters, digits and dashes, such as add-to-cart");
     if (this.steps.length < 2) throw new Error("Nothing to save yet: this path has no step after opening the site");
+    // Each step was checked when recorded; a secret typed later can still be in an earlier one
+    for (const step of this.steps) {
+      const name = secretIn(this.secrets, { action: step.action, intent: step.intent, checkpoints: step.checkpoints });
+      if (name) throw new Error(`Step ${step.id} holds the value of ${name}, typed as a secret after it: this path cannot be saved. Record it again`);
+    }
     const context: Record<string, unknown> = { device: this.settings.device === "desktop" ? "Desktop Chrome" : this.settings.device };
     if (this.settings.browser) context.browser = this.settings.browser; // only when set: other traces stay as they were
     if (this.settings.theme) context.theme = this.settings.theme;
@@ -1098,6 +1148,9 @@ export interface Command {
 export async function handle(rec: Recorder, cmd: Command): Promise<Record<string, unknown>> {
   const a = cmd.args;
   const values = new Map<string, string>(Object.entries((a.values ?? {}) as Record<string, string>));
+  if (process.env.WAT_VIDEO === "1" && ((a.params ?? []) as Param[]).some((p) => p.secret)) {
+    throw new Error("WAT_VIDEO=1 films the screen, and a video cannot hide a secret: type secrets without filming");
+  }
   for (const p of (a.params ?? []) as Param[]) rec.params.set(p.name, p);
   const intent = typeof a.why === "string" && a.why ? a.why : undefined;
   const element = async (): Promise<Target> => (await rec.targetFor(Number(a.n))).target;
@@ -1286,6 +1339,13 @@ export async function serve(pw: any, settings: Settings): Promise<void> {
   const rec = new Recorder(pw, settings);
   const log = new RunLog(settings); // a new start of the same persona resumes its run log
   rec.shot = log.lastScreenshot(); // and numbers its screens after the earlier ones
+  // One set of secrets for the log, the trace, the screenshots and the answers. The test accounts'
+  // values are in it from the start: a page can show one before it is typed (when signed in).
+  rec.secrets = log.secrets;
+  for (const name of settings.mask ?? []) {
+    const value = process.env[name];
+    if (value) log.secrets.set(name, value);
+  }
   const key = randomBytes(16).toString("hex");
   let busy = Promise.resolve();
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
@@ -1304,13 +1364,15 @@ export async function serve(pw: any, settings: Settings): Promise<void> {
         rec.acted = undefined;
         try {
           cmd = JSON.parse(body) as Command;
+          log.learn(cmd.args); // before the command runs: its own screenshot hides them already
           out = cmd.do === "stop" ? { ok: true } : await handle(rec, cmd);
         } catch (e) {
           out = { error: String((e as Error).message ?? e).split("\n")[0]?.slice(0, 400) };
         }
         rec.acted = undefined; // a dialog that opens between commands is answered after the last step
         if (cmd && cmd.do !== "ping") await log.command(rec, cmd, out);
-        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(out));
+        // What the tester reads: a secret the page shows back is replaced by its name there too
+        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(log.redact(out)));
         if (cmd?.do === "stop") {
           setImmediate(async () => {
             await rec.close();

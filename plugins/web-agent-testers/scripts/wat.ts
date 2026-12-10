@@ -6,9 +6,12 @@
  *                                              they start (--check: only the check, nothing installed)
  *   wat setup --axe                            install axe-core, for wat axe, in WAT_HOME (not in a project)
  *   wat personas                               the personas you can test as and their engine, checked
+ *   wat accounts                               the test accounts of accounts.json, and whether each
+ *                                              variable is set (never a value)
  *   wat start <url> --as <persona> [--goal "..."]   open the site in the persona's browser
  *         [--device "Desktop Chrome"] [--browser chromium|webkit|firefox]   another device or engine
  *   wat look | click N | hover N | fill N "text" | select N "option" | check N | uncheck N
+ *   wat fill N --account shopper.password      type a field of a test account (see wat accounts)
  *   wat press Enter|Shift+Tab|ControlOrMeta+a | scroll down|up|left|right [N] | back | goto /path
  *                                              (ControlOrMeta: Cmd on a Mac, Ctrl elsewhere)
  *                                              scroll N: the box element N is in (a pane, a toolbar)
@@ -38,6 +41,9 @@
  * Every page command takes --as <persona> (or WAT_AS) when several browsers run, and
  * --why "..." to say in plain words why the persona does it (kept in the trace).
  * Secrets: wat fill N --secret PASSWORD reads $PASSWORD here; the trace keeps the name only.
+ * Test accounts: web-agent-testers/accounts.json names the variable of each field, such as
+ *   { "shopper": { "email": { "env": "SHOP_EMAIL" }, "password": { "env": "SHOP_PASSWORD" } } }
+ * Their values are never printed, logged or written in a trace, and are hidden on the screenshots.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -46,6 +52,7 @@ import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ACCOUNTS_EXAMPLE, accountField, accountVariables, readAccounts, type Accounts } from "./accounts.ts";
 import { compileToPlaywright, hashInTest } from "./compile.ts";
 import { engineOf, personaError, type Devices, type Persona } from "./personas.ts";
 import type { Browser } from "./trace.ts";
@@ -100,6 +107,46 @@ async function playwrightDevices(): Promise<Devices | undefined> {
 
 function stateFile(as: string): string {
   return join(RUN, `${as}.json`);
+}
+
+const ACCOUNTS_FILE = join(OUT, "accounts.json");
+
+/** The test accounts, undefined when there is no accounts.json; a bad file stops wat with what to fix. */
+function accounts(): Accounts | undefined {
+  try {
+    return readAccounts(ACCOUNTS_FILE);
+  } catch (e) {
+    die((e as Error).message);
+  }
+}
+
+/** wat accounts: each account's fields, the variable of each, and whether it is set. Never a value. */
+function listAccounts(): void {
+  const file = relative(process.cwd(), ACCOUNTS_FILE);
+  const list = accounts();
+  if (!list) {
+    console.log(
+      [
+        `No test accounts: ${file} does not exist.`,
+        "For a site with a sign-in, write it with the names of environment variables, never values:",
+        `  ${ACCOUNTS_EXAMPLE}`,
+        "then set those variables in the environment wat runs in.",
+      ].join("\n"),
+    );
+    return;
+  }
+  console.log(`Test accounts in ${file} (each field's environment variable; wat never prints a value):`);
+  let unset = 0;
+  for (const [account, fields] of Object.entries(list)) {
+    const shown = Object.entries(fields).map(([field, { env }]) => {
+      if (!process.env[env]) unset++;
+      return `${field} ${env} (${process.env[env] ? "set" : "NOT SET"})`;
+    });
+    console.log(`  ${account}: ${shown.join(", ")}`);
+  }
+  const [account, fields] = Object.entries(list)[0] as [string, Record<string, unknown>];
+  console.log(`Type a field with: wat fill N --account ${account}.${Object.keys(fields)[0]}`);
+  if (unset) die(`${unset} variable(s) not set: set them in the environment wat runs in. The fields that are set can be used.`);
 }
 
 function running(): string[] {
@@ -202,6 +249,8 @@ function show(state: Record<string, any>): void {
 async function start(words: string[], flags: Record<string, string | true>): Promise<void> {
   const url = words[0];
   if (!url || !/^https?:\/\//.test(url)) die("wat start <http(s) url> --as <persona>");
+  // The address is printed and logged: a password in it would be too
+  if (new URL(url).username || new URL(url).password) die("The address holds a user name or password, which wat would print and log: give it without them");
   const as = typeof flags.as === "string" ? flags.as : die("wat start needs --as <persona> (wat personas lists them)");
   const known = personas().find((p) => p.id === as);
   const persona: Persona = known ?? {
@@ -235,6 +284,8 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
     outDir: OUT,
     port,
     keyFile,
+    // Names only: the browser reads the values from the environment it inherits, never from its command line
+    mask: accountVariables(accounts()),
   };
   const log = join(RUN, `${as}.log`);
   const child = spawn(process.execPath, [join(HERE, "wat.ts"), "serve", JSON.stringify(settings)], {
@@ -264,7 +315,19 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
 }
 
 /** Text typed by the tester: a literal, or a value read from the environment and kept by name. */
-function textArg(words: string[], flags: Record<string, string | true>): { text: unknown; params: unknown[]; values: Record<string, string> } {
+function textArg(words: string[], flags: Record<string, string | true>): { text: unknown; params: unknown[]; values: Record<string, string>; account?: string } {
+  if (typeof flags.account === "string") {
+    let field: { account: string; field: string; env: string };
+    try {
+      field = accountField(accounts(), flags.account, relative(process.cwd(), ACCOUNTS_FILE));
+    } catch (e) {
+      die((e as Error).message);
+    }
+    const value = process.env[field.env];
+    if (!value) die(`Set ${field.env} in the environment first: it holds the ${field.field} of the test account ${field.account} (the trace keeps the name, never the value)`);
+    const param = { name: field.env, secret: true, description: `the ${field.field} of the test account ${field.account}` };
+    return { text: { param: field.env }, params: [param], values: { [field.env]: value }, account: flags.account };
+  }
   for (const kind of ["secret", "param"] as const) {
     const name = flags[kind];
     if (typeof name !== "string") continue;
@@ -274,7 +337,7 @@ function textArg(words: string[], flags: Record<string, string | true>): { text:
     return { text: { param: name }, params: [{ name, secret: kind === "secret" }], values: { [name]: value } };
   }
   const text = words[0];
-  if (text === undefined) die('Give the text to type, or --secret NAME / --param NAME');
+  if (text === undefined) die('Give the text to type, or --account NAME.FIELD / --secret NAME / --param NAME');
   return { text, params: [], values: {} };
 }
 
@@ -513,6 +576,8 @@ async function main(): Promise<void> {
       if (bad) die(`${bad} persona(s) to fix in ${join(PLUGIN, "personas.json")}; the others can be used`);
       return;
     }
+    case "accounts":
+      return listAccounts();
     case "start":
       return start(words, flags);
     case "stop": {
