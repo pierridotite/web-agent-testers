@@ -24,9 +24,13 @@ Start your site, then give its address to the plugin:
 /web-agent-testers:test-site http://localhost:3000
 ```
 
-The first run checks that Playwright is there. If it is not, the plugin asks before it runs
-`wat setup`, which downloads Playwright and two browsers (Chromium and WebKit) into
-`~/.web-agent-testers`, once.
+The first run checks the personas and the browsers, with `wat personas` and
+`wat setup --check`. If Playwright is not there, the plugin asks before it runs `wat setup`,
+which downloads Playwright and three browsers (Chromium, WebKit and Firefox) into
+`~/.web-agent-testers`, once, then starts each of them to check that it works. When one does
+not start, the message says what to install. On Linux it is a command with `sudo`, which you
+run yourself, then `wat setup --check` again. Until then, the plugin uses only personas of the
+browsers that start. See [`wat setup`](commands.md#wat-setup).
 
 Then three testers start at the same time, each with its own browser: nadia on Desktop
 Chrome, tom on an iPhone SE and arjun on a Galaxy S24. To choose others, name them after the
@@ -36,9 +40,9 @@ address:
 /web-agent-testers:test-site http://localhost:3000 amelie lena
 ```
 
-[Personas](personas.md) lists the six. Each tester uses the site toward its persona's goal,
-saves each path it takes with the checks that matter, and writes a report. When they are all
-done, the plugin merges their reports into one.
+[Personas](personas.md) lists the seven. Name ines when the site must work in Firefox. Each
+tester uses the site toward its persona's goal, saves each path it takes with the checks that
+matter, and writes a report. When they are all done, the plugin merges their reports into one.
 
 No site at hand? The repository has a demo shop with two planted bugs. In a terminal, with
 only Node:
@@ -59,12 +63,15 @@ Everything is written to `web-agent-testers/` in your project:
 | `REPORT.md` | the problems, most serious first, merged across personas, and the list of tests |
 | `runs/<persona>/report.md` | the report of one tester |
 | `runs/<persona>/001.png`, ... | a screenshot after each command |
+| `runs/<persona>/log.jsonl` | the [run log](commands.md#the-run-log): one line per command, with its time, element, page, screenshot and trace step |
+| `runs/<persona>/run.json` | the run in short: device, engine, start and end, numbers of commands, screenshots and failed commands, paths saved |
 | `traces/<persona>-<path>.trace.json` | each path, as an Explore-Compile-Replay trace |
 | `tests/<persona>-<path>.spec.ts` | each path, as a Playwright test |
 | `run/` | the browsers' state while they run |
 
-Commit `traces/` and `tests/`. Add `web-agent-testers/runs/` and `web-agent-testers/run/` to
-`.gitignore`: they hold screenshots and browser state.
+Testing again in the same folder adds to each persona's run log and screenshots. Commit
+`traces/` and `tests/`. Add `web-agent-testers/runs/` and `web-agent-testers/run/` to
+`.gitignore`: they hold screenshots, run logs and browser state.
 
 ## Replay with no model
 

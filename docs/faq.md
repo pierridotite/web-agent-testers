@@ -10,17 +10,27 @@ model.
 
 What the testers read, screenshots and page text, goes to Anthropic under your own Claude
 login, like anything else you do in Claude Code. The browsers run on your machine, and
-screenshots, traces, tests and reports are written to `web-agent-testers/` in your project.
-The plugin has no server, no analytics and no account. A value typed with `--secret NAME` is
-read from your environment: traces and tests keep the name only. More in
-[PRIVACY.md](../PRIVACY.md).
+screenshots, run logs, traces, tests and reports are written to `web-agent-testers/` in your
+project. The plugin has no server, no analytics and no account. A value typed with
+`--secret NAME` is read from your environment: traces, tests and run logs keep the name only.
+More in [PRIVACY.md](../PRIVACY.md).
 
 ## Which browsers?
 
-Playwright's Chromium and WebKit, headless, on your machine. `wat setup` downloads them once
-into `~/.web-agent-testers`. Desktop Chrome and Android personas run on Chromium, iPhone and
-Desktop Safari personas on WebKit, Safari's engine, not Safari itself. A phone is emulated:
-its screen size, pixel density, touch and user agent, not a real device.
+Playwright's Chromium, WebKit and Firefox, headless, on your machine. `wat setup` downloads
+them once into `~/.web-agent-testers`. Desktop Chrome and Android personas run on Chromium,
+iPhone and Desktop Safari personas on WebKit, Safari's engine, not Safari itself, and ines on
+Playwright's build of Firefox. A persona's `browser` field picks another engine; Firefox runs
+desktop devices only ([engines](personas.md#engines)). A phone is emulated: its screen size,
+pixel density, touch and user agent, not a real device.
+
+## What if a browser does not start?
+
+`wat setup --check` starts each engine and says what to do for one that does not: the command
+that downloads it, or on Linux the system libraries it lacks and the `sudo` command that
+installs them. You run that command yourself: the plugin does not. Until the engine starts,
+the plugin tests with the personas of the other engines. See
+[`wat setup`](commands.md#wat-setup).
 
 ## Will two runs give the same paths?
 

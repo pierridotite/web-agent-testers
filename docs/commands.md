@@ -14,7 +14,7 @@ printed after `select`, `click` and `save` are left out.
 
 ```
 $ wat start http://127.0.0.1:4173/ --as nadia
-nadia opened http://127.0.0.1:4173/ on Desktop Chrome, en-GB
+nadia opened http://127.0.0.1:4173/ on Desktop Chrome in chromium 158.0.8127.88, en-GB
 screenshot: web-agent-testers/runs/nadia/001.png (1280x720; read it to see the screen)
 page: http://127.0.0.1:4173/ "Pebble Tea - loose leaf tea"  steps in this path: 1
 the page does not scroll
@@ -48,11 +48,39 @@ stopped nadia
 
 ```
 wat setup
+wat setup --check
 ```
 
-Installs Playwright 1.63.0 with npm into `~/.web-agent-testers`, then downloads Chromium and
-WebKit. Run it once. It ends with
-`Ready. Desktop and Android personas use Chromium, iPhone personas use WebKit.`
+Installs Playwright 1.63.0 with npm into `~/.web-agent-testers`, downloads Chromium, WebKit
+and Firefox, then starts each engine once, headless, as `wat start` would, and says which
+personas use it. Run it once. With `--check`, it installs nothing and only starts the
+engines:
+
+```
+Checking that the browsers start (Playwright 1.63.0 in /home/you/.web-agent-testers/node_modules/playwright):
+chromium: starts (nadia: Desktop Chrome, amelie: Pixel 7, arjun: Galaxy S24)
+webkit: starts (paul: Desktop Safari, tom: iPhone SE, lena: iPhone 15 Pro Max)
+firefox: starts (ines: Desktop Firefox)
+Ready: Chromium, WebKit and Firefox start.
+```
+
+When an engine does not start, it says what to do, and exits with code 1 once all are
+checked. A browser that is not downloaded gets the command that downloads it, with the full
+paths of your Node and of the Playwright `wat` uses, so that it can be pasted as it is:
+
+```
+firefox: does not start (ines: Desktop Firefox)
+  Its browser is not downloaded (Executable doesn't exist at .../firefox-1543/firefox/firefox). Download it with:
+    "/usr/bin/node" "/home/you/.web-agent-testers/node_modules/playwright/cli.js" install firefox
+  Then check again with: wat setup --check
+1 of 3 browser engines do not start: the personas that need them cannot test until they do.
+```
+
+On Linux, WebKit and Firefox need system libraries. When some are missing, it names them and
+gives the `install-deps` command that installs them on Debian or Ubuntu (WSL included), with
+`sudo`, or the
+[Playwright page](https://playwright.dev/docs/browsers#install-system-dependencies) for other
+systems. `wat start` gives the same message when the persona's engine does not start.
 
 `wat` uses the first Playwright it finds: the folder in `WAT_PLAYWRIGHT`, the `playwright`
 package of the project in the current folder, then the one `wat setup` installed.
@@ -63,16 +91,20 @@ package of the project in the current folder, then the one `wat setup` installed
 wat personas
 ```
 
-Prints the personas: id, device, language and profile, then the goal. Two of the six:
+Prints the personas: id, device, engine, language and profile, then the goal. Three of the
+seven:
 
 ```
-nadia    Desktop Chrome     en-GB  Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.
+nadia    Desktop Chrome     chromium en-GB  Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.
          goal: Understand what the site offers and its price, then do the main action end to end.
-tom      iPhone SE          en-GB  Plumber, 46, checks websites on an old small iPhone between jobs, has little time.
+ines     Desktop Firefox    firefox  es-ES  Teacher, 38, reads Spanish, prepares her lessons on the school's desktop computer, where Firefox is the only browser.
+         goal: Do the main action end to end, and report anything that looks broken or does not respond in Firefox.
+tom      iPhone SE          webkit   en-GB  Plumber, 46, checks websites on an old small iPhone between jobs, has little time.
          goal: Find out what the site offers and how to get in touch, in under two minutes.
 ```
 
-See [Personas](personas.md).
+It checks each persona too. One with a mistake is printed as `error:` and what to change, and
+`wat personas` then exits with code 1; the others can be used. See [Personas](personas.md).
 
 ### wat help
 
@@ -87,16 +119,23 @@ and exits with code 2.
 wat start <url> --as <persona>
 ```
 
-Opens the address in a new headless browser for the persona, then prints the screen as
-`wat look` does. The address starts with `http://` or `https://`, and every path of this
-browser starts there. The browser keeps running between commands, until `wat stop`.
+Opens the address in a new headless browser for the persona, says on which device and engine,
+then prints the screen as `wat look` does:
+
+```
+nadia opened http://127.0.0.1:4173/ on Desktop Chrome in chromium 158.0.8127.88, en-GB
+```
+
+The address starts with `http://` or `https://`, and every path of this browser starts there.
+The browser keeps running between commands, until `wat stop`.
 
 These flags change the persona for this browser only:
 
 | Flag | Changes |
 |---|---|
 | `--goal "..."` | the goal, and so the title of the tests |
-| `--device "Pixel 7"` | the Playwright device |
+| `--device "Pixel 7"` | the Playwright device; `desktop` is short for Desktop Chrome |
+| `--browser firefox` | the engine, `chromium`, `webkit` or `firefox`, instead of the device's own ([engines](personas.md#engines)) |
 | `--locale fr-FR` | the language |
 | `--dark` | dark mode |
 | `--reduce-motion` | reduced motion |
@@ -106,10 +145,13 @@ These flags change the persona for this browser only:
 An id that is not in `personas.json` starts as "A visitor" on Desktop Chrome, with the goal
 "Use the main feature of the site", changed by the flags above. A persona id is lowercase
 letters, digits and dashes. If this persona's browser already runs, it is stopped first, and a
-path it did not save is lost.
+path it did not save is lost. A persona that already has a [run log](#the-run-log) in this
+folder goes on with it: new screenshots are numbered after the earlier ones.
 
-When the browser does not start, for an unknown device or a missing Playwright, `wat` prints
-the end of its log, `web-agent-testers/run/<persona>.log`.
+A persona with a mistake, such as an unknown device or a phone on Firefox, is refused before
+any browser starts, with what to change. When the persona's engine does not start, `wat` says
+what to install, as [`wat setup`](#wat-setup) does. For anything else, it prints the end of the
+browser's log, `web-agent-testers/run/<persona>.log`.
 
 ### wat stop
 
@@ -347,6 +389,78 @@ stale: web-agent-testers/tests/nadia-buy-assam.spec.ts (compile nadia-buy-assam.
 
 A trace that is not valid stops it with the place and the reason, such as
 `trace.steps[0]: the first step opens a page (goto)`.
+
+## The run log
+
+`wat` keeps a log of each persona's run in `web-agent-testers/runs/<persona>/`, next to its
+screenshots: what the tester did, when, and on which screen, for a report or to measure a run
+afterwards. There is nothing to run: each command adds to it.
+
+### log.jsonl
+
+One JSON object per line, written when a command ends. A click of ines on the demo shop, on
+several lines here:
+
+```json
+{
+  "at": "2026-12-10T02:29:42.369Z",
+  "n": 2,
+  "command": "click",
+  "args": { "n": 19, "why": "Rooibos has no caffeine, for the evening" },
+  "target": "[19] button \"Add Rooibos to cart\"",
+  "ok": true,
+  "url": "http://127.0.0.1:4412/",
+  "title": "Pebble Tea - loose leaf tea",
+  "screenshot": "002.png",
+  "step": "s2",
+  "flags": { "unnamed": 0, "placeholderOnly": 1, "small": 0, "sideways": false }
+}
+```
+
+| Field | What it holds |
+|---|---|
+| `at`, `n` | when the command ended, and its number for this persona, from 1 |
+| `command`, `args` | the command and its arguments as the tester gave them. A value read from the environment (`--secret NAME`, `--param NAME`) is logged as `{"param": "NAME"}` |
+| `target` | the element the command used, as the screen showed it |
+| `ok`, `error` | `false` and the message the tester saw, when the command failed |
+| `url`, `title` | the page after the command |
+| `screenshot` | the screenshot taken after it, in the same folder |
+| `step` | the trace step it recorded. `expect` and `bug` add `oracle`, `check` and `observed` (`held` or `failed`) |
+| `path`, `trace`, `test` | for `save`: the path name and the files written, from `web-agent-testers/` |
+| `events`, `flags` | what went wrong since the previous screen, and how many controls the screen flagged: no name, only a placeholder, small target, and whether the page scrolls sideways |
+
+A command that failed:
+
+```
+{"at":"2026-12-10T02:29:45.836Z","n":7,"command":"click","args":{"n":99},"ok":false,"error":"There is no element 99 on the screen any more: run \"wat look\" and use a number from the new list","url":"http://127.0.0.1:4412/","title":"Pebble Tea - loose leaf tea"}
+```
+
+### run.json
+
+The run in short, written again after every command. The same run, after `wat stop`:
+
+```json
+{
+  "persona": "ines",
+  "device": "Desktop Firefox",
+  "engine": "firefox",
+  "locale": "es-ES",
+  "site": "http://127.0.0.1:4412/",
+  "started": "2026-12-10T02:29:34.809Z",
+  "ended": "2026-12-10T02:29:46.280Z",
+  "commands": 8,
+  "screenshots": 3,
+  "failed": 1,
+  "paths": [
+    "add-rooibos"
+  ]
+}
+```
+
+A new `wat start` for the same persona in the same folder goes on with its run: a new `start`
+line in the log, the earlier counts kept in `run.json`, new screenshots numbered after the
+earlier ones. The value of a secret is never written: wherever the page shows it (address,
+title, text, an error), the log has `[secret NAME]` instead.
 
 ## Flags of every page command
 

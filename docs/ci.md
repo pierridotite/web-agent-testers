@@ -10,29 +10,44 @@ CI:
 
 ```
 npm ci
-npx playwright install --with-deps chromium webkit
+npx playwright install --with-deps chromium webkit firefox
 BASE_URL=https://staging.example.com npx playwright test web-agent-testers/tests
 ```
 
 `BASE_URL` is the address of the site to test. Without it, each test opens the address its
-path was recorded on. `--with-deps` installs the browsers' Linux libraries too.
+path was recorded on. `--with-deps` installs the browsers' Linux libraries too. Install the
+engines your personas use only: Chromium for Chrome and Android, WebKit for Safari and
+iPhones, Firefox for Firefox.
 
 ## Engines and projects
 
-With no Playwright config, each test runs on the engine of its persona's device: Chromium for
-nadia, amelie and arjun, WebKit for paul, tom and lena. To run every path on several engines,
-give the config one project per engine: a project's `browserName` wins over the engine of the
-device. This repository replays its examples on both, in
-[playwright.config.ts](../playwright.config.ts):
+With no Playwright config, each test runs on the engine of its persona: Chromium for nadia,
+amelie and arjun, WebKit for paul, tom and lena, Firefox for ines, or the engine a persona's
+[`browser` field](personas.md#engines) names. To run every path on several engines, give the
+config one project per engine: a project's `browserName` wins over the persona's engine.
+Playwright does not emulate phones in Firefox, so a firefox project leaves out the paths
+recorded on a phone. This repository replays its examples on the three engines, and sorts the
+paths by the device each test names, in [playwright.config.ts](../playwright.config.ts):
 
 ```ts
-projects: [
-  { name: "chromium", use: { browserName: "chromium" } },
-  { name: "webkit", use: { browserName: "webkit" } },
-],
+const tests = join(import.meta.dirname, "examples/tests");
+
+const phonePaths = readdirSync(tests).filter((file) => {
+  const device = /\.\.\.devices\["([^"]+)"\]/.exec(readFileSync(join(tests, file), "utf8"))?.[1];
+  return device !== undefined && devices[device]?.isMobile === true;
+});
+
+export default defineConfig({
+  testDir: "examples/tests",
+  projects: [
+    { name: "chromium", use: { browserName: "chromium" } },
+    { name: "webkit", use: { browserName: "webkit" } },
+    { name: "firefox", use: { browserName: "firefox" }, testIgnore: phonePaths },
+  ],
+});
 ```
 
-The persona's screen, touch, language and settings come from the test itself, on either
+The persona's screen, touch, language and settings come from the test itself, on every
 engine.
 
 ## Parameters and secrets
@@ -84,8 +99,8 @@ node "$RUNNER_TEMP/wat/plugins/web-agent-testers/scripts/wat.ts" compile --check
 
 This repository's CI replays the four [TodoMVC paths](runs/todomvc-react.md) on every push.
 The job serves a pinned copy of TodoMVC, then points the tests at it with `BASE_URL`, and the
-config's two projects replay each path on Chromium and WebKit. From
-[ci.yml](../.github/workflows/ci.yml):
+config's three projects replay each path on Chromium and WebKit, and nadia's two desktop paths
+on Firefox. From [ci.yml](../.github/workflows/ci.yml):
 
 ```yaml
 todomvc:
@@ -98,14 +113,14 @@ todomvc:
         node-version: 22
         cache: npm
     - run: npm ci
-    - run: npx playwright install --with-deps chromium webkit
+    - run: npx playwright install --with-deps chromium webkit firefox
     - name: Serve TodoMVC (the gh-pages build, pinned)
       run: |
         git clone --depth 50 -b gh-pages https://github.com/tastejs/todomvc "$RUNNER_TEMP/todomvc"
         git -C "$RUNNER_TEMP/todomvc" checkout 07f3c4bcbd38e2a10c996493e9a541755f042f1b
         (cd "$RUNNER_TEMP/todomvc" && python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &)
         sleep 2
-    - name: Replay the four TodoMVC paths on Chromium and WebKit (no model)
+    - name: Replay the four TodoMVC paths on Chromium and WebKit, and the two desktop ones on Firefox (no model)
       run: npx playwright test --config examples/todomvc/playwright.config.ts --trace off
       env:
         BASE_URL: http://127.0.0.1:8080
