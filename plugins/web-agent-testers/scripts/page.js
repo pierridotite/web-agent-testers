@@ -118,6 +118,14 @@ export function listElements() {
     }
     return null;
   };
+  // A checkbox or a radio drawn by its label over it (a styled box over a hidden input): the part
+  // of the label on top of its centre, which takes a person's click; null when the input is on top
+  const labelOver = (el) => {
+    if (!el.labels || !el.labels.length) return null;
+    const r = el.getBoundingClientRect();
+    const top = el.ownerDocument.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return top && top !== el && !el.contains(top) && Array.from(el.labels).some((l) => l.contains(top)) ? top : null;
+  };
   // WCAG 2.5.8 leaves a link inside a sentence out of the target size rule
   const inProse = (el) => {
     if (el.tagName !== 'A' || style(el).display !== 'inline') return false;
@@ -142,6 +150,7 @@ export function listElements() {
   let active = document.activeElement;
   while (active && active.tagName === 'IFRAME' && readable(active)) active = readable(active).activeElement;
   const kept = [];
+  const covers = [];
   const keptText = new Set();
   const out = [];
   const frames = [];
@@ -169,7 +178,10 @@ export function listElements() {
       // The type as written: WebKit makes month and week fields plain text fields, Chromium does not
       const type = el.tagName === 'INPUT' ? (el.getAttribute('type') || 'text').toLowerCase() : '';
       const picker = fileField(el);
+      const cover = control ? labelOver(el) : null;
+      const target = cover ? cover.getBoundingClientRect() : r; // what a person taps
       kept.push(el);
+      covers.push(cover);
       if (!control) keptText.add(el);
       out.push({
         n: kept.length,
@@ -185,7 +197,8 @@ export function listElements() {
         value: valueOf(el).slice(0, 80),
         options: el.tagName === 'SELECT' ? Array.from(el.options).map((o) => clean(o.text)).slice(0, 30) : undefined,
         focused: el === active,
-        small: control && (r.width < 24 || r.height < 24) && !inProse(el),
+        small: control && (target.width < 24 || target.height < 24) && !inProse(el),
+        covered: !!cover,
         placeholderOnly: field && !labelOf(el) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !!el.getAttribute('placeholder'),
         file: !picker ? '' : picker.multiple ? 'several' : 'one',
         // Only a page that asks for it: links and images can be dragged by default, to no use
@@ -193,8 +206,8 @@ export function listElements() {
         frames: path,
         x: Math.round(r.left),
         y: Math.round(r.top),
-        w: Math.round(r.width),
-        h: Math.round(r.height),
+        w: Math.round(target.width),
+        h: Math.round(target.height),
       });
     }
   };
@@ -215,6 +228,7 @@ export function listElements() {
   };
   walk(document, []);
   window.__wat = kept;
+  window.__watCover = covers;
   window.__watInfo = out;
   // The boxes that scroll inside the page (a pane, a toolbar that scrolls sideways), each with the
   // listed elements it is the nearest such box of: "wat scroll down N" scrolls that box

@@ -50,6 +50,8 @@ interface ElementInfo {
   placeholderOnly: boolean;
   /** A file field or its label: "one" file, or "several" for a field that takes several. */
   file: "" | "one" | "several";
+  /** A checkbox or a radio its label is drawn over: a click goes to the label. */
+  covered?: boolean;
   /** The iframes the element is in, from the outermost: their attributes and place among their siblings. */
   frames: { title: string; name: string; at: number }[];
 }
@@ -437,6 +439,29 @@ export class Recorder {
     }
     if (fallback) return { target: fallback, info };
     throw new Error(`Element ${n} has no name, label, text or role a test could find it by: report it (an unnamed control is an accessibility bug too)`);
+  }
+
+  /**
+   * What a person clicks for element n: n itself, or, for a checkbox or a radio its label is drawn
+   * over, the part of the label on top of it, found by its text. Playwright refuses to click an
+   * input under another element ("... intercepts pointer events"), and a person clicks the label.
+   * check() and uncheck() through the label still read and change the input it labels.
+   */
+  async clickTarget(n: number): Promise<Target> {
+    const { target, info } = await this.targetFor(n);
+    if (!info.covered) return target;
+    const cover = await this.page.evaluateHandle((n: number) => ((window as any).__watCover ?? [])[n - 1] ?? null, n);
+    const texts: string[] = await cover.evaluate((el: HTMLElement | null) =>
+      el ? [el.innerText, el.closest("label")?.innerText ?? ""].map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t && t.length <= 80) : [],
+    );
+    const frame = target.frame ? { frame: target.frame } : {};
+    for (const text of new Set(texts)) {
+      const loc = this.locatorFor({ text, ...frame });
+      const index: number = await loc.evaluateAll((els: Element[], cover: Element) => els.findIndex((e) => e === cover || e.contains(cover) || cover.contains(e)), cover);
+      if (index < 0) continue;
+      return (await loc.count()) === 1 ? { text, ...frame } : { text, nth: index, ...frame };
+    }
+    return target; // a label with no text a test can find: the input, as before
   }
 
   /** The iframes of the last screen that have listed elements, each as a test finds it. */
@@ -845,7 +870,7 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "look":
       return rec.screen();
     case "click":
-      await rec.run({ kind: "click", target: await element() }, intent);
+      await rec.run({ kind: "click", target: await rec.clickTarget(Number(a.n)) }, intent);
       return rec.screen();
     case "fill": {
       const { target, info } = await rec.targetFor(Number(a.n));
@@ -870,7 +895,7 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "hover":
     case "check":
     case "uncheck":
-      await rec.run({ kind: cmd.do, target: await element() }, intent);
+      await rec.run({ kind: cmd.do, target: await rec.clickTarget(Number(a.n)) }, intent);
       return rec.screen();
     case "upload": {
       const files = rec.fixtures((a.files ?? []) as unknown[]);

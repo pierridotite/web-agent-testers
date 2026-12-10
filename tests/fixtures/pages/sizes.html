@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shirts</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; }
+    /* As on many shops: a hidden 13 px input, and a round box of its label drawn over it */
+    .size { position: relative; display: inline-block; width: 40px; height: 40px; margin: 4px; }
+    .size input { position: absolute; left: 13px; top: 13px; margin: 0; opacity: 0; }
+    .size span { position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; background: #eee; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .size input:checked + span { background: #222; color: #fff; }
+  </style>
+</head>
+<body>
+  <!-- A made-up shop whose size filters and delivery choice are inputs covered by their labels, for tests/covered-input.test.ts -->
+  <h1>Shirts</h1>
+  <p>Sizes:</p>
+  <div>
+    <label class="size"><input type="checkbox" name="size" value="S"><span>S</span></label>
+    <label class="size"><input type="checkbox" name="size" value="M"><span>M</span></label>
+    <label class="size"><input type="checkbox" name="size" value="L"><span>L</span></label>
+  </div>
+  <p id="found">6 shirts found</p>
+  <p>Delivery:</p>
+  <div>
+    <label class="size"><input type="radio" name="delivery" value="standard" checked><span>Std</span></label>
+    <label class="size"><input type="radio" name="delivery" value="express"><span>Fast</span></label>
+  </div>
+  <p id="delivery">Standard delivery</p>
+  <p><label><input type="checkbox" id="wrap"> Gift wrap</label></p>
+  <script>
+    const sizes = [...document.querySelectorAll("input[name=size]")];
+    const count = () => {
+      const chosen = sizes.filter((s) => s.checked).length;
+      document.getElementById("found").textContent = `${chosen ? chosen * 2 : 6} shirts found`;
+    };
+    for (const s of sizes) s.addEventListener("change", count);
+    for (const r of document.querySelectorAll("input[name=delivery]")) {
+      r.addEventListener("change", () => (document.getElementById("delivery").textContent = r.value === "express" ? "Express delivery" : "Standard delivery"));
+    }
+  </script>
+</body>
+</html>
