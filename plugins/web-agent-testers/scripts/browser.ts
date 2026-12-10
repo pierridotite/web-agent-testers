@@ -16,6 +16,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { elementNumber, listElements } from "./page.js";
+import { RunLog } from "./runlog.ts";
 import { ADAPTER_ID, TRACE_SCHEMA, type Action, type Browser, type Check, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface Settings {
@@ -146,6 +147,8 @@ export class Recorder {
   saved: string[] = [];
   origin: string;
   startPath: string;
+  /** The element the current command used, for the run log. */
+  used?: ElementInfo;
 
   constructor(pw: any, settings: Settings) {
     this.pw = pw;
@@ -214,6 +217,7 @@ export class Recorder {
     if (!info || !(await handle.evaluate((el: unknown) => el !== null))) {
       throw new Error(`There is no element ${n} on the screen any more: run "wat look" and use a number from the new list`);
     }
+    this.used = info;
     const candidates: Target[] = [];
     if (info.testId) candidates.push({ testId: info.testId });
     if (info.placeholderOnly) candidates.push({ placeholder: info.placeholder }); // its name is only the placeholder
@@ -404,6 +408,7 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
   switch (cmd.do) {
     case "ping":
       return { ok: true, browser: `${rec.browser.browserType().name()} ${rec.browser.version()}` };
+    case "start": // the first screen, after wat start opened the site: a look the run log tells apart
     case "look":
       return rec.screen();
     case "click":
@@ -464,6 +469,8 @@ async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<Check> 
 
 export async function serve(pw: any, settings: Settings): Promise<void> {
   const rec = new Recorder(pw, settings);
+  const log = new RunLog(settings); // a new start of the same persona resumes its run log
+  rec.shot = log.lastScreenshot(); // and numbers its screens after the earlier ones
   const key = randomBytes(16).toString("hex");
   let busy = Promise.resolve();
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
@@ -477,22 +484,23 @@ export async function serve(pw: any, settings: Settings): Promise<void> {
     req.on("end", () => {
       busy = busy.then(async () => {
         let out: Record<string, unknown>;
+        let cmd: Command | undefined;
+        rec.used = undefined;
         try {
-          const cmd = JSON.parse(body) as Command;
-          if (cmd.do === "stop") {
-            out = { ok: true };
-            setImmediate(async () => {
-              await rec.close();
-              server.close();
-              process.exit(0);
-            });
-          } else {
-            out = await handle(rec, cmd);
-          }
+          cmd = JSON.parse(body) as Command;
+          out = cmd.do === "stop" ? { ok: true } : await handle(rec, cmd);
         } catch (e) {
           out = { error: String((e as Error).message ?? e).split("\n")[0]?.slice(0, 400) };
         }
+        if (cmd && cmd.do !== "ping") await log.command(rec, cmd, out);
         res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(out));
+        if (cmd?.do === "stop") {
+          setImmediate(async () => {
+            await rec.close();
+            server.close();
+            process.exit(0);
+          });
+        }
       });
     });
   });

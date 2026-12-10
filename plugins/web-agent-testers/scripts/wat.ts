@@ -190,7 +190,8 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
       // The engine as the running browser reports it, such as "firefox 155.0"
       const { browser } = await call(as, "ping");
       console.log(`${persona.id} opened ${url} on ${persona.device} in ${browser}${persona.locale ? `, ${persona.locale}` : ""}${persona.theme === "dark" ? ", dark mode" : ""}`);
-      show(await call(as, "look"));
+      const { as: _, ...given } = flags; // for the run log
+      show(await call(as, "start", { url, ...given }));
       return;
     }
     if (child.exitCode !== null) break;

@@ -6,12 +6,12 @@ web-agent-testers collects no data. There is no server, no analytics and no acco
   machine. The testers are Claude Code agents: what they read (screenshots, page text)
   goes to Anthropic under your own Claude login and Anthropic's terms, like anything else
   you do in Claude Code.
-- The browsers run headless on your machine. Screenshots, traces, tests and reports are
-  written to `web-agent-testers/` in your project, and nowhere else.
+- The browsers run headless on your machine. Screenshots, run logs, traces, tests and
+  reports are written to `web-agent-testers/` in your project, and nowhere else.
 - `wat setup` downloads Playwright from npm and its browsers from Playwright's servers,
   once, into `~/.web-agent-testers`.
-- A value typed with `--secret NAME` is read from your environment. Traces and tests keep
-  the name only.
+- A value typed with `--secret NAME` is read from your environment. Traces, tests and run
+  logs keep the name only.
 - Replaying the compiled tests calls no model.
 
 Questions: open an issue at https://github.com/pierridotite/web-agent-testers/issues

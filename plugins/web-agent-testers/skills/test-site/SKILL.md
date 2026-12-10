@@ -69,6 +69,12 @@ Each tester writes `web-agent-testers/runs/<persona>/report.md`, one trace per p
 `web-agent-testers/traces/`, and one Playwright test per path in
 `web-agent-testers/tests/`.
 
+`wat` also keeps a run log in `web-agent-testers/runs/<persona>/`, next to the screenshots:
+`log.jsonl` has one line per command (time, command, element, page, screenshot, trace step,
+what went wrong), and `run.json` sums it up (device, engine, start and end time, numbers of
+commands, screenshots and failed commands, paths saved). A secret is logged by its name only.
+Starting a persona again in the same folder adds to its run log and screenshots.
+
 ## 5. Merge the reports
 
 When every tester is done, read their reports and write `web-agent-testers/REPORT.md`:
@@ -101,4 +107,4 @@ If the user changes a trace by hand, run `wat compile` to write its test again, 
 `wat compile --check` in CI to make sure tests and traces agree.
 
 Suggest adding `web-agent-testers/runs/` and `web-agent-testers/run/` to `.gitignore`
-(screenshots and browser state), and committing `traces/` and `tests/`.
+(screenshots, run logs and browser state), and committing `traces/` and `tests/`.
