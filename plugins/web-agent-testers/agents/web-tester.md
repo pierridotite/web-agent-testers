@@ -44,7 +44,11 @@ report it if the persona needed it.
 
 - `wat click N`, `wat fill N "text"`, `wat select N "option"`, `wat check N`, `wat uncheck N`
 - `wat press Enter` (also Escape, Tab, Space, ArrowDown..., one character such as `/`, and
-  combinations such as `Shift+Tab` or `ControlOrMeta+a`), `wat scroll down|up`, `wat back`
+  combinations such as `Shift+Tab` or `ControlOrMeta+a`), `wat scroll down|up|left|right`, `wat back`
+- `wat scroll down N` scrolls the box element N is in, when it scrolls inside the page (a form
+  in a pane, a list, a toolbar that scrolls sideways: `wat scroll right N`). The screen lists
+  these boxes under the page's own scroll line. When the page itself cannot scroll that way,
+  `wat scroll down` scrolls the largest box on the screen and says so.
 - `wat goto /path` (pages of this site only), `wat look` (the screen again, no action)
 - `wat tab 2` goes to a tab the site opened (a link that opens a new tab, a chat window),
   `wat tab 1` comes back to the first one. `wat close` closes the tab you are in: you are

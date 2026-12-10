@@ -78,6 +78,8 @@ function actionLines(action: Action): string[] {
     case "press":
       return [`await page.keyboard.press(${q(action.key)});`];
     case "scroll":
+      if (action.target) return [`await scrollArea(${locator(action.target)}, ${q(action.direction)});`];
+      if (action.direction === "left" || action.direction === "right") return [`await page.evaluate(() => window.scrollBy(${action.direction === "left" ? "-" : ""}Math.round(window.innerWidth * 0.6), 0));`];
       return [`await page.evaluate(() => window.scrollBy(0, ${action.direction === "up" ? "-" : ""}Math.round(window.innerHeight * 0.6)));`];
     case "back":
       return ["await page.goBack();"];
@@ -94,6 +96,10 @@ function actionLines(action: Action): string[] {
 
 function usesTabs(trace: Trace): boolean {
   return trace.steps.some((s) => s.action.kind === "switchTab" || s.action.kind === "closeTab");
+}
+
+function scrollsBoxes(trace: Trace): boolean {
+  return trace.steps.some((s) => s.action.kind === "scroll" && s.action.target !== undefined);
 }
 
 function usesDialogs(trace: Trace): boolean {
@@ -167,9 +173,10 @@ export function compileToPlaywright(value: unknown): CompiledTest {
   const tabs = usesTabs(trace);
   const uploads = trace.steps.some((s) => s.action.kind === "upload");
   const dialogs = usesDialogs(trace);
+  const boxes = scrollsBoxes(trace);
   const run = [...(params.length ? params.map((n) => `${n}=...`) : []), "BASE_URL=https://your.site", "npx playwright test <this file>"].join(" ");
-  // Only a path that uses tabs needs the browser context, and only tabs and dialogs need the types of their helpers
-  const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext"] : []), ...(dialogs ? ["type Dialog"] : []), ...(tabs || dialogs ? ["type Page"] : [])];
+  // Only a path that uses tabs needs the browser context, and only the helpers a path uses need their types
+  const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext"] : []), ...(dialogs ? ["type Dialog"] : []), ...(boxes ? ["type Locator"] : []), ...(tabs || dialogs ? ["type Page"] : [])];
 
   const lines: string[] = [
     "// Compiled by web-agent-testers from an Explore-Compile-Replay trace.",
@@ -274,6 +281,32 @@ export function compileToPlaywright(value: unknown): CompiledTest {
       "/** What the last dialog the page opened said, with spaces and line breaks as single spaces. */",
       "function lastDialog(page: Page): string | undefined {",
       "  return dialogs.get(page)?.last;",
+      "}",
+    );
+  }
+  if (boxes) {
+    // As the recorder does it (scrollArea in page.js): a wheel over the element, at once, by 60% of the box
+    lines.push(
+      "",
+      "/** Scrolls as a mouse wheel or a swipe over the element does: the nearest box around it (itself first) that can still scroll that way, else the page. */",
+      'async function scrollArea(target: Locator, direction: "up" | "down" | "left" | "right"): Promise<void> {',
+      "  await target.evaluate((el, direction) => {",
+      '    const down = direction === "down" || direction === "right";',
+      '    const y = direction === "up" || direction === "down";',
+      "    const doc = el.ownerDocument;",
+      "    for (let box: Element | null = el; box && box !== doc.scrollingElement && box !== doc.body; box = box.parentElement) {",
+      "      const s = getComputedStyle(box);",
+      "      const room = y ? box.scrollHeight - box.clientHeight : box.scrollWidth - box.clientWidth;",
+      "      const at = y ? box.scrollTop : box.scrollLeft;",
+      "      if (!/auto|scroll|overlay/.test(y ? s.overflowY : s.overflowX) || room < 1 || (down ? at >= room - 1 : at <= 0)) continue;",
+      "      const step = Math.round((y ? box.clientHeight : box.clientWidth) * 0.6) * (down ? 1 : -1);",
+      '      box.scrollBy({ left: y ? 0 : step, top: y ? step : 0, behavior: "instant" });',
+      "      return;",
+      "    }",
+      "    const view = doc.defaultView as Window;",
+      "    const step = Math.round((y ? view.innerHeight : view.innerWidth) * 0.6) * (down ? 1 : -1);",
+      '    view.scrollBy({ left: y ? 0 : step, top: y ? step : 0, behavior: "instant" });',
+      "  }, direction);",
       "}",
     );
   }

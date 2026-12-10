@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit a post</title>
+  <style>
+    /* The page itself never scrolls: the form scrolls in its pane, and the toolbar sideways */
+    html, body { height: 100%; margin: 0; overflow: hidden; font: 16px/1.5 system-ui, sans-serif; scroll-behavior: smooth; }
+    body { display: flex; flex-direction: column; }
+    .toolbar { display: flex; gap: 6px; padding: 6px; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid #ccc; flex: none; }
+    .toolbar button { flex: none; font: inherit; padding: 6px 14px; }
+    .panes { display: flex; flex: 1; min-height: 0; }
+    .entries { width: 160px; overflow-y: auto; border-right: 1px solid #ccc; flex: none; }
+    .entries a { display: block; padding: 8px 12px; }
+    form { flex: 1; overflow-y: auto; padding: 0 16px 16px; scroll-behavior: smooth; }
+    label { display: block; margin-top: 14px; }
+    /* Listed as "POSTS", a text no test finds: a scroll over it uses another element of the form */
+    .kicker { text-transform: uppercase; font-size: 13px; margin: 12px 0 0; }
+    input, textarea { font: inherit; width: 90%; }
+    textarea { height: 120px; }
+    @media (max-width: 500px) { .entries { display: none; } }
+  </style>
+</head>
+<body>
+  <!-- A made-up editor whose form scrolls in a pane and whose toolbar scrolls sideways, for tests/panes.test.ts -->
+  <div class="toolbar" role="toolbar" aria-label="Formatting">
+    <button type="button">Bold</button>
+    <button type="button">Italic</button>
+    <button type="button">Underline</button>
+    <button type="button">Strikethrough</button>
+    <button type="button">Code</button>
+    <button type="button">Link</button>
+    <button type="button">Quote</button>
+    <button type="button">Numbered list</button>
+    <button type="button">Bullet list</button>
+    <button type="button" id="redo">Redo the last change</button>
+  </div>
+  <div class="panes">
+    <nav class="entries" aria-label="Posts">
+      <a href="#1">Spring teas</a><a href="#2">Summer teas</a><a href="#3">Autumn teas</a><a href="#4">Winter teas</a>
+      <a href="#5">Green tea</a><a href="#6">Black tea</a><a href="#7">White tea</a><a href="#8">Oolong</a>
+      <a href="#9">Rooibos</a><a href="#10">Mint</a><a href="#11">Chamomile</a><a href="#12">Jasmine</a>
+      <a href="#13">Earl Grey</a><a href="#14">Assam</a><a href="#15">Sencha</a><a href="#16">Matcha</a>
+      <a href="#17">Genmaicha</a><a href="#18">Last post</a>
+    </nav>
+    <form onsubmit="event.preventDefault(); document.getElementById('status').textContent = 'Post published'">
+      <p class="kicker">Posts</p>
+      <h1>Edit a post</h1>
+      <p id="status">Draft</p>
+      <label>Title <input value="Spring teas"></label>
+      <label>Author <input value="Ann"></label>
+      <label>Date <input value="2026-03-21"></label>
+      <label>Summary <textarea>The first teas of the year.</textarea></label>
+      <label>Body <textarea>Picked in March and April.</textarea></label>
+      <label>Tags <input value="green, spring"></label>
+      <label>Image description <input value="A cup of green tea"></label>
+      <label>Notes for the editor <textarea></textarea></label>
+      <p><button id="publish" disabled>Publish</button> (once the whole post is read)</p>
+    </form>
+  </div>
+  <script>
+    // Publish waits until the form has been scrolled to its end: a replay that scrolls the wrong box cannot publish
+    const form = document.querySelector("form");
+    form.addEventListener("scroll", () => {
+      if (form.scrollTop + form.clientHeight >= form.scrollHeight - 2) document.getElementById("publish").disabled = false;
+    });
+    document.getElementById("redo").addEventListener("click", () => (document.getElementById("status").textContent = "Change redone"));
+  </script>
+</body>
+</html>

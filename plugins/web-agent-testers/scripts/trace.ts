@@ -51,6 +51,10 @@ export type Target = (
  * `upload` gives a file field the files named, from the fixtures folder (see fixtureFile).
  * `drag` drags its target and drops it on the middle of `to`.
  *
+ * `scroll` with no target scrolls the page. With a target, it scrolls as a wheel or a swipe over
+ * that element does: the nearest box around it (itself first) that can still scroll that way (a
+ * pane, a toolbar that scrolls sideways), else the page.
+ *
  * `dialog` is the answer to the next browser dialog the page opens (alert, confirm, prompt, or the
  * question before leaving a page): "accept" is OK (or Leave), "dismiss" is Cancel (or Stay), and
  * `text` is what is typed in a prompt before OK. It comes before the action that opens the dialog:
@@ -68,7 +72,7 @@ export type Action =
   | { kind: "upload"; target: Target; files: string[] }
   | { kind: "drag"; target: Target; to: Target }
   | { kind: "press"; key: string } // "Enter", "Shift+Tab", "ControlOrMeta+a": see isKey
-  | { kind: "scroll"; direction: "up" | "down" }
+  | { kind: "scroll"; direction: "up" | "down" | "left" | "right"; target?: Target }
   | { kind: "back" }
   | { kind: "switchTab"; tab: number; closed?: true }
   | { kind: "closeTab" }
@@ -329,8 +333,9 @@ export function parseAction(value: unknown, where: string): Action {
       if (!isKey(a.key)) fail(where, `unknown key "${String(a.key)}": ${KEY_HELP}`);
       break;
     case "scroll":
-      only(a, ["kind", "direction"], where);
-      if (a.direction !== "up" && a.direction !== "down") fail(where, 'direction is "up" or "down"');
+      only(a, ["kind", "direction", "target"], where);
+      if (!["up", "down", "left", "right"].includes(a.direction as string)) fail(where, 'direction is "up", "down", "left" or "right"');
+      if (a.target !== undefined) parseTarget(a.target, `${where}.target`);
       break;
     case "back":
     case "closeTab":

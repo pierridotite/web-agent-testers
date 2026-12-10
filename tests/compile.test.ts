@@ -355,3 +355,29 @@ test("the answer to a dialog the first page opens comes before it; a bad dialog 
   assert.throws(() => compileToPlaywright(check({ kind: "dialog" })), /message/);
   assert.throws(() => compileToPlaywright(check({ kind: "dialog", message: "x", text: "y" })), /unknown field "text"/);
 });
+
+test("a scroll over an element scrolls the box it is in; the page scrolls sideways too", () => {
+  const content = compileToPlaywright(
+    minimal([
+      { id: "s1", action: { kind: "goto", path: "/editor" } },
+      { id: "s2", action: { kind: "scroll", direction: "down", target: { role: "heading", name: "Edit a post" } } },
+      { id: "s3", action: { kind: "scroll", direction: "right", target: { role: "button", name: "Bold", frame: [{ title: "Editor" }] } } },
+      { id: "s4", action: { kind: "scroll", direction: "left" } },
+      { id: "s5", action: { kind: "scroll", direction: "right" } },
+      { id: "s6", action: { kind: "scroll", direction: "up" } },
+    ]),
+  ).content;
+  assert.ok(content.includes('import { test, expect, devices, type Locator } from "@playwright/test";'));
+  assert.ok(content.includes('async function scrollArea(target: Locator, direction: "up" | "down" | "left" | "right"): Promise<void> {'));
+  assert.ok(content.includes('    await scrollArea(page.getByRole("heading", { name: "Edit a post", exact: true }), "down");'));
+  assert.ok(content.includes(`    await scrollArea(page.frameLocator("iframe[title='Editor']").getByRole("button", { name: "Bold", exact: true }), "right");`));
+  assert.ok(content.includes("    await page.evaluate(() => window.scrollBy(-Math.round(window.innerWidth * 0.6), 0));"));
+  assert.ok(content.includes("    await page.evaluate(() => window.scrollBy(Math.round(window.innerWidth * 0.6), 0));"));
+  assert.ok(content.includes("    await page.evaluate(() => window.scrollBy(0, -Math.round(window.innerHeight * 0.6)));"), "the page scrolls up as before");
+  assert.ok(!/waitForTimeout|setTimeout|mouse\.wheel/.test(content));
+  for (const trace of examples) assert.ok(!compileToPlaywright(trace).content.includes("scrollArea"), "a path that scrolls only the page has no helper");
+  const step = (action: unknown) => minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action }]);
+  assert.throws(() => compileToPlaywright(step({ kind: "scroll", direction: "sideways" })), /direction is "up", "down", "left" or "right"/);
+  assert.throws(() => compileToPlaywright(step({ kind: "scroll", direction: "down", target: {} })), /target/);
+  assert.throws(() => compileToPlaywright(step({ kind: "scroll", direction: "down", by: 100 })), /unknown field "by"/);
+});

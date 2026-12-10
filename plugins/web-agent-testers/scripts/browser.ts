@@ -15,7 +15,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { createRequire } from "node:module";
-import { drawDialog, elementNumber, frameOf, listElements } from "./page.js";
+import { drawDialog, elementNumber, frameOf, listElements, scrollArea } from "./page.js";
 import { RunLog } from "./runlog.ts";
 import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, keyParts, normalizeText, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
@@ -200,6 +200,9 @@ export function cannotStart(engine: string, users: string[], error: string, host
   }
   return out.join("\n");
 }
+
+type Direction = "up" | "down" | "left" | "right";
+const DIRECTIONS: string[] = ["up", "down", "left", "right"];
 
 export class Recorder {
   pw: any;
@@ -464,7 +467,7 @@ export class Recorder {
 
   /** While filming, rings the element about to be used, so a viewer can follow. */
   async showTarget(action: Action): Promise<void> {
-    if (process.env.WAT_VIDEO !== "1" || !("target" in action)) return;
+    if (process.env.WAT_VIDEO !== "1" || !("target" in action) || !action.target) return;
     await this.locatorFor(action.target)
       .evaluate((el: HTMLElement) => {
         el.style.outline = "4px solid #22c55e";
@@ -512,7 +515,9 @@ export class Recorder {
         await this.page.keyboard.press(action.key);
         return;
       case "scroll":
-        await this.page.evaluate((up: boolean) => window.scrollBy(0, (up ? -1 : 1) * Math.round(window.innerHeight * 0.6)), action.direction === "up");
+        if (action.target) await this.locatorFor(action.target).evaluate(scrollArea, action.direction, timeout);
+        else if (action.direction === "up" || action.direction === "down") await this.page.evaluate((up: boolean) => window.scrollBy(0, (up ? -1 : 1) * Math.round(window.innerHeight * 0.6)), action.direction === "up");
+        else await this.page.evaluate((left: boolean) => window.scrollBy((left ? -1 : 1) * Math.round(window.innerWidth * 0.6), 0), action.direction === "left");
         return;
       case "back":
         await this.page.goBack({ timeout: 15000 });
@@ -622,6 +627,46 @@ export class Recorder {
       await this.settle();
     }
     return { ...answered, step: step.id };
+  }
+
+  /** Whether the page itself can still scroll that way. */
+  async pageScrolls(direction: Direction): Promise<boolean> {
+    return this.page.evaluate((direction: Direction) => {
+      const doc = document.scrollingElement || document.documentElement;
+      const vertical = direction === "up" || direction === "down";
+      const at = vertical ? doc.scrollTop : doc.scrollLeft;
+      const room = vertical ? doc.scrollHeight - innerHeight : doc.scrollWidth - innerWidth;
+      return direction === "down" || direction === "right" ? at < room - 1 : at > 0;
+    }, direction);
+  }
+
+  /** The boxes of the last screen that scroll inside the page, the largest first, with the listed elements in each. */
+  async areas(direction: Direction): Promise<{ n: number; ns: number[]; scroll: number; max: number }[]> {
+    const areas = (await this.page.evaluate(() => (window as any).__watAreas ?? [])) as { n: number; ns: number[]; axis: string; scroll: number; max: number }[];
+    return areas.filter((a) => a.axis === (direction === "up" || direction === "down" ? "y" : "x"));
+  }
+
+  /** The largest box of the last screen that can still scroll that way. */
+  async largestArea(direction: Direction): Promise<{ n: number } | undefined> {
+    const forward = direction === "down" || direction === "right";
+    return (await this.areas(direction)).find((a) => (forward ? a.scroll < a.max - 1 : a.scroll > 0));
+  }
+
+  /**
+   * The target of a scroll of the box element n is in: n itself or, when a test cannot find n (a
+   * text drawn in capitals, a control with no name), another listed element of the same box.
+   */
+  async boxTarget(n: number, direction: Direction): Promise<Target> {
+    const box = (await this.areas(direction)).find((a) => a.ns.includes(n));
+    let error: unknown;
+    for (const m of [n, ...(box?.ns ?? []).filter((m) => m !== n)]) {
+      try {
+        return (await this.targetFor(m)).target;
+      } catch (e) {
+        error ??= e;
+      }
+    }
+    throw error;
   }
 
   /** Runs a check now. Returns whether it holds. */
@@ -855,9 +900,25 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
       await rec.run({ kind: "press", key: a.key }, intent);
       return rec.screen();
     }
-    case "scroll":
-      await rec.run({ kind: "scroll", direction: a.direction === "up" ? "up" : "down" }, intent);
+    case "scroll": {
+      const direction = a.direction as Direction;
+      if (!DIRECTIONS.includes(direction)) throw new Error("wat scroll down|up|left|right [element number]");
+      if (a.n !== undefined) {
+        await rec.run({ kind: "scroll", direction, target: await rec.boxTarget(Number(a.n), direction) }, intent);
+        return rec.screen();
+      }
+      // The page itself, as before; when it cannot scroll that way, the largest box on the screen that can
+      const area = (await rec.pageScrolls(direction)) ? undefined : await rec.largestArea(direction);
+      if (!area) {
+        await rec.run({ kind: "scroll", direction }, intent);
+        return rec.screen();
+      }
+      const target = await rec.boxTarget(area.n, direction);
+      const info = rec.used as ElementInfo;
+      await rec.run({ kind: "scroll", direction, target }, intent);
+      rec.note(`the page itself does not scroll ${direction}: this scrolled the largest box on the screen that does, the one with "${info.name || info.text}" in it (recorded as a scroll of that box)`);
       return rec.screen();
+    }
     case "back":
       await rec.run({ kind: "back" }, intent);
       return rec.screen();

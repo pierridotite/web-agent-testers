@@ -8,8 +8,9 @@
  *   wat start <url> --as <persona> [--goal "..."]   open the site in the persona's browser
  *         [--device "Desktop Chrome"] [--browser chromium|webkit|firefox]   another device or engine
  *   wat look | click N | hover N | fill N "text" | select N "option" | check N | uncheck N
- *   wat press Enter|Shift+Tab|ControlOrMeta+a | scroll down|up | back | goto /path
+ *   wat press Enter|Shift+Tab|ControlOrMeta+a | scroll down|up|left|right [N] | back | goto /path
  *                                              (ControlOrMeta: Cmd on a Mac, Ctrl elsewhere)
+ *                                              scroll N: the box element N is in (a pane, a toolbar)
  *   wat tab N | close                          go to tab N (one the site opened), close the tab you are in
  *   wat upload N <file> [<file> ...]           give a file field files of web-agent-testers/fixtures/
  *   wat drag N M                               drag element N and drop it on element M
@@ -149,6 +150,11 @@ function show(state: Record<string, any>): void {
     `page: ${state.url} "${String(state.title).slice(0, 70)}"  tab ${state.tab} of ${tabs.length}  steps in this path: ${state.steps}`,
     state.max ? `scrolled ${state.scroll} of ${state.max} px` : "the page does not scroll",
   ];
+  // Boxes that scroll inside the page: what is hidden in them shows in the list once scrolled
+  for (const a of (state.areas ?? []) as { n: number; axis: string; w: number; h: number; scroll: number; max: number }[]) {
+    const way = a.axis === "y" ? "down" : "right";
+    lines.push(`a box around [${a.n}] scrolls ${a.axis === "y" ? "inside the page" : "sideways"} (${a.w}x${a.h}): scrolled ${a.scroll} of ${a.max} px ("wat scroll ${way} ${a.n}")`);
+  }
   for (const t of tabs) if (t.n !== state.tab) lines.push(`other tab: [${t.n}] ${t.url} "${t.title.slice(0, 70)}" ("wat tab ${t.n}" goes to it)`);
   if (state.sideways) lines.push(`WARNING: the page is wider than the screen (${state.pageWidth} px for ${state.screenWidth} px): it scrolls sideways, or shows zoomed out`);
   for (const e of state.elements as any[]) {
@@ -298,8 +304,13 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
     case "press":
       if (!words[0]) die("wat press <key>, such as Enter, Tab, Shift+Tab or ControlOrMeta+a");
       return show(await call(as, "press", { key: words[0], why }));
-    case "scroll":
-      return show(await call(as, "scroll", { direction: words[0] ?? "down", why }));
+    case "scroll": {
+      const direction = words[0] ?? "down";
+      if (!["down", "up", "left", "right"].includes(direction) || (words[1] !== undefined && !/^\d+$/.test(words[1]))) {
+        die("wat scroll down|up|left|right [element number: scrolls the box it is in]");
+      }
+      return show(await call(as, "scroll", { direction, ...(words[1] ? { n: Number(words[1]) } : {}), why }));
+    }
     case "back":
       return show(await call(as, "back", { why }));
     case "tab":

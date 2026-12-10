@@ -355,7 +355,7 @@ function describeAction(a: Action | undefined): string {
     case "press":
       return `Presses ${String(a.key)}`;
     case "scroll":
-      return `Scrolls ${String(a.direction)}`;
+      return `Scrolls ${String(a.direction)}${isObject(a.target) ? ` the box around ${describeTarget(a.target)}` : ""}`;
     case "back":
       return "Goes back";
     case "dialog":
@@ -397,7 +397,7 @@ function describeCommand(line: LogLine): string {
     case "press":
       return `Presses ${str(a.key) ?? "a key"}`;
     case "scroll":
-      return `Scrolls ${str(a.direction) ?? "down"}`;
+      return `Scrolls ${str(a.direction) ?? "down"}${line.target ? ` the box around ${target}` : ""}`;
     case "back":
       return "Goes back";
     case "goto":
