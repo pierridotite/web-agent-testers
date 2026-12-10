@@ -114,6 +114,7 @@ export function plainReason(message: string): string {
   const matcher = /^expect\((?:locator|page)\)\.(\w+)\(/.exec(first)?.[1];
   if (matcher === "toBeVisible") return `${target} did not appear`;
   if (matcher === "toHaveCount" && field("Expected") === "0") return `${target} is still on the screen`;
+  if (matcher === "toBeFocused") return `${target} does not have the keyboard focus`;
   if (matcher === "toHaveURL") return `the page is ${code(unquote(field("Received string")))}, not the one recorded`;
   if (matcher === "toHaveTitle") return `the page title is ${code(unquote(field("Received")))}, not ${code(unquote(field("Expected")))}`;
   // An accessibility check (expect.poll(...).toEqual([])): the problems it measured, as the diff lists them
@@ -139,6 +140,7 @@ export function plainReason(message: string): string {
 export function describeCheck(line: string): [string, string] | undefined {
   if (/\)\.toBeVisible\(/.test(line)) return [describeLocator(line), "visible"];
   if (/\.toHaveCount\(0\b/.test(line)) return [describeLocator(line), "hidden"];
+  if (/\)\.toBeFocused\(/.test(line)) return [describeLocator(line), "focused"];
   const title = /\.toHaveTitle\(("(?:\\.|[^"\\])*")/.exec(line)?.[1];
   if (title) return ["the page title", code(JSON.parse(title) as string)];
   // compile.ts writes a url check as /^[^:]+:\/\/[^/]+<path>(#.*)?$/

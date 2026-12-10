@@ -202,6 +202,7 @@ test("without REPORT.md, the findings come from the testers' reports, the first 
 
 test("an accessibility check reads as a sentence: what had to be true on the page", () => {
   const sentences = [
+    [{ kind: "focused", target: { role: "link", name: "Cart (0)" } }, 'link "Cart (0)" has the keyboard focus'],
     [{ kind: "targetSize", target: { role: "button", name: "Subscribe" } }, 'button "Subscribe" is at least 24 x 24 px'],
     [{ kind: "accessibleName", target: { role: "textbox", name: "Email for the receipt" } }, 'textbox "Email for the receipt" has a name, not only a placeholder'],
     [{ kind: "textContrast", target: { text: "Assam" } }, 'the text of "Assam" has enough contrast'],

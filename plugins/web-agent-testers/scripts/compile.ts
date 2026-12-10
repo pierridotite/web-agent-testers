@@ -126,6 +126,8 @@ function checkLine(check: Check, options?: string): string {
       return `await expect.poll(() => problemsWithReducedMotion(page${check.target ? `, ${locator(check.target)}` : ""})${poll}).toEqual([]);`;
     case "visible":
       return `await expect(${locator(check.target)}).toBeVisible(${last("")});`;
+    case "focused":
+      return `await expect(${locator(check.target)}).toBeFocused(${last("")});`;
     case "notVisible":
       return `await expect(${locator(check.target)}.filter({ visible: true })).toHaveCount(${last("0")});`;
     case "url":

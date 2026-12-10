@@ -51,6 +51,10 @@ test("what went wrong, in plain words, from Playwright's messages", () => {
     ["Error: expect(locator).toHaveCount(expected) failed\n\nLocator:  getByText('Pain', { exact: true }).visible()\nExpected: 0\nReceived: 1\nTimeout:  5000ms", "`Pain` is still on the screen"],
     ["Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByLabel('Email for the receipt', { exact: true })\nExpected: visible", "the field `Email for the receipt` did not appear"],
     ["Test timeout of 30000ms exceeded.", "`Test timeout of 30000ms exceeded`"],
+    [
+      "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeFocused\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator:  getByRole('link', { name: 'Cart (0)', exact: true })\nExpected: focused\nReceived: inactive\nTimeout:  2000ms\n",
+      "the link `Cart (0)` does not have the keyboard focus",
+    ],
     // an accessibility check: the problems it measured
     [
       'Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 3\u001b[39m\n\n\u001b[32m- Array []\u001b[39m\n\u001b[31m+ Array [\u001b[39m\n\u001b[31m+   "the field has no label, only the placeholder \\"Email for the receipt\\", which disappears when the person types",\u001b[39m\n\u001b[31m+ ]\u001b[39m\n\nCall Log:\n- Timeout 2000ms exceeded while waiting on the predicate',
@@ -81,6 +85,7 @@ test("every check compile.ts writes as a known bug is described", () => {
         { id: "b3", check: { kind: "url", path: "/thanks" }, observed: "failed" },
         { id: "b4", check: { kind: "url", path: "/#/done" }, observed: "failed" },
         { id: "b5", check: { kind: "title", text: "Thanks" }, observed: "failed" },
+        { id: "b12", check: { kind: "focused", target: { role: "link", name: "Cart (0)" } }, observed: "failed" },
         { id: "b6", check: { kind: "targetSize", target: { role: "button", name: "Subscribe" } }, observed: "failed" },
         { id: "b7", check: { kind: "accessibleName", target: { role: "textbox", name: "Email for the receipt" } }, observed: "failed" },
         { id: "b8", check: { kind: "textContrast", target: { text: "Assam" } }, observed: "failed" },
@@ -99,6 +104,7 @@ test("every check compile.ts writes as a known bug is described", () => {
     b4: { step: "s2", check: ["the page", "`/#/done`"] },
     b5: { step: "s2", check: ["the page title", "`Thanks`"] },
     b6: { step: "s2", check: ["the button `Subscribe`", "at least 24 x 24 px"] },
+    b12: { step: "s2", check: ["the link `Cart (0)`", "focused"] },
     b7: { step: "s2", check: ["the textbox `Email for the receipt`", "named, not only by a placeholder"] },
     b8: { step: "s2", check: ["`Assam`", "readable, with enough contrast"] },
     b9: { step: "s2", check: ["the page at 200% zoom", "free of sideways scrolling and of cut or overlapping content"] },

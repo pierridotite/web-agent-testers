@@ -98,6 +98,8 @@ px, a control with no name or only a placeholder, text contrast in light or dark
 page at 200% zoom, and what still moves with reduced motion on. A tester records one like
 any other check: it rings what it measured on a screenshot, and the test measures it again
 at each replay, as in [nadia's newsletter path](examples/tests/nadia-sign-up-for-news.spec.ts).
+With the keyboard only, as paul, each key says where the focus went and whether a person can
+see it ([paul's path](examples/tests/paul-add-assam-with-keys.spec.ts)).
 
 <details>
 <summary>The seven personas</summary>

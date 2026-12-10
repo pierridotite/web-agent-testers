@@ -394,3 +394,118 @@ export function unring() {
   const layer = document.getElementById('__wat-ring');
   if (layer) layer.remove();
 }
+
+/**
+ * Where the keyboard focus is: the focused element, inside the same-origin iframes and shadow
+ * roots that hold it, its number in the last list, and its box in the viewport of the top page.
+ * `hidden` says what keeps a person from seeing it: it is not displayed, off the screen, or under
+ * an element fixed on the screen (a header, a footer, a banner). `lost`: no element has it.
+ */
+export function focusInfo() {
+  const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  let doc = document;
+  let el = document.activeElement;
+  let dx = 0;
+  let dy = 0;
+  for (;;) {
+    if (el && el.shadowRoot && el.shadowRoot.activeElement) {
+      el = el.shadowRoot.activeElement;
+      continue;
+    }
+    let inner = null;
+    try {
+      inner = el && el.tagName === 'IFRAME' ? el.contentDocument : null;
+    } catch (e) {
+      inner = null;
+    }
+    if (!inner || !inner.activeElement || inner.activeElement === inner.body) break;
+    const r = el.getBoundingClientRect();
+    const s = el.ownerDocument.defaultView.getComputedStyle(el);
+    dx += r.left + el.clientLeft + parseFloat(s.paddingLeft);
+    dy += r.top + el.clientTop + parseFloat(s.paddingTop);
+    doc = inner;
+    el = inner.activeElement;
+  }
+  if (!el || el === doc.body || el === doc.documentElement) return { lost: true };
+  const view = doc.defaultView;
+  const n = (window.__wat || []).indexOf(el) + 1;
+  const info = n ? (window.__watInfo || [])[n - 1] : null;
+  const name = info ? info.name : clean(el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || el.getAttribute('title'));
+  // An element the list did not show is named the way the list would, roughly
+  const inputRole = { checkbox: 'checkbox', radio: 'radio', button: 'button', submit: 'button', reset: 'button', range: 'slider' };
+  const tagRole = { A: 'link', BUTTON: 'button', SELECT: 'combobox', TEXTAREA: 'textbox', SUMMARY: 'button' };
+  const role = info
+    ? info.role
+    : el.getAttribute('role') || (el.tagName === 'INPUT' ? inputRole[el.type] || 'textbox' : tagRole[el.tagName]) || el.localName;
+  const what = `${n ? `[${n}] ` : ''}${role}${name ? ` "${name.slice(0, 60)}"` : ''}`;
+  const r = el.getBoundingClientRect();
+  const box = { x: r.left + dx, y: r.top + dy, w: r.width, h: r.height };
+  const describe = (e) => {
+    const text = clean(e.innerText);
+    return `${e.localName}${text ? ` "${text.length > 40 ? `${text.slice(0, 39)}...` : text}"` : ''}`;
+  };
+  let hidden = '';
+  if (!el.getClientRects().length) hidden = 'it is not displayed';
+  else if (view.getComputedStyle(el).visibility !== 'visible') hidden = 'it is hidden (visibility)';
+  else if (box.x + box.w <= 0 || box.y + box.h <= 0 || box.x >= innerWidth || box.y >= innerHeight) hidden = 'it is off the screen';
+  else {
+    // Covered where a person would look for it: at its middle and near its four corners
+    let cover = null;
+    const points = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]];
+    const covered = points.every(([fx, fy]) => {
+      const top = doc.elementFromPoint(r.left + fx * r.width, r.top + fy * r.height);
+      if (!top || top === el || el.contains(top) || top.contains(el)) return false;
+      // Only what stays on the screen over the page counts: what scrolls with it is laid out beside it
+      for (let e = top; e; e = e.parentElement) {
+        if (/^(fixed|sticky)$/.test(view.getComputedStyle(e).position)) {
+          cover = cover || e;
+          return true;
+        }
+      }
+      return false;
+    });
+    if (covered && cover) hidden = `${describe(cover)} covers it`;
+  }
+  return { lost: false, what, box, hidden };
+}
+
+/**
+ * Takes the focus off its element for a moment, without the page hearing of it: until
+ * quietRefocus, focus and blur events stop at the window, before any listener of the page.
+ */
+export function quietBlur() {
+  const stop = (e) => e.stopImmediatePropagation();
+  const views = [window];
+  let el = document.activeElement;
+  for (;;) {
+    if (el && el.shadowRoot && el.shadowRoot.activeElement) {
+      el = el.shadowRoot.activeElement;
+      continue;
+    }
+    let inner = null;
+    try {
+      inner = el && el.tagName === 'IFRAME' ? el.contentDocument : null;
+    } catch (e) {
+      inner = null;
+    }
+    if (!inner || !inner.activeElement || inner.activeElement === inner.body) break;
+    views.push(inner.defaultView);
+    el = inner.activeElement;
+  }
+  for (const view of views) for (const type of ['focus', 'blur', 'focusin', 'focusout']) view.addEventListener(type, stop, true);
+  window.__watQuiet = { el, views, stop };
+  if (el && el.blur) el.blur();
+}
+
+/** Gives the focus back to the element quietBlur took it from, and lets the page hear focus events again. */
+export function quietRefocus() {
+  const quiet = window.__watQuiet;
+  if (!quiet) return;
+  delete window.__watQuiet;
+  try {
+    // focusVisible: shown as after a key, as it was (browsers that do not know the option ignore it)
+    if (quiet.el && quiet.el.focus) quiet.el.focus({ preventScroll: true, focusVisible: true });
+  } finally {
+    for (const view of quiet.views) for (const type of ['focus', 'blur', 'focusin', 'focusout']) view.removeEventListener(type, quiet.stop, true);
+  }
+}

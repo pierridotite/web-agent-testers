@@ -11,6 +11,8 @@
  *   wat press Enter|Shift+Tab|ControlOrMeta+a | scroll down|up|left|right [N] | back | goto /path
  *                                              (ControlOrMeta: Cmd on a Mac, Ctrl elsewhere)
  *                                              scroll N: the box element N is in (a pane, a toolbar)
+ *   wat press Tab | Shift+Tab | Enter | Space  with the keyboard only: after a key, the screen says
+ *                                              where the focus is and whether a person can see it
  *   wat tab N | close                          go to tab N (one the site opened), close the tab you are in
  *   wat upload N <file> [<file> ...]           give a file field files of web-agent-testers/fixtures/
  *   wat drag N M                               drag element N and drop it on element M
@@ -18,6 +20,7 @@
  *                                              text in a prompt) or Cancel; Leave or Stay before leaving a page
  *   wat expect visible|hidden N|"text" | url /path | title "text" | dialog "message"   a check that holds now
  *   wat bug    visible|hidden N|"text" | url /path | title "text" | dialog "message"   a check that should hold and does not
+ *   wat expect|bug focused N|"text"            the element has the keyboard focus
  *   wat expect|bug size N | name N | contrast N|"text" | zoom | motion [N|"text"]
  *                                              accessibility checks, measured on the page: a target of
  *                                              24 x 24 px, a name that is not only a placeholder, text
@@ -188,6 +191,7 @@ function show(state: Record<string, any>): void {
   if (untitled) lines.push(`accessibility: ${untitled} iframe(s) with no title`);
   // The screen list only flags: the checks measure, ring the element on a screenshot, and go in the test
   if (found.length) lines.push('accessibility: to record one, "wat bug name N" or "wat bug size N"; contrast N, zoom and motion are measured too');
+  if (state.focus) lines.push(`focus: ${state.focus.text}`);
   if (state.events?.length) lines.push("SINCE THE LAST SCREEN:", ...state.events.map((e: string) => `  ${e}`));
   console.log(lines.join("\n"));
 }
@@ -349,7 +353,7 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
     case "bug": {
       // zoom and motion can be about the whole page: they need no element
       if (words.length < 2 && words[0] !== "zoom" && words[0] !== "motion") {
-        die(`wat ${cmd} visible|hidden <number or "text"> | url /path | title "text" | dialog "message" | size N | name N | contrast <number or "text"> | zoom | motion [number or "text"]`);
+        die(`wat ${cmd} visible|hidden <number or "text"> | url /path | title "text" | dialog "message" | focused <number or "text"> | size N | name N | contrast <number or "text"> | zoom | motion [number or "text"]`);
       }
       const out = await call(as, cmd, { what: words[0], value: words.slice(1).join(" ") });
       // A measured check says what it found, and where its screenshot is, even when it is refused

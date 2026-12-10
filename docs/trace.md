@@ -637,6 +637,19 @@ await expect.poll(() => lastDialog(page)).toBe("Delete this order?");
 What the last dialog the page opened said, once answered, with spaces and line breaks as
 single spaces, as Playwright compares texts.
 
+### focused
+
+```json
+{ "kind": "focused", "target": { "role": "button", "name": "Add Assam to cart" } }
+```
+
+```ts
+await expect(page.getByRole("button", { name: "Add Assam to cart", exact: true })).toBeFocused();
+```
+
+The element has the keyboard focus. A path with the keyboard only checks with it where a few
+presses of Tab lead.
+
 ### Accessibility checks
 
 These five checks are measured in the page, not asked of Playwright. The compiled test carries
