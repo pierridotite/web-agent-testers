@@ -15,7 +15,9 @@ export function listElements() {
     '[role=radio],[role=tab],[role=switch],[role=menuitem],[role=option],[role=combobox],[role=slider],[contenteditable=""],[contenteditable=true]';
   const TEXT = 'h1,h2,h3,h4,h5,h6,p,li,td,th,dt,dd,figcaption,blockquote,legend,label,span,strong,em,b,small,div,output,img[alt],[role=alert],[role=status]';
   const ownText = (el) => el.tagName === 'IMG' || Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
-  const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  // As Playwright compares texts and names: zero-width spaces and soft hyphens removed (a heading's
+  // anchor is often a zero-width space), spaces and line breaks as one space
+  const clean = (s) => (s || '').replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim();
   const roleOf = (el) => {
     const explicit = el.getAttribute('role');
     if (explicit) return explicit.split(/\s+/)[0];
