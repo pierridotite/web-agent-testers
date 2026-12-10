@@ -19,6 +19,7 @@
 - Testers follow the tabs a site opens (a link to a new tab, a popup): `wat tab N` goes to one, `wat close` closes it, and when a popup closes itself the tester is back in the first tab. The compiled test follows the same tabs, and waits for a popup to close itself (`switchTab` with `closed: true`). New trace actions `switchTab` and `closeTab`.
 - The screen list shows the elements of same-origin iframes, at their place on the screen, and notes the iframes it cannot read (another origin). A target in an iframe keeps the iframe (`frame`, by title, name or position) and compiles to `page.frameLocator(...)`.
 - Demo shop: 24 seeded bugs for the benchmark, each switched on with `?bug=<id>` for the visit and described in `bench/bugs.json`. With no flag the shop is unchanged.
+- `wat report` writes the run as HTML pages that open from the disk, in light and dark: an overview with the findings, most serious first, each with its screenshot and the check that failed, and one page per persona with each path as a strip of screenshots. The `test-site` skill runs it after merging the reports.
 - GitHub Action (`pierridotite/web-agent-testers@v1`): replays the compiled tests against a URL such as a preview deploy, uploads the HTML report and the screenshots, and sums up on the pull request: paths passed, paths failed with the failing step, known bugs still there, bugs fixed.
 - CI replays the example paths through this action, so this repository's pull requests get its comment.
 - `wat press` takes combinations and characters: `Shift+Tab`, `ControlOrMeta+a`, `Alt+ArrowDown`, `/`. A trace's `press.key` can hold them too. `Meta` is refused for `ControlOrMeta`, which is Cmd on a Mac and Ctrl elsewhere.
@@ -35,4 +36,3 @@ First version.
 - `wat`: one headless Playwright browser per persona. Every click, fill or selection goes through a locator checked to find exactly the element the tester chose.
 - Each path is saved as an Explore-Compile-Replay trace and compiled to a plain Playwright test. A check recorded as a bug is reported as a known bug until it is fixed.
 - Demo shop with two seeded bugs, two example paths, and CI that replays them with no model.
-- `wat report` writes the run as HTML pages that open from the disk, in light and dark: an overview with the findings, most serious first, each with its screenshot and the check that failed, and one page per persona with each path as a strip of screenshots. The `test-site` skill runs it after merging the reports.
