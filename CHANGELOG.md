@@ -23,6 +23,7 @@
 - A new check `wat expect|bug focused N`, the element has the keyboard focus, that compiles to `toBeFocused()`. New trace check `focused`.
 - The tester's brief says how a keyboard-only persona moves, what to report about the focus, and where to record it.
 - An example path: paul adds a tea with the keyboard only, replayed in CI on Chromium, WebKit and Firefox.
+- `wat setup --axe` installs axe-core 4.14.1 in WAT_HOME, never in the project, and `wat axe [N]` runs it on the persona's page: the rules broken, the worst first, with the numbers of the elements. Without it, `wat axe` says how to install it.
 
 ## 0.1.0 - 2026-12-11
 

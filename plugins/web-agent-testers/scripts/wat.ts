@@ -4,6 +4,7 @@
  *
  *   wat setup [--check]                        install Playwright and its browsers once, then check that
  *                                              they start (--check: only the check, nothing installed)
+ *   wat setup --axe                            install axe-core, for wat axe, in WAT_HOME (not in a project)
  *   wat personas                               the personas you can test as and their engine, checked
  *   wat start <url> --as <persona> [--goal "..."]   open the site in the persona's browser
  *         [--device "Desktop Chrome"] [--browser chromium|webkit|firefox]   another device or engine
@@ -21,6 +22,8 @@
  *   wat expect visible|hidden N|"text" | url /path | title "text" | dialog "message"   a check that holds now
  *   wat bug    visible|hidden N|"text" | url /path | title "text" | dialog "message"   a check that should hold and does not
  *   wat expect|bug focused N|"text"            the element has the keyboard focus
+ *   wat axe [N]                                the rules of axe-core the page (or element N) breaks;
+ *                                              needs axe-core in WAT_HOME: wat setup --axe installs it
  *   wat expect|bug size N | name N | contrast N|"text" | zoom | motion [N|"text"]
  *                                              accessibility checks, measured on the page: a target of
  *                                              24 x 24 px, a name that is not only a placeholder, text
@@ -61,7 +64,7 @@ function die(message: string): never {
 
 /** Splits argv into positional words and --flags (a flag takes the next word unless it is boolean). */
 function parse(argv: string[]): { words: string[]; flags: Record<string, string | true> } {
-  const BOOLEAN = new Set(["all", "check", "dark", "reduce-motion", "increase-contrast"]);
+  const BOOLEAN = new Set(["all", "axe", "check", "dark", "reduce-motion", "increase-contrast"]);
   const words: string[] = [];
   const flags: Record<string, string | true> = {};
   for (let i = 0; i < argv.length; i++) {
@@ -307,6 +310,15 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
   switch (cmd) {
     case "look":
       return show(await call(as, "look"));
+    case "axe": {
+      if (n !== undefined && !/^\d+$/.test(n)) die("wat axe [element number from the list]");
+      const { axeFile, axeLines, axeMissing } = await import("./axe.ts");
+      if (!existsSync(axeFile(HOME))) die(axeMissing(HOME));
+      const out = await call(as, "axe", { n, file: axeFile(HOME) });
+      if (out.error) die(`failed: ${out.error}`);
+      console.log(axeLines(out.version, out.rules, out.scope).join("\n"));
+      return;
+    }
     case "click":
     case "hover":
     case "check":
@@ -437,8 +449,20 @@ function install(): void {
   if (browsers.status !== 0) die("The browser download failed: run it again, or see https://playwright.dev/docs/browsers");
 }
 
+/** Installs axe-core in WAT_HOME at the version wat expects, for wat axe: never in the project under test. */
+async function installAxe(): Promise<void> {
+  const { AXE_VERSION, axeFile } = await import("./axe.ts");
+  mkdirSync(HOME, { recursive: true });
+  if (!existsSync(join(HOME, "package.json"))) writeFileSync(join(HOME, "package.json"), '{ "private": true }\n');
+  console.log(`Installing axe-core ${AXE_VERSION} in ${HOME} ...`);
+  const npm = spawnSync("npm", ["install", "--no-audit", "--no-fund", "--save-exact", `axe-core@${AXE_VERSION}`], { cwd: HOME, stdio: "inherit", shell: process.platform === "win32" });
+  if (npm.status !== 0 || !existsSync(axeFile(HOME))) die("npm install failed: axe-core is not installed");
+  console.log(`axe-core ${AXE_VERSION} is in ${HOME}: "wat axe" runs it on the screen of a persona`);
+}
+
 /** Installs Playwright and its browsers (unless --check), then starts each engine once, as `wat start` would. */
 async function setup(flags: Record<string, string | true>): Promise<void> {
+  if (flags.axe) return installAxe();
   if (!flags.check) install();
   const { engineError, findPlaywright, loadPlaywright } = await import("./browser.ts");
   let pw: any;
@@ -523,6 +547,7 @@ async function main(): Promise<void> {
       return;
     }
     case "look":
+    case "axe":
     case "click":
     case "hover":
     case "fill":

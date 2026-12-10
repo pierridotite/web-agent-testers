@@ -128,6 +128,11 @@ Use the checks that fit your persona: `contrast` in dark mode or with high contr
 `motion` with reduced motion, `size` on a phone, `zoom` for an older persona or one who
 needs large text, `name` for everyone.
 
+If the user installed axe-core (`wat setup --axe`), `wat axe` lists the rules of axe-core
+that the page breaks, with the numbers of the elements (`wat axe N`: inside element N). Take
+them as hints: read the screenshot, and record what matters to the persona with a check
+above, which goes in the test. If `wat axe` says axe-core is not installed, go on without it.
+
 ## Keyboard only
 
 If your persona uses only the keyboard (paul), never click. Move with `wat press Tab` and

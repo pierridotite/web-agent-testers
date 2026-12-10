@@ -39,6 +39,8 @@ WebKit for Safari and iPhone, Firefox for Firefox).
   a few hundred MB) into Playwright's own folder (`~/.cache/ms-playwright` on Linux,
   `~/Library/Caches/ms-playwright` on macOS, `%LOCALAPPDATA%\ms-playwright` on Windows),
   and run it once they agree.
+- If the user asks for axe-core, `wat setup --axe` installs it in `~/.web-agent-testers`, next
+  to Playwright (not in their project). The testers then run it with `wat axe`.
 - If an engine does not start, show the user the message: it says what to install. On
   Linux it is a command with `sudo`: the user runs it, not you. Then run
   `wat setup --check` again. Until the engine starts, use only personas of the other ones.

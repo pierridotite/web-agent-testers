@@ -99,7 +99,9 @@ page at 200% zoom, and what still moves with reduced motion on. A tester records
 any other check: it rings what it measured on a screenshot, and the test measures it again
 at each replay, as in [nadia's newsletter path](examples/tests/nadia-sign-up-for-news.spec.ts).
 With the keyboard only, as paul, each key says where the focus went and whether a person can
-see it ([paul's path](examples/tests/paul-add-assam-with-keys.spec.ts)).
+see it ([paul's path](examples/tests/paul-add-assam-with-keys.spec.ts)). If you install
+axe-core with `wat setup --axe` (in `~/.web-agent-testers`, never in your project), the
+testers can also list its rules with `wat axe`.
 
 <details>
 <summary>The seven personas</summary>
