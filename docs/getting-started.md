@@ -26,8 +26,9 @@ Start your site, then give its address to the plugin:
 
 The first run checks the personas and the browsers, with `wat personas` and
 `wat setup --check`. If Playwright is not there, the plugin asks before it runs `wat setup`,
-which downloads Playwright and three browsers (Chromium, WebKit and Firefox) into
-`~/.web-agent-testers`, once, then starts each of them to check that it works. When one does
+which downloads Playwright into `~/.web-agent-testers` and three browsers (Chromium, WebKit
+and Firefox) into Playwright's own folder ([where](browsers.md#setting-up)), once, then starts
+each of them to check that it works. When one does
 not start, the message says what to install. On Linux it is a command with `sudo`, which you
 run yourself, then `wat setup --check` again. Until then, the plugin uses only personas of the
 browsers that start. See [`wat setup`](commands.md#wat-setup).
@@ -42,7 +43,8 @@ address:
 
 [Personas](personas.md) lists the seven. Name ines when the site must work in Firefox. Each
 tester uses the site toward its persona's goal, saves each path it takes with the checks that
-matter, and writes a report. When they are all done, the plugin merges their reports into one.
+matter, and writes a report. When they are all done, the plugin merges their reports into one,
+and writes the run as HTML pages with [`wat report`](commands.md#wat-report).
 
 No site at hand? The repository has a demo shop with two planted bugs. In a terminal, with
 only Node:
@@ -52,7 +54,11 @@ git clone https://github.com/pierridotite/web-agent-testers wat-demo
 node wat-demo/tests/serve-demo.ts 4173
 ```
 
-Then test `http://127.0.0.1:4173/`.
+Then test `http://127.0.0.1:4173/`. The shop has 24 more bugs that are off until an address
+asks for them: `http://127.0.0.1:4173/?bug=cart-total-wrong` switches one on for the visit,
+`?bug=` switches them off. Their ids and what each one breaks are in
+[bench/bugs.json](../bench/bugs.json). A run of three testers on this shop, with its report, is
+in [the demo report](demo-report/REPORT.md).
 
 ## What you get
 
@@ -67,11 +73,16 @@ Everything is written to `web-agent-testers/` in your project:
 | `runs/<persona>/run.json` | the run in short: device, engine, start and end, numbers of commands, screenshots and failed commands, paths saved |
 | `traces/<persona>-<path>.trace.json` | each path, as an Explore-Compile-Replay trace |
 | `tests/<persona>-<path>.spec.ts` | each path, as a Playwright test |
+| `report/index.html` | the run as HTML pages that open from the disk: the findings with their screenshots, a site map, one page per persona ([`wat report`](commands.md#wat-report)) |
+| `accounts.json` | yours, when the site has a sign-in: the test accounts, as names of environment variables ([wat accounts](commands.md#wat-accounts)) |
+| `fixtures/` | yours: made-up files a tester may upload, which the tests upload again |
+| `signin/` | sign-ins saved by `wat save-signin`: cookies, never to commit (it holds its own `.gitignore`) |
 | `run/` | the browsers' state while they run |
 
 Testing again in the same folder adds to each persona's run log and screenshots. Commit
-`traces/` and `tests/`. Add `web-agent-testers/runs/` and `web-agent-testers/run/` to
-`.gitignore`: they hold screenshots, run logs and browser state.
+`traces/`, `tests/`, and `accounts.json` and `fixtures/` if you have them. Add `web-agent-testers/runs/`, `web-agent-testers/run/` and
+`web-agent-testers/report/` to `.gitignore`: they hold screenshots, run logs, browser state,
+and pages made from them.
 
 ## Replay with no model
 
