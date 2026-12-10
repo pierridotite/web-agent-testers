@@ -1,0 +1,180 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-buy-assam",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [
+    {
+      "name": "EMAIL",
+      "secret": false
+    }
+  ],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Assam"
+        }
+      },
+      "checkpoints": [],
+      "intent": "She reads about the Assam before buying",
+      "evidence": {
+        "screen": "runs/nadia/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Bag size"
+        },
+        "option": "100 g"
+      },
+      "checkpoints": [],
+      "intent": "the bigger bag",
+      "evidence": {
+        "screen": "runs/nadia/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Add to cart"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Assam (100 g) is in your cart."
+            }
+          }
+        },
+        {
+          "id": "s4-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Cart (1)"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "cart-link"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Goes to the cart to pay",
+      "evidence": {
+        "screen": "runs/nadia/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Checkout"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/006.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email for the receipt"
+        },
+        "text": {
+          "param": "EMAIL"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Types her email for the receipt",
+      "evidence": {
+        "screen": "runs/nadia/007.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Place order"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s8-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Thank you! Your order is on its way."
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/008.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://shop.test"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T10:04:00.000Z",
+    "agent": "made-up fixture for tests/report.test.ts"
+  }
+}

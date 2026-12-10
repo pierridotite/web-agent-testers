@@ -15,6 +15,7 @@
  *   wat save <path-name>                       write the path as a trace and its Playwright test
  *   wat stop [--all]
  *   wat compile [--check] [trace.json ...]     traces to Playwright tests, no browser, no model
+ *   wat report [run folder]                    the run as HTML pages: report/index.html, one page per persona
  *
  * Every page command takes --as <persona> (or WAT_AS) when several browsers run, and
  * --why "..." to say in plain words why the persona does it (kept in the trace).
@@ -404,6 +405,16 @@ async function main(): Promise<void> {
     }
     case "compile":
       return compile(words, flags);
+    case "report": {
+      const { writeReport } = await import("./report.ts");
+      try {
+        const index = writeReport(words[0] ? resolve(words[0]) : OUT);
+        console.log(relative(process.cwd(), index).startsWith("..") ? index : relative(process.cwd(), index));
+      } catch (e) {
+        die((e as Error).message);
+      }
+      return;
+    }
     case "look":
     case "click":
     case "hover":
