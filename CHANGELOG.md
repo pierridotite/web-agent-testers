@@ -6,6 +6,7 @@
 - `docs/trace.md` shows every target, action and check of a trace with an example and the code it compiles to, and a test checks each example against the compiler. It also holds the text proposed to Explore-Compile-Replay for the new actions and `frame`.
 - The action replays each test on its persona's engine (the one its test names, else its device's), or on every engine of the `browsers` input, except a path recorded on a phone on Firefox.
 - CI replays the example paths (demo shop, TodoMVC, VitePress) through this action, on Chromium, WebKit and Firefox, so this repository's pull requests get its comments.
+- `docs/github-action.md`, linked from the README: the action on each preview deploy or with the site started in the job, its inputs and outputs, parameters and secrets, and an optional workflow, off by default, that runs the testers with your own Anthropic API key.
 
 ## 0.1.0 - 2026-12-11
 

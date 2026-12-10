@@ -10,7 +10,8 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, delimiter, join } from "node:path";
 import { devices } from "@playwright/test";
-import { deviceOf, engineOf, isPhone, parseBrowsers, projectsFor, specFiles } from "../action/setup.ts";
+import { deviceOf, engineOf, isPhone, parseBrowsers, PLAYWRIGHT_VERSION, projectsFor, specFiles } from "../action/setup.ts";
+import { summarize } from "../action/summary.ts";
 import { compileToPlaywright } from "../plugins/web-agent-testers/scripts/compile.ts";
 import { serveDemo } from "./serve-demo.ts";
 
@@ -215,6 +216,43 @@ test("this repository's CI replays the examples through the action, on the three
   assert.equal(new Set(artifacts).size, artifacts.length, "two artifacts of one run cannot have the same name");
   // No step replays the examples another way: the flaky job repeats them with npm run flaky
   assert.doesNotMatch(ci, /playwright test|npm run replay/, "the examples replay through the action");
+});
+
+test("docs/github-action.md: the inputs and outputs action.yml declares, and the comment as the summary writes it", () => {
+  const doc = readFileSync(join(ROOT, "docs/github-action.md"), "utf8");
+  const declared = (name: string): string[] => [...section(name).matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1] as string);
+  const table = (heading: string): string[] => [...(doc.split(`\n## ${heading}\n`)[1]?.split("\n## ")[0] ?? "").matchAll(/^\| `([\w-]+)` \|/gm)].map((m) => m[1] as string);
+  assert.deepEqual(table("Inputs"), declared("inputs"));
+  assert.deepEqual(table("Outputs"), declared("outputs"));
+
+  // Each example gives the action base-url, and only inputs it has
+  const steps = [...doc.matchAll(/^( *)- uses: pierridotite\/web-agent-testers@v0\.1\.0\n((?:\1 {2}.*\n)*)/gm)];
+  assert.equal(steps.length, 4, "the short example, the preview deploy, the site in the job, the parameters");
+  for (const [, indent = "", body = ""] of steps) {
+    const given = new RegExp(`^${indent} {2}with:\\n((?:${indent} {4}.*\\n)+)`, "m").exec(body)?.[1] ?? "";
+    const names = [...given.matchAll(new RegExp(`^${indent} {4}([\\w-]+):`, "gm"))].map((m) => m[1] as string);
+    assert.ok(names.includes("base-url"), body);
+    for (const name of names) assert.ok(declared("inputs").includes(name), `the action has no input ${name}`);
+  }
+  const workflows = [...doc.matchAll(/^```yaml\n([\s\S]*?)^```$/gm)].map((m) => m[1] as string).filter((block) => /^on:/m.test(block));
+  for (const workflow of workflows.filter((block) => block.includes("pierridotite/web-agent-testers@v0.1.0"))) assert.match(workflow, /^ {2}pull-requests: write\b/m, "the comment needs it");
+
+  // The scheduled testers: nothing runs until the user starts them, on the user's own key
+  const explore = workflows.find((block) => block.includes("anthropics/claude-code-action@v1")) ?? "";
+  assert.match(explore, /^on:\n {2}workflow_dispatch:\n {2}# schedule:\n {2}# {3}- cron: /m);
+  assert.match(explore, /^ {10}anthropic_api_key: \$\{\{ secrets\.ANTHROPIC_API_KEY \}\}$/m);
+
+  // The sample comment is the summary of a real replay (tests/fixtures/make-reports.ts), as action/summary.ts writes it now
+  const report = JSON.parse(readFileSync(join(ROOT, "tests/fixtures/report-demo-broken.json"), "utf8"));
+  const sample = /^<!-- The summary of tests\/fixtures\/report-demo-broken\.json.*-->\n((?:>.*\n)+)/m.exec(doc)?.[1] ?? "";
+  assert.equal(sample.replace(/^> ?/gm, "").trim(), summarize(report, { tests: "examples/tests", baseUrl: "http://127.0.0.1:4173" }).markdown.trim());
+
+  // The Playwright the action installs is the plugin's, and the page names it
+  const wat = readFileSync(join(ROOT, "plugins/web-agent-testers/scripts/wat.ts"), "utf8");
+  assert.ok(wat.includes(`const PLAYWRIGHT_VERSION = "${PLAYWRIGHT_VERSION}";`), "action/setup.ts and wat.ts install the same Playwright");
+  const prose = doc.replace(/\s+/g, " ");
+  assert.ok(prose.includes(`installs version ${PLAYWRIGHT_VERSION}, the one the plugin uses`));
+  assert.ok(prose.includes(`npx -y playwright@${PLAYWRIGHT_VERSION} install-deps chromium webkit firefox`));
 });
 
 test("one comment on the pull request, updated on each push, skipped when the token cannot comment", async () => {
