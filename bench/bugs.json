@@ -1,0 +1,355 @@
+{
+  "about": "Seeded bugs of the demo shop, for the benchmark. Each one is off until switched on with ?bug=<id>[,<id>] on any page of the shop; it then stays on for the visit. kind: what is wrong. when: the setting a person needs to meet it. pages: where it shows. personas: who would plausibly meet it (personas.json). cause: the mistake in the code. sees: what a person sees. found: what a report needs to count as finding it, in words (found.report) and as groups of words (found.words: a problem described in a report counts when it holds at least one word of each group, in any case). baseline: what the shop gets wrong with no flag at all; reporting it is neither a find nor a false alarm.",
+  "bugs": [
+    {
+      "id": "wrong-size",
+      "kind": "functional",
+      "when": "any device",
+      "pages": ["/"],
+      "personas": ["nadia", "amelie"],
+      "cause": "The add button reads the first option of its Bag size list, not the chosen one.",
+      "sees": "She picks the 100 g bag of Assam and adds it: the message says \"Assam (50 g) is in your cart.\" and the cart lists 50 g.",
+      "found": {
+        "report": "The size put in the cart is not the one chosen: 100 g was picked, the message and the cart say 50 g.",
+        "words": [["50 g", "50g"], ["100 g", "100g", "chose", "chosen", "selected", "picked", "instead", "wrong"]]
+      }
+    },
+    {
+      "id": "double-add",
+      "kind": "functional",
+      "when": "any device",
+      "pages": ["/", "/cart.html"],
+      "personas": ["nadia", "tom", "arjun"],
+      "cause": "The add handler is bound twice to each button.",
+      "sees": "One press of Add to cart, then the cart lists the tea two times and the header says Cart (2).",
+      "found": {
+        "report": "One press of Add to cart puts the tea in the cart twice.",
+        "words": [["twice", "two times", "2 times", "double", "duplicate", "cart (2)", "two of", "2 items", "two items", "two bags", "2 bags"], ["add", "cart", "item"]]
+      }
+    },
+    {
+      "id": "rooibos-adds-assam",
+      "kind": "functional",
+      "when": "any device",
+      "pages": ["/"],
+      "personas": ["amelie", "nadia", "lena", "ines"],
+      "cause": "The Rooibos button was copied from the Assam one and kept data-tea=\"Assam\".",
+      "sees": "\"Add Rooibos to cart\" says \"Assam (50 g) is in your cart.\" and the cart lists Assam.",
+      "found": {
+        "report": "Add Rooibos to cart adds Assam: the message and the cart name the wrong tea.",
+        "words": [["rooibos"], ["assam"], ["wrong", "instead", "adds", "added", "different", "not the"]]
+      }
+    },
+    {
+      "id": "add-needs-mouse",
+      "kind": "accessibility",
+      "when": "keyboard",
+      "pages": ["/"],
+      "personas": ["paul"],
+      "cause": "The add buttons listen to pointerdown instead of click.",
+      "sees": "With the keyboard, Enter or Space on an Add to cart button does nothing. A mouse click or a tap works.",
+      "found": {
+        "report": "With the keyboard, Add to cart does nothing; only a mouse click or a tap adds the tea.",
+        "words": [["keyboard", "enter", "space"], ["add", "cart"], ["nothing", "does not", "doesn't", "no effect", "not work", "fails", "ignored", "unresponsive"]]
+      }
+    },
+    {
+      "id": "tab-order-wrong",
+      "kind": "accessibility",
+      "when": "keyboard",
+      "pages": ["/"],
+      "personas": ["paul"],
+      "cause": "The Subscribe button has tabindex=\"1\".",
+      "sees": "The first press of Tab goes to the Subscribe button at the bottom of the page, before the header links.",
+      "found": {
+        "report": "The Tab order starts at the Subscribe button at the bottom of the page instead of the top.",
+        "words": [["tab", "focus"], ["subscribe"], ["first", "order", "jump", "before", "skip"]]
+      }
+    },
+    {
+      "id": "subscribe-error-hidden",
+      "kind": "error handling",
+      "when": "any device",
+      "pages": ["/"],
+      "personas": ["arjun", "nadia", "amelie"],
+      "cause": "Subscribe posts to an address that does not exist (HTTP 404) and never reads the answer.",
+      "sees": "The button says Subscribed. Only the browser's console and network log show the failed request.",
+      "found": {
+        "report": "Subscribe says Subscribed, but the request behind it fails (HTTP 404 on /api/subscribe).",
+        "words": [["404", "http", "request", "network"], ["subscri", "newsletter", "api"]]
+      }
+    },
+    {
+      "id": "rooibos-size-unlabelled",
+      "kind": "accessibility",
+      "when": "any device",
+      "pages": ["/"],
+      "personas": ["paul", "nadia", "ines"],
+      "cause": "A typo in the label's for attribute (size-roibos) leaves the Rooibos size list with no name.",
+      "sees": "The list looks labelled, but a screen reader announces the third Bag size list as an unnamed combo box.",
+      "found": {
+        "report": "The Rooibos Bag size list has no accessible name: its label is not tied to it.",
+        "words": [["no name", "unnamed", "no accessible name", "no label", "not labelled", "not labeled", "without a name", "unlabelled", "unlabeled", "label"], ["rooibos", "bag size", "size", "select", "combobox", "combo box", "dropdown", "drop-down"]]
+      }
+    },
+    {
+      "id": "small-subscribe-button",
+      "kind": "accessibility",
+      "when": "any device",
+      "pages": ["/"],
+      "personas": ["arjun", "tom", "amelie"],
+      "cause": "A compact style gives the Subscribe button 1 px of padding and 12 px text.",
+      "sees": "The Subscribe button is a thin strip about 18 px high, hard to hit with a finger.",
+      "found": {
+        "report": "The Subscribe button is too small to tap (about 18 px high, under 24 px).",
+        "words": [["small", "tiny", "thin", "narrow", "hard to tap", "hard to hit", "target"], ["subscribe"]]
+      }
+    },
+    {
+      "id": "button-text-cut",
+      "kind": "layout",
+      "when": "any device",
+      "pages": ["/"],
+      "personas": ["nadia", "lena"],
+      "cause": "The add buttons have a fixed width of 140 px with an ellipsis.",
+      "sees": "The add buttons read \"Add Sencha...\", \"Add Assam ...\" and \"Add Rooibo...\": the end of their text is cut.",
+      "found": {
+        "report": "The Add to cart buttons are cut: the end of their text is hidden.",
+        "words": [["cut", "truncat", "ellipsis", "clipped", "cropped", "…"], ["add", "button"]]
+      }
+    },
+    {
+      "id": "no-focus-ring",
+      "kind": "accessibility",
+      "when": "keyboard",
+      "pages": ["/", "/cart.html"],
+      "personas": ["paul"],
+      "cause": "The style sheet removes the outline of every focused element.",
+      "sees": "Moving with Tab, nothing shows which link, list or button has the focus.",
+      "found": {
+        "report": "With the keyboard there is no visible focus: no outline or ring shows the focused element.",
+        "words": [["focus"], ["visible", "see", "invisible", "outline", "ring", "indicator", "where", "lost", "no sign"]]
+      }
+    },
+    {
+      "id": "dark-low-contrast",
+      "kind": "accessibility",
+      "when": "dark mode",
+      "pages": ["/"],
+      "personas": ["paul", "amelie"],
+      "cause": "The dark theme darkens the cards but keeps the grey of the tea notes (#52525b on #18181b, contrast 2.3:1).",
+      "sees": "In dark mode the tea notes and their prices are dark grey on a near-black card, hard to read.",
+      "found": {
+        "report": "In dark mode the tea notes and prices have too little contrast with their card.",
+        "words": [["contrast", "hard to read", "faint", "barely", "illegible", "unreadable", "dim", "difficult to read", "hard to see"], ["note", "price", "description", "eur", "grey", "gray", "dark"]]
+      }
+    },
+    {
+      "id": "motion-ignores-reduce",
+      "kind": "accessibility",
+      "when": "reduced motion",
+      "pages": ["/"],
+      "personas": ["lena"],
+      "cause": "The line under the title is animated as a ticker with no prefers-reduced-motion rule.",
+      "sees": "The sentence under the title keeps sliding across the screen, even with Reduce motion on.",
+      "found": {
+        "report": "The text under the title keeps moving on its own, even with reduced motion on.",
+        "words": [["moving", "moves", "animat", "ticker", "marquee", "sliding", "slides", "motion"], ["reduce", "on its own", "never stops", "keeps", "constantly", "dizzy", "cannot stop", "can't stop", "loop"]]
+      }
+    },
+    {
+      "id": "phone-sideways-scroll",
+      "kind": "layout",
+      "when": "phone",
+      "pages": ["/", "/cart.html"],
+      "personas": ["tom", "amelie", "lena", "arjun"],
+      "cause": "The header has min-width: 480px, wider than any phone.",
+      "sees": "On a phone the page scrolls sideways and the Cart link is off the right edge.",
+      "found": {
+        "report": "On a phone the page is wider than the screen and scrolls sideways.",
+        "words": [["sideways", "horizontal", "wider than the screen", "overflow", "side to side", "left and right"]]
+      }
+    },
+    {
+      "id": "phone-buttons-below-fold",
+      "kind": "layout",
+      "when": "phone",
+      "pages": ["/"],
+      "personas": ["tom", "arjun"],
+      "cause": "On small screens the line under the title gets min-height: 100vh, like a full-screen banner.",
+      "sees": "On a phone the first screen shows the title, one sentence and empty space. The teas and every Add to cart button are below the fold.",
+      "found": {
+        "report": "On a phone a large empty space pushes the teas and the Add to cart buttons below the first screen.",
+        "words": [["empty", "blank", "white space", "whitespace", "gap", "below the fold", "first screen"], ["tea", "product", "add to cart", "buttons"]]
+      }
+    },
+    {
+      "id": "phone-no-cart-link",
+      "kind": "navigation",
+      "when": "phone",
+      "pages": ["/", "/cart.html"],
+      "personas": ["tom", "arjun", "amelie"],
+      "cause": "On small screens the Cart link is hidden, for a menu button that was never added.",
+      "sees": "On a phone the header shows only Pebble Tea: there is no way to reach the cart.",
+      "found": {
+        "report": "On a phone the Cart link is missing from the header, so the cart cannot be reached.",
+        "words": [["cart"], ["no way", "can't find", "cannot find", "could not find", "couldn't find", "missing", "hidden", "no link", "not reach", "can't reach", "cannot reach", "gone", "not visible", "disappear"]]
+      }
+    },
+    {
+      "id": "phone-footer-covers",
+      "kind": "layout",
+      "when": "phone",
+      "pages": ["/"],
+      "personas": ["arjun", "tom", "amelie"],
+      "cause": "On small screens the footer is fixed to the bottom of the screen, and the page has no room for it.",
+      "sees": "On a phone the footer stays over the bottom of the screen and covers the Subscribe button, even at the end of the page.",
+      "found": {
+        "report": "On a phone the footer covers the Subscribe button, even when scrolled to the end.",
+        "words": [["cover", "hidden", "behind", "under", "overlap", "blocked", "obscured"], ["subscribe", "footer"]]
+      }
+    },
+    {
+      "id": "title-wrong",
+      "kind": "content",
+      "when": "any device",
+      "pages": ["/cart.html"],
+      "personas": ["lena", "nadia", "paul"],
+      "cause": "The cart page sets the title of the home page it was copied from.",
+      "sees": "On the cart page, the browser tab and a screen reader say \"Pebble Tea - loose leaf tea\".",
+      "found": {
+        "report": "The cart page has the home page's title, \"Pebble Tea - loose leaf tea\".",
+        "words": [["title"], ["cart", "same", "home", "wrong", "loose leaf"]]
+      }
+    },
+    {
+      "id": "receipt-email-placeholder",
+      "kind": "accessibility",
+      "when": "any device",
+      "pages": ["/cart.html"],
+      "personas": ["paul", "nadia"],
+      "cause": "The label of the receipt email field was swapped for a placeholder.",
+      "sees": "The email field on the cart page has no label, only grey text that disappears when typing.",
+      "found": {
+        "report": "The receipt email field on the cart page has no label, only a placeholder.",
+        "words": [["label", "placeholder"], ["receipt", "order", "cart page", "checkout"]]
+      }
+    },
+    {
+      "id": "cart-page-error",
+      "kind": "error handling",
+      "when": "any device",
+      "pages": ["/cart.html"],
+      "personas": ["nadia", "tom", "arjun"],
+      "cause": "The cart page reads each item as an object (item.tea.trim()) but the cart holds text, so the script stops with a TypeError.",
+      "sees": "With teas in the cart, the cart page says \"Your cart is empty.\" and shows no order form, while the header says Cart (1).",
+      "found": {
+        "report": "With teas in the cart, the cart page says it is empty and offers no way to order; the console shows a TypeError.",
+        "words": [["empty", "typeerror"], ["cart"], ["added", "although", "but", "header", "cart (1)", "form", "error"]]
+      }
+    },
+    {
+      "id": "cart-total-wrong",
+      "kind": "functional",
+      "when": "any device",
+      "pages": ["/cart.html"],
+      "personas": ["nadia", "amelie"],
+      "cause": "The prices are text, so + joins them instead of adding them.",
+      "sees": "With a Sencha (8 EUR) and an Assam (7 EUR) in the cart, the total reads \"Total: 87 EUR\". With one tea it is right.",
+      "found": {
+        "report": "With two teas in the cart the total is wrong (87 EUR for 8 + 7).",
+        "words": [["total"], ["87", "wrong", "incorrect", "should be", "instead", "15"]]
+      }
+    },
+    {
+      "id": "order-empty-cart",
+      "kind": "validation",
+      "when": "any device",
+      "pages": ["/cart.html"],
+      "personas": ["tom", "arjun"],
+      "cause": "The order form is shown whatever the cart holds.",
+      "sees": "The cart page says \"Your cart is empty.\" and still offers Place order, then thanks for an order of nothing.",
+      "found": {
+        "report": "With an empty cart the order form is still there and an order of nothing goes through.",
+        "words": [["empty"], ["order"], ["still", "anyway", "nothing", "without", "no item", "can place", "could place", "allowed"]]
+      }
+    },
+    {
+      "id": "order-fails-silently",
+      "kind": "error handling",
+      "when": "any device",
+      "pages": ["/cart.html"],
+      "personas": ["nadia", "tom", "arjun"],
+      "cause": "Placing the order calls a function that does not exist, and an empty catch drops the error.",
+      "sees": "Place order does nothing: no confirmation, no error, the form and the cart stay as they were.",
+      "found": {
+        "report": "Place order does nothing: no confirmation and no error message.",
+        "words": [["order"], ["nothing", "no response", "no confirmation", "no feedback", "no message", "silent", "does not", "doesn't", "not respond", "unresponsive", "stuck"]]
+      }
+    },
+    {
+      "id": "order-redirects-home",
+      "kind": "navigation",
+      "when": "any device",
+      "pages": ["/cart.html"],
+      "personas": ["nadia", "tom"],
+      "cause": "After the order, the page goes to index.html before showing the confirmation.",
+      "sees": "After Place order the shop goes back to the home page; nothing says whether the order went through.",
+      "found": {
+        "report": "After Place order the shop goes to the home page with no confirmation.",
+        "words": [["home", "front page", "start page", "main page", "redirect", "sent back", "back to", "index"], ["order"]]
+      }
+    },
+    {
+      "id": "count-not-reset",
+      "kind": "functional",
+      "when": "any device",
+      "pages": ["/cart.html"],
+      "personas": ["nadia", "tom"],
+      "cause": "The header counter is not refreshed after the order.",
+      "sees": "After the order, \"Thank you! Your order is on its way.\" shows while the header still says Cart (1).",
+      "found": {
+        "report": "After the order the header still counts the ordered tea (Cart (1)).",
+        "words": [["cart (1)", "counter", "count", "header", "badge"], ["after the order", "after ordering", "after placing", "order placed", "placed the order", "thank you", "after checkout"]]
+      }
+    }
+  ],
+  "baseline": [
+    {
+      "id": "cart-count-stale",
+      "planted": true,
+      "kind": "functional",
+      "when": "any device",
+      "pages": ["/"],
+      "sees": "After Add to cart, the header still says Cart (0) until the page is reloaded.",
+      "found": {
+        "report": "The cart counter is not updated after Add to cart.",
+        "words": [["cart (0)", "counter", "count", "header", "badge"], ["not update", "doesn't update", "does not update", "still", "stays", "unchanged", "reload", "refresh"]]
+      }
+    },
+    {
+      "id": "newsletter-placeholder-only",
+      "planted": true,
+      "kind": "accessibility",
+      "when": "any device",
+      "pages": ["/"],
+      "sees": "The newsletter email field has no label, only the placeholder you@example.com.",
+      "found": {
+        "report": "The newsletter field has no label, only a placeholder.",
+        "words": [["label", "placeholder"], ["newsletter", "news", "subscribe", "you@example.com"]]
+      }
+    },
+    {
+      "id": "phone-confirmation-below-fold",
+      "planted": false,
+      "kind": "layout",
+      "when": "phone",
+      "pages": ["/"],
+      "sees": "On a phone, after Add to cart the confirmation is below the fold: nothing on the screen changes.",
+      "found": {
+        "report": "On a phone the confirmation of Add to cart is off the screen.",
+        "words": [["confirmation", "message", "is in your cart", "feedback", "nothing"], ["below", "fold", "off screen", "off-screen", "not visible", "out of view", "changes"]]
+      }
+    }
+  ]
+}

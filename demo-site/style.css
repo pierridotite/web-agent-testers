@@ -13,3 +13,24 @@ footer { max-width: 880px; margin: 24px auto; padding: 0 20px; color: #52525b; }
 textarea { font: inherit; padding: 8px; border: 1px solid #a1a1aa; border-radius: 6px; width: 100%; margin: 4px 0 12px; }
 iframe.gift { width: 100%; height: 330px; border: 1px solid #e4e4e7; border-radius: 12px; background: #fff; }
 iframe.map { width: 100%; height: 90px; border: 1px solid #e4e4e7; border-radius: 12px; }
+
+/* Seeded bugs for the benchmark (bench/bugs.json): each rule is off until shop.js puts the bug's class on <html>. */
+html.bug-small-subscribe-button #subscribe { padding: 1px 8px; font-size: 12px; line-height: 16px; }
+html.bug-button-text-cut .tea button { width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.bug-no-focus-ring :focus { outline: none; }
+/* Keeps the logo and the cart on one line on a desktop; wider than any phone */
+html.bug-phone-sideways-scroll header { min-width: 480px; }
+/* Moves for everyone: there is no prefers-reduced-motion rule to stop it */
+html.bug-motion-ignores-reduce main > h1 + p { white-space: nowrap; overflow: hidden; animation: bug-ticker 10s linear infinite; }
+@keyframes bug-ticker { from { text-indent: 100%; } to { text-indent: -100%; } }
+@media (max-width: 600px) {
+  html.bug-phone-buttons-below-fold main > h1 + p { min-height: 100vh; }
+  html.bug-phone-no-cart-link #cart-link { display: none; }
+  html.bug-phone-footer-covers footer { position: fixed; bottom: 0; left: 0; right: 0; margin: 0; padding: 12px 20px; background: #fafafa; border-top: 1px solid #e4e4e7; }
+}
+/* A dark theme that forgot the grey of the tea notes */
+@media (prefers-color-scheme: dark) {
+  html.bug-dark-low-contrast body { color: #f4f4f5; background: #09090b; }
+  html.bug-dark-low-contrast .tea { background: #18181b; border-color: #3f3f46; }
+  html.bug-dark-low-contrast footer { color: #a1a1aa; }
+}
