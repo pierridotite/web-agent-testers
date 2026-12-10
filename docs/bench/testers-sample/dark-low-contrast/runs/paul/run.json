@@ -1,0 +1,16 @@
+{
+  "persona": "paul",
+  "device": "Desktop Safari",
+  "engine": "webkit",
+  "locale": "en-US",
+  "site": "http://127.0.0.1:35791/",
+  "started": "2026-12-10T09:15:05.563Z",
+  "ended": "2026-12-10T09:15:47.435Z",
+  "commands": 31,
+  "screenshots": 27,
+  "failed": 0,
+  "paths": [
+    "add-to-cart",
+    "newsletter"
+  ]
+}

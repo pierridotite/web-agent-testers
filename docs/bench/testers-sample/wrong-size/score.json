@@ -1,0 +1,41 @@
+{
+  "bug": "wrong-size",
+  "personas": [
+    "nadia",
+    "amelie"
+  ],
+  "score": {
+    "bug": "wrong-size",
+    "found": true,
+    "foundBy": [
+      "1. **The cart ignores the bag size you chose and shows 50 g.**\n   - What happens: the customer picks \"100 g\" and adds the tea, but the confirmation and the cart show 50 g (\"Sencha, 50 g\" and \"Assam, 50 g\").\n   - Where: the size is chosen on `/` and shown wrong on `/cart.html`.\n   - Seen by: nadia (desktop) and amelie (phone).\n   - Screenshots: `runs/nadia/004.png`, `runs/amelie/004.png`.\n   - How sure: both testers were sure. The run logs show \"100 g\" selected, and nadia's check that the cart says \"Sencha, 100 g\" failed.\n   - Impact: customers get the wrong product, and probably pay the wrong amount."
+    ],
+    "baseline": [
+      "3. **The cart counter in the header does not update after adding.**\n   - What happens: after adding a tea, the header still says \"Cart (0)\". It shows \"Cart (1)\" only once you open the cart.\n   - Where: `/`.\n   - Seen by: nadia (desktop) and amelie (phone).\n   - Screenshot: `runs/*/003.png`.\n   - How sure: sure. The logs show a click on the \"Cart (0)\" link after adding.",
+      "4. **The newsletter email field has no label.**\n   - What happens: the field has only the placeholder \"you@example.com\", which disappears when you type, and screen readers get no name for it. On a phone the field is also at the very bottom of a long page.\n   - Where: `/`, newsletter section.\n   - Seen by: nadia (desktop) and amelie (phone).\n   - Screenshots: `runs/nadia/011.png`, `runs/amelie/009.png`.\n   - How sure: sure. Both testers recorded it as a known bug."
+    ],
+    "otherBugs": [
+      {
+        "finding": "2. **The cart shows no price, no total and no delivery cost.**\n   - What happens: the home page says \"Free delivery from two bags\", but the cart never shows whether that applies. \"Place order\" gives no summary before it sends the order.\n   - Where: `/cart.html`.\n   - Seen by: nadia (desktop).\n   - Screenshot: `runs/nadia/004.png`.\n   - How sure: sure.",
+        "bugs": [
+          "double-add",
+          "order-redirects-home"
+        ]
+      },
+      {
+        "finding": "5. **The site ignores dark mode.**\n   - What happens: the page stays light when the phone is set to dark mode.\n   - Where: every page.\n   - Seen by: amelie (phone).\n   - How sure: medium. Amelie did not measure contrast.",
+        "bugs": [
+          "dark-low-contrast"
+        ]
+      }
+    ],
+    "falseAlarms": []
+  },
+  "seconds": 63,
+  "costUsd": 0.4110258,
+  "turns": 10,
+  "errors": [],
+  "peeked": false,
+  "date": "2026-12-10",
+  "claude": "2.1.341"
+}

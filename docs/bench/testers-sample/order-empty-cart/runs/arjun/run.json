@@ -1,0 +1,16 @@
+{
+  "persona": "arjun",
+  "device": "Galaxy S24",
+  "engine": "chromium",
+  "locale": "en-IN",
+  "site": "http://127.0.0.1:45647/",
+  "started": "2026-12-10T09:12:04.564Z",
+  "ended": "2026-12-10T09:12:26.323Z",
+  "commands": 18,
+  "screenshots": 14,
+  "failed": 1,
+  "paths": [
+    "order",
+    "newsletter"
+  ]
+}

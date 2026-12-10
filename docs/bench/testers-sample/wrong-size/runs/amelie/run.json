@@ -1,0 +1,16 @@
+{
+  "persona": "amelie",
+  "device": "Pixel 7",
+  "engine": "chromium",
+  "locale": "fr-FR",
+  "site": "http://127.0.0.1:39491/",
+  "started": "2026-12-10T09:11:00.008Z",
+  "ended": "2026-12-10T09:11:19.443Z",
+  "commands": 16,
+  "screenshots": 12,
+  "failed": 1,
+  "paths": [
+    "order",
+    "newsletter"
+  ]
+}

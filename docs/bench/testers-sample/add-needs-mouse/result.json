@@ -1,0 +1,75 @@
+{
+  "prompt": "/web-agent-testers:test-site http://127.0.0.1:44373/ paul\nThis is Pebble Tea, a made-up tea shop served locally for testing: no real orders, payments or people, and no sign-in is needed.\nEach persona shops as a customer would: looks at the teas, picks one and its bag size, adds it to the cart, checks the cart, places the order with a made-up email (their persona id @example.com), and signs up for the newsletter.\nReport anything that looks wrong, does not work, or is hard to use.",
+  "budget_usd": 1.5,
+  "results": [
+    {
+      "total_cost_usd": 0.2701103,
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2556,
+          "cacheReadInputTokens": 139013,
+          "cacheCreationInputTokens": 16478,
+          "webSearchRequests": 0,
+          "costUSD": 0.21078660000000002,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 97,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16478,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-5": {
+          "inputTokens": 20,
+          "outputTokens": 2822,
+          "cacheReadInputTokens": 110662,
+          "cacheCreationInputTokens": 7999,
+          "webSearchRequests": 0,
+          "costUSD": 0.05932370000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 145,
+          "cacheCreationEphemeral5mInputTokens": 7999,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "subagent_stats": {
+        "spawned": 1,
+        "requested": {
+          "background": 0,
+          "foreground": 1,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 1,
+        "spawned_by_subagents": 0,
+        "completed": 1,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {
+          "web-agent-testers:web-tester": 1
+        }
+      },
+      "is_error": false,
+      "num_turns": 6,
+      "subtype": "success",
+      "result": "Paul couldn't finish shopping on Pebble Tea because \"Add to cart\" did nothing, so no order was placed. Paul tested on desktop Safari, in dark mode, using only the keyboard.\n\n**Main problems:**\n1. **Add to cart does nothing.** Paul picked Sencha in the 100 g bag and pressed Enter, then Space, on \"Add Sencha to cart\". The header stayed at \"Cart (0)\", and `/cart.html` said \"Your cart is empty.\" Because of that, the order with paul@example.com was never placed. The tester was fairly sure of this. Only the keyboard was tried, so we don't know yet whether a mouse click fails too.\n2. **Keyboard focus is lost on the cart page.** After opening the cart with Enter, nothing on `/cart.html` has focus, so a keyboard user has to start from the top again.\n3. **The newsletter email field has no label, only placeholder text.** The sign-up itself worked, but the only feedback is the button text changing to \"Subscribed\".\n\nThe focus outline also has low contrast, about 2.7 to 3.5:1 where 3:1 or more is expected. On the good side, the Tab order is logical and the bag size can be chosen with the keyboard.\n\nPaul recorded three paths: adding to the cart, opening the cart, and signing up for the newsletter. Each one is now a Playwright test in `web-agent-testers/tests/`. The add-to-cart test notes the empty cart as a known bug, so it stays green while the bug is there and shows \"bug fixed\" once it's gone.\n\nTo replay them with no model:\n```\nnpm install -D @playwright/test && npx playwright install\nBASE_URL=http://127.0.0.1:44373/ npx playwright test web-agent-testers/tests\n```\n\nI suggest adding `web-agent-testers/runs/`, `web-agent-testers/run/` and `web-agent-testers/report/` to `.gitignore`, and committing `traces/` and `tests/`.\n\nFiles are in `web-agent-testers/`:\n- REPORT.md\n- report/index.html (screenshots of each path and each problem; opens from disk)",
+      "type": "result",
+      "duration_ms": 90618
+    }
+  ]
+}

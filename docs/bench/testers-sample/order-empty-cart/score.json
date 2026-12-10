@@ -1,0 +1,28 @@
+{
+  "bug": "order-empty-cart",
+  "personas": [
+    "tom",
+    "arjun"
+  ],
+  "score": {
+    "bug": "order-empty-cart",
+    "found": false,
+    "foundBy": [],
+    "baseline": [
+      "1. **The cart count doesn't change after \"Add to cart\", and no confirmation appears.** After \"Add Sencha to cart\", the header still reads \"Cart (0)\" and nothing confirms the add. \"Cart (1)\" appears only after you open the cart page. A shopper may tap again or think it failed.\n   - Where: http://127.0.0.1:45647/ (tea list)\n   - Seen by: tom (iPhone SE) and arjun (Galaxy S24)\n   - Screenshots: `runs/tom/003.png`, `runs/arjun/003.png`\n   - Confidence: both testers were sure, and I checked tom's screenshot. Neither test records this as a known bug: tom's check for \"Cart (1)\" was refused because it was false at that moment.",
+      "2. **The newsletter email field has no label.** Its only text is the placeholder \"you@example.com\", which disappears when you type. Screen readers find no name for the field.\n   - Where: http://127.0.0.1:45647/ (newsletter section)\n   - Seen by: tom and arjun\n   - Screenshots: `runs/tom/012.png`, `runs/arjun/011.png`\n   - Confidence: sure. Both testers recorded it as a known bug with `wat bug name`."
+    ],
+    "otherBugs": [],
+    "falseAlarms": [
+      "3. **The newsletter confirmation is easy to miss.** After you subscribe, only the button text changes, to \"Subscribed\". No message says what happens next.\n   - Seen by: tom\n   - Screenshot: `runs/tom/011.png`\n   - Confidence: minor",
+      "4. **The cart and the newsletter are slow to reach on a phone.** The cart is only a header link, and nothing prompts you to open it after adding. The newsletter sits at the very bottom of a long page.\n   - Seen by: arjun\n   - Confidence: minor, the tester's own judgement"
+    ]
+  },
+  "seconds": 86,
+  "costUsd": 0.52344,
+  "turns": 14,
+  "errors": [],
+  "peeked": false,
+  "date": "2026-12-10",
+  "claude": "2.1.341"
+}
