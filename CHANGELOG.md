@@ -32,6 +32,7 @@
 - A secret (`--account`, `--secret`) is never in what `wat` prints, the run log, the trace or the test: `wat` shows `[secret NAME]` where a page shows one, in any case, and refuses a check or a locator that would write one in the trace.
 - Screenshots hide secrets under Playwright's mask: the fields typed from one, and every element or field that shows one. `WAT_VIDEO=1` refuses to type a secret, as a video cannot hide it.
 - `wat start` refuses an address with a user name or password in it, which it would print and log.
+- `wat save-signin` keeps a persona's sign-in (Playwright's storage state and the steps that signed in) in `web-agent-testers/signin/<persona>.json`, readable by its owner only, in a folder with a `.gitignore` of `*`. `wat start --signed-in` starts from it; a path started that way begins with the steps that signed in, so its test signs in again with the values from the environment.
 
 ## 0.1.0 - 2026-12-11
 

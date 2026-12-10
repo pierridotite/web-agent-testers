@@ -151,9 +151,11 @@ Each tester drives a headless browser through `wat`, a small command line in the
 `wat bug visible "Cart (1)"`, `wat save buy-tea`. After each command it gets a screenshot
 and a numbered list of what is on the screen. A secret is typed with `--secret PASSWORD`,
 a test account's field with `--account shopper.password`: the trace and the test keep the
-name, never the value, and the screenshots hide it. `wat compile --check` fails when a
-test no longer matches its trace. Every target, action and check a trace can hold, with
-the code it compiles to: [docs/trace.md](docs/trace.md).
+name, never the value, and the screenshots hide it. `wat save-signin` keeps a persona's
+sign-in for `wat start --signed-in`, in a file only you can read and git ignores; a path
+started from it begins with the steps that signed in, so its test signs in too.
+`wat compile --check` fails when a test no longer matches its trace. Every target, action
+and check a trace can hold, with the code it compiles to: [docs/trace.md](docs/trace.md).
 
 </details>
 

@@ -14,6 +14,9 @@ web-agent-testers collects no data. There is no server, no analytics and no acco
 - A value typed with `--secret NAME` or `--account NAME.FIELD` is read from your
   environment. Traces, tests and run logs keep the name only, what `wat` prints shows
   `[secret NAME]` instead, and screenshots hide it.
+- `wat save-signin` writes the browser's cookies and storage for the site under test to
+  `web-agent-testers/signin/<persona>.json`, a file only your user can read, in a folder
+  git ignores. It stays on your machine; delete the folder to forget the sign-ins.
 - Replaying the compiled tests calls no model.
 - `wat cost` reads Claude Code's transcript of a session on your machine, prints token counts
   and a cost, and sends nothing.

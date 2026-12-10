@@ -10,6 +10,7 @@
  *                                              variable is set (never a value)
  *   wat start <url> --as <persona> [--goal "..."]   open the site in the persona's browser
  *         [--device "Desktop Chrome"] [--browser chromium|webkit|firefox]   another device or engine
+ *         [--signed-in]                        start signed in, from the persona's saved sign-in
  *   wat look | click N | hover N | fill N "text" | select N "option" | check N | uncheck N
  *   wat fill N --account shopper.password      type a field of a test account (see wat accounts)
  *   wat press Enter|Shift+Tab|ControlOrMeta+a | scroll down|up|left|right [N] | back | goto /path
@@ -32,6 +33,7 @@
  *                                              24 x 24 px, a name that is not only a placeholder, text
  *                                              contrast, the page at 200% zoom, motion once reduced
  *   wat save <path-name>                       write the path as a trace and its Playwright test
+ *   wat save-signin                            keep this browser's sign-in, for wat start --signed-in
  *   wat stop [--all]
  *   wat compile [--check] [trace.json ...]     traces to Playwright tests, no browser, no model
  *   wat report [run folder]                    the run as HTML pages: report/index.html, one page per persona
@@ -44,6 +46,9 @@
  * Test accounts: web-agent-testers/accounts.json names the variable of each field, such as
  *   { "shopper": { "email": { "env": "SHOP_EMAIL" }, "password": { "env": "SHOP_PASSWORD" } } }
  * Their values are never printed, logged or written in a trace, and are hidden on the screenshots.
+ * A saved sign-in, web-agent-testers/signin/<persona>.json, holds the site's cookies: credentials.
+ *   Only you can read it, and git ignores its folder. A path started from it begins with the steps
+ *   that signed in, so its test signs in the same way, with the values from the environment.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -55,6 +60,7 @@ import { fileURLToPath } from "node:url";
 import { ACCOUNTS_EXAMPLE, accountField, accountVariables, readAccounts, type Accounts } from "./accounts.ts";
 import { compileToPlaywright, hashInTest } from "./compile.ts";
 import { engineOf, personaError, type Devices, type Persona } from "./personas.ts";
+import type { SavedSignIn } from "./browser.ts";
 import type { Browser } from "./trace.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -71,7 +77,7 @@ function die(message: string): never {
 
 /** Splits argv into positional words and --flags (a flag takes the next word unless it is boolean). */
 function parse(argv: string[]): { words: string[]; flags: Record<string, string | true> } {
-  const BOOLEAN = new Set(["all", "axe", "check", "dark", "reduce-motion", "increase-contrast"]);
+  const BOOLEAN = new Set(["all", "axe", "check", "dark", "reduce-motion", "increase-contrast", "signed-in"]);
   const words: string[] = [];
   const flags: Record<string, string | true> = {};
   for (let i = 0; i < argv.length; i++) {
@@ -147,6 +153,32 @@ function listAccounts(): void {
   const [account, fields] = Object.entries(list)[0] as [string, Record<string, unknown>];
   console.log(`Type a field with: wat fill N --account ${account}.${Object.keys(fields)[0]}`);
   if (unset) die(`${unset} variable(s) not set: set them in the environment wat runs in. The fields that are set can be used.`);
+}
+
+/**
+ * The saved sign-in a browser starts from with --signed-in, checked before it starts. Its secrets
+ * must be set: a signed-in page can show them, wat hides them from the start, and the test of the
+ * path types them again.
+ */
+function savedSignIn(as: string, url: string): { file: string; secrets: string[] } {
+  const file = join(OUT, "signin", `${as}.json`);
+  const shown = relative(process.cwd(), file);
+  const again = `start without --signed-in, sign in, then run "wat save-signin --as ${as}"`;
+  if (!existsSync(file)) die(`No saved sign-in for ${as} (${shown}): ${again}`);
+  let saved: SavedSignIn;
+  try {
+    saved = JSON.parse(readFileSync(file, "utf8")) as SavedSignIn;
+    if (typeof saved.origin !== "string" || !Array.isArray(saved.steps) || !Array.isArray(saved.params)) throw new Error();
+  } catch {
+    die(`${shown} is not a saved sign-in: delete it, ${again}`); // never the parser's message: it quotes the file
+  }
+  const origin = new URL(url).origin;
+  if (saved.origin !== origin) die(`The saved sign-in of ${as} is for ${saved.origin}, not ${origin}: ${again}`);
+  const secrets = saved.params.filter((p) => p.secret).map((p) => p.name);
+  const unset = secrets.filter((name) => !process.env[name]);
+  if (unset.length) die(`Set ${unset.join(", ")} in the environment first: the saved sign-in of ${as} needs every variable it was typed with (wat hides their values on the screen, and the test types them again)`);
+  if (secrets.length && process.env.WAT_VIDEO === "1") die("WAT_VIDEO=1 films the screen, and a video cannot hide a secret: start signed in without filming");
+  return { file, secrets };
 }
 
 function running(): string[] {
@@ -266,6 +298,7 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
   if (flags.dark) persona.theme = "dark";
   const problem = personaError(persona, await playwrightDevices());
   if (problem) die(problem);
+  const signIn = flags["signed-in"] ? savedSignIn(as, url) : undefined;
   // The browser this persona had, if it still answers: one that died is only forgotten
   if (existsSync(stateFile(as))) await send(as, "stop").catch(() => undefined);
   mkdirSync(RUN, { recursive: true });
@@ -285,7 +318,8 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
     port,
     keyFile,
     // Names only: the browser reads the values from the environment it inherits, never from its command line
-    mask: accountVariables(accounts()),
+    mask: [...new Set([...accountVariables(accounts()), ...(signIn?.secrets ?? [])])],
+    ...(signIn ? { signIn: signIn.file } : {}),
   };
   const log = join(RUN, `${as}.log`);
   const child = spawn(process.execPath, [join(HERE, "wat.ts"), "serve", JSON.stringify(settings)], {
@@ -300,7 +334,7 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
       writeFileSync(stateFile(as), JSON.stringify({ port, keyFile, pid: child.pid, url }));
       // The engine as the running browser reports it, such as "firefox 155.0"
       const { browser } = await call(as, "ping");
-      console.log(`${persona.id} opened ${url} on ${persona.device} in ${browser}${persona.locale ? `, ${persona.locale}` : ""}${persona.theme === "dark" ? ", dark mode" : ""}`);
+      console.log(`${persona.id} opened ${url} on ${persona.device} in ${browser}${persona.locale ? `, ${persona.locale}` : ""}${persona.theme === "dark" ? ", dark mode" : ""}${signIn ? ", signed in" : ""}`);
       const { as: _, ...given } = flags; // for the run log
       show(await call(as, "start", { url, ...given }));
       return;
@@ -444,8 +478,22 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
       const out = await call(as, "save", { name: words[0] });
       if (out.error) die(`failed: ${out.error}`);
       const test = compileFile(out.trace);
-      console.log(`trace: ${relative(process.cwd(), out.trace)}\ntest: ${relative(process.cwd(), test)}\nThe browser is back on the start page with a fresh session, for the next path:`);
+      const fresh = out.signedIn ? "a fresh session, signed in again from the saved sign-in" : "a fresh session";
+      console.log(`trace: ${relative(process.cwd(), out.trace)}\ntest: ${relative(process.cwd(), test)}\nThe browser is back on the start page with ${fresh}, for the next path:`);
       return show(await call(as, "look"));
+    }
+    case "save-signin": {
+      const out = await call(as, "save-signin");
+      if (out.error) die(`failed: ${out.error}`);
+      console.log(
+        [
+          `sign-in saved: ${relative(process.cwd(), out.file)}`,
+          "It holds the site's cookies, which are credentials: only you can read it, and git ignores its folder.",
+          `Start signed in with: wat start <url> --as ${as} --signed-in`,
+          "This path goes on; a path started signed in begins with its steps, so its test signs in the same way.",
+        ].join("\n"),
+      );
+      return;
     }
   }
 }
@@ -631,6 +679,7 @@ async function main(): Promise<void> {
     case "expect":
     case "bug":
     case "save":
+    case "save-signin":
       return page(cmd, words, flags);
     default: {
       const doc = readFileSync(fileURLToPath(import.meta.url), "utf8").split("*/")[0] ?? "";
