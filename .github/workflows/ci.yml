@@ -22,14 +22,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit firefox
       - run: npm run check
-      # The action below replays on Chromium and WebKit; the desktop paths also replay on Firefox
-      - name: Replay the desktop example paths on Firefox (no model)
-        run: npm run replay -- --project firefox --trace off
-        env:
-          EMAIL: ci@example.com
 
   # The example paths replay through this repository's own action, as in a user's workflow:
-  # each job sums up its replay in a comment on the pull request.
+  # each job sums up its replay in a comment on the pull request. Every path replays on Chromium
+  # and WebKit, and on Firefox unless it was recorded on a phone (Firefox has no phone emulation).
   demo:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -46,12 +42,12 @@ jobs:
         run: |
           (node tests/serve-demo.ts 4173 > /dev/null 2>&1 &)
           sleep 1
-      - name: Replay the demo paths on Chromium and WebKit (no model)
+      - name: Replay the demo paths on Chromium, WebKit and Firefox (no model)
         uses: ./
         with:
           base-url: http://127.0.0.1:4173
           tests: examples/tests
-          browsers: chromium, webkit
+          browsers: chromium, webkit, firefox
           artifact-name: replay-demo
         env:
           EMAIL: ci@example.com
@@ -76,19 +72,13 @@ jobs:
           git -C "$RUNNER_TEMP/todomvc" checkout 07f3c4bcbd38e2a10c996493e9a541755f042f1b
           (cd "$RUNNER_TEMP/todomvc" && python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &)
           sleep 2
-      - name: Replay the four TodoMVC paths on Chromium and WebKit (no model)
+      - name: Replay the four TodoMVC paths on Chromium, WebKit and Firefox (no model)
         uses: ./
         with:
           base-url: http://127.0.0.1:8080
           tests: examples/todomvc/tests
-          browsers: chromium, webkit
+          browsers: chromium, webkit, firefox
           artifact-name: replay-todomvc
-      - name: Replay the two desktop TodoMVC paths on Firefox (no model)
-        run: |
-          npx playwright install --with-deps firefox
-          npx playwright test --config examples/todomvc/playwright.config.ts --project firefox --trace off
-        env:
-          BASE_URL: http://127.0.0.1:8080
 
   # Every example path, demo shop and TodoMVC, replayed 20 times on each engine of the replay
   # configs: a path that fails once is flaky. The log ends with how many replays of each path
@@ -120,17 +110,23 @@ jobs:
   vitepress:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      # With npm ci: the action uses the project's own @playwright/test
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit firefox
       - name: Build and serve the VitePress docs (pinned commit, about 75 s)
         run: bash examples/vitepress/serve.sh "$RUNNER_TEMP/vitepress"
-      - name: Replay the four VitePress paths on Chromium and WebKit, and the two desktop ones on Firefox (no model)
-        run: npx playwright test --config examples/vitepress/playwright.config.ts --trace off
-        env:
-          BASE_URL: http://127.0.0.1:8104
+      - name: Replay the four VitePress paths on Chromium, WebKit and Firefox (no model)
+        uses: ./
+        with:
+          base-url: http://127.0.0.1:8104
+          tests: examples/vitepress/tests
+          browsers: chromium, webkit, firefox
+          artifact-name: replay-vitepress

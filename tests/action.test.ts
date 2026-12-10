@@ -196,18 +196,25 @@ test("action.yml uses only inputs, scripts and step outputs that exist", () => {
   for (const [, uses] of ACTION.matchAll(/uses: (\S+)/g)) assert.match(uses as string, /^actions\/[\w-]+@v\d+$/, "actions are pinned to a major version");
 });
 
-test("this repository's CI replays the examples through the action, with inputs it declares", () => {
+test("this repository's CI replays the examples through the action, on the three engines, with inputs it declares", () => {
   const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
   const inputs = [...section("inputs").matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
   const jobs = ci.split(/^ {2}(?=\w)/m).filter((job) => /^\s+uses: \.\/$/m.test(job));
-  assert.deepEqual(jobs.map((job) => job.split(":")[0]), ["demo", "todomvc"]);
+  assert.deepEqual(jobs.map((job) => job.split(":")[0]), ["demo", "todomvc", "vitepress"]);
+  const artifacts: string[] = [];
   for (const job of jobs) {
     assert.match(job, /^ {6}pull-requests: write$/m, "the job may comment on the pull request");
     const step = job.split(/^ {6}- /m).find((s) => /^\s+uses: \.\/$/m.test(s)) ?? "";
-    const given = [...(/^ {8}with:\n((?: {10}.*\n)+)/m.exec(step)?.[1] ?? "").matchAll(/^ {10}([\w-]+):/gm)].map((m) => m[1]);
-    assert.ok(given.includes("base-url") && given.includes("tests"), `${given}`);
-    for (const name of given) assert.ok(inputs.includes(name), `the action has no input ${name}`);
+    const given = Object.fromEntries([...(/^ {8}with:\n((?: {10}.*\n)+)/m.exec(step)?.[1] ?? "").matchAll(/^ {10}([\w-]+): (.*)$/gm)].map((m) => [m[1], m[2]]));
+    assert.ok("base-url" in given && "tests" in given, JSON.stringify(given));
+    for (const name of Object.keys(given)) assert.ok(inputs.includes(name), `the action has no input ${name}`);
+    // The phone paths replay on Chromium and WebKit only: the action leaves them out of Firefox
+    assert.deepEqual(parseBrowsers(given.browsers ?? ""), ["chromium", "webkit", "firefox"]);
+    artifacts.push(given["artifact-name"] ?? "web-agent-testers-report");
   }
+  assert.equal(new Set(artifacts).size, artifacts.length, "two artifacts of one run cannot have the same name");
+  // No step replays the examples another way: the flaky job repeats them with npm run flaky
+  assert.doesNotMatch(ci, /playwright test|npm run replay/, "the examples replay through the action");
 });
 
 test("one comment on the pull request, updated on each push, skipped when the token cannot comment", async () => {
