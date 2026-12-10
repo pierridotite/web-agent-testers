@@ -429,6 +429,10 @@ export class Recorder {
         // On a label, Playwright gives the files to the field it labels (often a hidden one)
         await this.locatorFor(action.target).setInputFiles(action.files.map((file) => join(this.fixturesDir(), file)), timeout);
         return;
+      case "drag":
+        // Mouse down, moves, mouse up: what HTML drag and drop and pointer-based lists both listen to
+        await this.locatorFor(action.target).dragTo(this.locatorFor(action.to), timeout);
+        return;
       case "press":
         await this.page.keyboard.press(action.key);
         return;
@@ -642,6 +646,13 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
       if (!info.file) throw new Error(`Element ${a.n} is not a file field: use the number of a file field or of its label (the list marks them "file picker")`);
       if (info.file === "one" && files.length > 1) throw new Error(`Element ${a.n} takes one file: upload one`);
       await rec.run({ kind: "upload", target, files }, intent);
+      return rec.screen();
+    }
+    case "drag": {
+      if (Number(a.to) === Number(a.n)) throw new Error("Drop the element on another one: wat drag <element to drag> <element to drop it on>");
+      // The place to drop it first, so that the run log names the element dragged
+      const to = (await rec.targetFor(Number(a.to))).target;
+      await rec.run({ kind: "drag", target: await element(), to }, intent);
       return rec.screen();
     }
     case "press": {

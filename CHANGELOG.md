@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `wat drag N M` drags element N and drops it on element M, and the list marks the elements a page made draggable. New trace action `drag`, compiled to `dragTo`.
+
 ## 0.1.0 - 2026-12-11
 
 First public release.

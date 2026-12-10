@@ -49,6 +49,7 @@ export type Target = (
  * in that tab. After `closeTab`, the path goes on in tab 1. A `switchTab` with `closed: true` follows
  * a step after which the site closed the tab the path was in, such as a popup that closes itself.
  * `upload` gives a file field the files named, from the fixtures folder (see fixtureFile).
+ * `drag` drags its target and drops it on the middle of `to`.
  */
 export type Action =
   | { kind: "goto"; path: string }
@@ -59,6 +60,7 @@ export type Action =
   | { kind: "check"; target: Target }
   | { kind: "uncheck"; target: Target }
   | { kind: "upload"; target: Target; files: string[] }
+  | { kind: "drag"; target: Target; to: Target }
   | { kind: "press"; key: string } // "Enter", "Shift+Tab", "ControlOrMeta+a": see isKey
   | { kind: "scroll"; direction: "up" | "down" }
   | { kind: "back" }
@@ -298,6 +300,12 @@ export function parseAction(value: unknown, where: string): Action {
       parseTarget(a.target, `${where}.target`);
       if (!Array.isArray(a.files) || a.files.length === 0) fail(where, 'files is a list of files of the fixtures folder, such as ["photo.png"]');
       a.files.forEach((file, i) => fixtureFile(file, `${where}.files[${i}]`));
+      break;
+    case "drag":
+      only(a, ["kind", "target", "to"], where);
+      parseTarget(a.target, `${where}.target`);
+      if (a.to === undefined) fail(where, 'a drag needs "to", the target it is dropped on');
+      parseTarget(a.to, `${where}.to`);
       break;
     case "press":
       only(a, ["kind", "key"], where);

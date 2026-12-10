@@ -179,7 +179,7 @@ the plugin's agent does.
 <details>
 <summary>Limits of this first version</summary>
 
-- No drag and drop, no sign-in through another site.
+- No sign-in through another site.
 - An iframe from another origin is noted in the screen list, not used.
 
 </details>

@@ -283,6 +283,26 @@ test("an upload cannot name a file outside the fixtures folder", () => {
   assert.ok(content.includes(String.raw`fixture("a\"); process.exit(1); (\"")`));
 });
 
+test("a drag compiles to dragTo, from one target to the other", () => {
+  const content = compileToPlaywright(
+    minimal([
+      { id: "s1", action: { kind: "goto", path: "/rank.html" } },
+      { id: "s2", action: { kind: "drag", target: { text: "Assam" }, to: { text: "Rooibos", nth: 1 } } },
+      { id: "s3", action: { kind: "drag", target: { testId: "card-3", frame: [{ title: "Board" }] }, to: { role: "listitem", name: "Done", frame: [{ title: "Board" }] } } },
+    ]),
+  ).content;
+  assert.ok(content.includes('    await page.getByText("Assam", { exact: true }).dragTo(page.getByText("Rooibos", { exact: true }).nth(1));\n'));
+  assert.ok(content.includes(`    await page.frameLocator("iframe[title='Board']").getByTestId("card-3").dragTo(page.frameLocator("iframe[title='Board']").getByRole("listitem", { name: "Done", exact: true }));\n`));
+});
+
+test("a bad drag is refused with the reason", () => {
+  const drag = (action: Record<string, unknown>) => minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "drag", target: { text: "A" }, ...action } }]);
+  assert.throws(() => compileToPlaywright(drag({})), /a drag needs "to", the target it is dropped on/);
+  assert.throws(() => compileToPlaywright(drag({ to: "B" })), /steps\[1\]\.action\.to: expected an object/);
+  assert.throws(() => compileToPlaywright(drag({ to: { css: ".b" } })), /steps\[1\]\.action\.to: a target has testId, role, label, placeholder or text/);
+  assert.throws(() => compileToPlaywright(drag({ to: { text: "B" }, offset: 3 })), /unknown field "offset"/);
+});
+
 test("a text cannot break out of its string", () => {
   const content = compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "click", target: { text: '"); process.exit(1); ("' } } }])).content;
   assert.ok(content.includes(String.raw`page.getByText("\"); process.exit(1); (\"", { exact: true })`));
