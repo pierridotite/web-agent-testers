@@ -7,8 +7,9 @@ test that replays in CI with no model.
 ## Pages
 
 - [Getting started](getting-started.md): install the plugin, test a site, replay the tests.
-- [Personas](personas.md): the six testers, what each one changes in the browser, how to add one.
-- [Commands](commands.md): every `wat` command, its arguments, and what it prints.
+- [Personas](personas.md): the seven testers, what each one changes in the browser, their
+  engines, how to add one.
+- [Commands](commands.md): every `wat` command, its arguments, what it prints, and the run log.
 - [Compiler](compiler.md): how a path becomes a Playwright test.
 - [CI](ci.md): replay the tests on every push, with no model.
 - [FAQ](faq.md): API key, your data, browsers, limits.

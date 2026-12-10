@@ -150,6 +150,21 @@ test.use({
 });
 ```
 
+A path recorded on another engine than its device's, such as nadia with `--browser firefox`,
+keeps the engine in the trace (`persona.context.browser`), and the test asks for it:
+
+```ts
+test.use({
+  ...devices["Desktop Chrome"],
+  defaultBrowserType: "firefox",
+  locale: "en-GB",
+  baseURL: process.env.BASE_URL ?? "http://127.0.0.1:4412",
+});
+```
+
+`defaultBrowserType` rather than `browserName`: it picks the engine when the replay config does
+not, and a config's [projects](ci.md#engines-and-projects) can still choose another one.
+
 ## The trace hash
 
 Each test starts with the same header:
