@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { devices } from "@playwright/test";
+import { sourceOf } from "../plugins/web-agent-testers/scripts/a11y.ts";
 import { compileToPlaywright, deviceEngine, hashInTest } from "../plugins/web-agent-testers/scripts/compile.ts";
 import { frameSelector, hashTrace, isKey, keyParts, parseTrace } from "../plugins/web-agent-testers/scripts/trace.ts";
 
@@ -175,7 +176,8 @@ test("a step after which the site closes the tab waits for the close, and Playwr
 test("a path with no tab step compiles as before: no context, no tab helper", () => {
   for (const trace of examples.filter((t) => !t.steps.some((s: { action: { kind: string } }) => /Tab$/.test(s.action.kind)))) {
     const content = compileToPlaywright(trace).content;
-    assert.ok(content.includes('import { test, expect, devices } from "@playwright/test";'));
+    // An accessibility check adds its own types (Locator, Page), never the browser context
+    assert.match(content, /^import \{ test, expect, devices(, type Locator)?(, type Page)? \} from "@playwright\/test";$/m);
     assert.ok(content.includes("async ({ page }) => {"));
     assert.ok(!content.includes("function tab("));
   }
@@ -380,4 +382,67 @@ test("a scroll over an element scrolls the box it is in; the page scrolls sidewa
   assert.throws(() => compileToPlaywright(step({ kind: "scroll", direction: "sideways" })), /direction is "up", "down", "left" or "right"/);
   assert.throws(() => compileToPlaywright(step({ kind: "scroll", direction: "down", target: {} })), /target/);
   assert.throws(() => compileToPlaywright(step({ kind: "scroll", direction: "down", by: 100 })), /unknown field "by"/);
+});
+
+test("an accessibility check compiles to expect.poll on a measure the test carries, written once", () => {
+  const button = { role: "button", name: "Subscribe" };
+  const content = compileToPlaywright(
+    minimal(
+      [
+        {
+          id: "s1",
+          action: { kind: "goto", path: "/" },
+          checkpoints: [
+            { id: "o1", check: { kind: "targetSize", target: button } },
+            { id: "o2", check: { kind: "accessibleName", target: { role: "textbox", name: "Email" } }, observed: "failed" },
+            { id: "o3", check: { kind: "textContrast", target: { text: "8 EUR", frame: [{ title: "Card" }] } } },
+            { id: "o4", check: { kind: "zoom" } },
+            { id: "o5", check: { kind: "reducedMotion" } },
+            { id: "o6", check: { kind: "reducedMotion", target: { text: "News" } } },
+          ],
+        },
+        { id: "s2", action: { kind: "click", target: button }, checkpoints: [{ id: "o7", check: { kind: "targetSize", target: button } }] },
+      ],
+      { invariants: [{ id: "i1", check: { kind: "zoom" } }] },
+    ),
+  ).content;
+  assert.ok(content.includes('import { test, expect, devices, type Locator, type Page } from "@playwright/test";'));
+  assert.ok(content.includes('    await expect.poll(() => problems(page.getByRole("button", { name: "Subscribe", exact: true }), targetSize)).toEqual([]); // o1'));
+  assert.ok(content.includes('      await expect.poll(() => problems(page.getByRole("textbox", { name: "Email", exact: true }), accessibleName), { timeout: 2000 }).toEqual([]);'));
+  assert.ok(content.includes(`    await expect.poll(() => problems(page.frameLocator("iframe[title='Card']").getByText("8 EUR", { exact: true }), textContrast)).toEqual([]); // o3`));
+  assert.ok(content.includes("    await expect.poll(() => problemsAtZoom(page)).toEqual([]); // o4"));
+  assert.ok(content.includes("    await expect.poll(() => problemsWithReducedMotion(page)).toEqual([]); // o5"));
+  assert.ok(content.includes('    await expect.poll(() => problemsWithReducedMotion(page, page.getByText("News", { exact: true }))).toEqual([]); // o6'));
+  // Each helper and each measure once, the measures after the test, as the a11y.ts source
+  const declarations = ["async function problems(", "async function problemsAtZoom(", "async function problemsWithReducedMotion(", "interface Measure {", "function targetSize("];
+  for (const d of [...declarations, "function accessibleName(", "function textContrast(", "async function zoomLayout(", "async function motion("]) {
+    assert.equal(content.split(`\n${d}`).length, 2, d);
+  }
+  assert.ok(content.indexOf("\nfunction targetSize(") > content.indexOf('\ntest("t: g"'));
+  assert.ok(content.includes(`\n${sourceOf("textContrast")}\n`));
+  assert.ok(content.endsWith("}\n"));
+});
+
+test("a test carries only the measures its checks use", () => {
+  const open = (check: unknown) => compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" }, checkpoints: [{ id: "o1", check }] }])).content;
+  const size = open({ kind: "targetSize", target: { text: "Go" } });
+  assert.ok(size.includes('import { test, expect, devices, type Locator } from "@playwright/test";'));
+  assert.ok(size.includes("\nfunction targetSize(") && !/function (accessibleName|textContrast|zoomLayout|motion)\(|problemsAtZoom|problemsWithReducedMotion/.test(size));
+  const zoom = open({ kind: "zoom" });
+  assert.ok(zoom.includes('import { test, expect, devices, type Page } from "@playwright/test";'));
+  assert.ok(zoom.includes("\nasync function zoomLayout(") && !/async function problems\(|function targetSize\(/.test(zoom));
+  // A path with tabs imports Page already
+  const tabs = compileToPlaywright(
+    minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "switchTab", tab: 1 }, checkpoints: [{ id: "o1", check: { kind: "reducedMotion" } }] }]),
+  ).content;
+  assert.ok(tabs.includes('import { test, expect, devices, type BrowserContext, type Page } from "@playwright/test";'));
+});
+
+test("a bad accessibility check is refused with the reason", () => {
+  const open = (check: unknown) => () => compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" }, checkpoints: [{ id: "o1", check }] }]));
+  assert.throws(open({ kind: "targetSize" }), /checkpoints\[0\]\.check\.target: expected an object/);
+  assert.throws(open({ kind: "textContrast", target: { text: "" } }), /expected a non-empty text/);
+  assert.throws(open({ kind: "zoom", target: { text: "A" } }), /unknown field "target"/);
+  assert.throws(open({ kind: "reducedMotion", target: { css: ".ticker" } }), /a target has testId, role, label, placeholder or text/);
+  assert.throws(open({ kind: "contrast", target: { text: "A" } }), /unknown check "contrast"/);
 });

@@ -18,6 +18,10 @@
  *                                              text in a prompt) or Cancel; Leave or Stay before leaving a page
  *   wat expect visible|hidden N|"text" | url /path | title "text" | dialog "message"   a check that holds now
  *   wat bug    visible|hidden N|"text" | url /path | title "text" | dialog "message"   a check that should hold and does not
+ *   wat expect|bug size N | name N | contrast N|"text" | zoom | motion [N|"text"]
+ *                                              accessibility checks, measured on the page: a target of
+ *                                              24 x 24 px, a name that is not only a placeholder, text
+ *                                              contrast, the page at 200% zoom, motion once reduced
  *   wat save <path-name>                       write the path as a trace and its Playwright test
  *   wat stop [--all]
  *   wat compile [--check] [trace.json ...]     traces to Playwright tests, no browser, no model
@@ -173,10 +177,17 @@ function show(state: Record<string, any>): void {
   }
   const frames = (state.frames ?? []) as { title: string; src: string; readable: boolean }[];
   for (const f of frames.filter((f) => !f.readable)) lines.push(`not listed: the iframe ${f.title ? `"${f.title}"` : "with no title"} (${f.src}) is from another origin`);
-  const unnamed = (state.elements as any[]).filter((e) => e.kind !== "text" && !e.name);
-  if (unnamed.length) lines.push(`accessibility: ${unnamed.length} control(s) with no name: ${unnamed.map((e) => `[${e.n}]`).join(" ")}`);
+  const flagged = (pick: (e: any) => boolean): string => (state.elements as any[]).filter(pick).map((e) => `[${e.n}]`).join(" ");
+  const found = [
+    ["control(s) with no name", flagged((e) => e.kind !== "text" && !e.name)],
+    ["field(s) with only a placeholder", flagged((e) => e.placeholderOnly)],
+    ["target(s) under 24 px", flagged((e) => e.small)],
+  ].filter(([, numbers]) => numbers);
+  for (const [what, numbers] of found) lines.push(`accessibility: ${numbers?.split(" ").length} ${what}: ${numbers}`);
   const untitled = frames.filter((f) => !f.title).length;
   if (untitled) lines.push(`accessibility: ${untitled} iframe(s) with no title`);
+  // The screen list only flags: the checks measure, ring the element on a screenshot, and go in the test
+  if (found.length) lines.push('accessibility: to record one, "wat bug name N" or "wat bug size N"; contrast N, zoom and motion are measured too');
   if (state.events?.length) lines.push("SINCE THE LAST SCREEN:", ...state.events.map((e: string) => `  ${e}`));
   console.log(lines.join("\n"));
 }
@@ -336,8 +347,15 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
       return show(await call(as, "goto", { path: words[0], why }));
     case "expect":
     case "bug": {
-      if (words.length < 2) die(`wat ${cmd} visible|hidden <number or "text"> | url /path | title "text" | dialog "message"`);
+      // zoom and motion can be about the whole page: they need no element
+      if (words.length < 2 && words[0] !== "zoom" && words[0] !== "motion") {
+        die(`wat ${cmd} visible|hidden <number or "text"> | url /path | title "text" | dialog "message" | size N | name N | contrast <number or "text"> | zoom | motion [number or "text"]`);
+      }
       const out = await call(as, cmd, { what: words[0], value: words.slice(1).join(" ") });
+      // A measured check says what it found, and where its screenshot is, even when it is refused
+      if (typeof out.measured === "string") console.log(`measured: ${out.measured}`);
+      for (const problem of (out.problems ?? []) as string[]) console.log(`  ${problem}`);
+      if (typeof out.screenshot === "string") console.log(`screenshot: ${relative(process.cwd(), out.screenshot)} (what was measured is ringed: green holds, red fails, amber not measured)`);
       if (out.error) die(`failed: ${out.error}`);
       console.log(`${cmd === "bug" ? "bug recorded" : "check recorded"} on the last step: ${JSON.stringify(out.oracle.check)}`);
       if (out.note) console.log(out.note);

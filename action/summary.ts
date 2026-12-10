@@ -116,6 +116,18 @@ export function plainReason(message: string): string {
   if (matcher === "toHaveCount" && field("Expected") === "0") return `${target} is still on the screen`;
   if (matcher === "toHaveURL") return `the page is ${code(unquote(field("Received string")))}, not the one recorded`;
   if (matcher === "toHaveTitle") return `the page title is ${code(unquote(field("Received")))}, not ${code(unquote(field("Expected")))}`;
+  // An accessibility check (expect.poll(...).toEqual([])): the problems it measured, as the diff lists them
+  if (/^expect\(received\)\.toEqual\(expected\)/.test(first)) {
+    const unquoted = (value: string): string => {
+      try {
+        return String(JSON.parse(value));
+      } catch {
+        return value.slice(1, -1);
+      }
+    };
+    const found = [...text.matchAll(/^\+\s+("(?:\\.|[^"\\])*"),?$/gm)].map((m) => unquoted(m[1] as string));
+    if (found.length) return found.map(code).join(", ");
+  }
   const action = /^locator\.(\w+): (.*)$/.exec(first);
   if (action) return `could not ${VERBS[action[1] as string] ?? action[1]} ${target}: ${code(action[2] as string)}`;
   const page = /^page\.goto: (.*)$/.exec(first)?.[1];
@@ -132,6 +144,13 @@ export function describeCheck(line: string): [string, string] | undefined {
   // compile.ts writes a url check as /^[^:]+:\/\/[^/]+<path>(#.*)?$/
   const path = /\.toHaveURL\(\/\^\[\^:\]\+:\\\/\\\/\[\^\/\]\+(.*?)(?:\(#\.\*\)\?)?\$\//.exec(line)?.[1];
   if (path !== undefined) return ["the page", code(path.replace(/\\(.)/g, "$1"))];
+  // The accessibility checks compile.ts writes as expect.poll(() => problems(<locator>, <measure>))
+  if (/\bproblems\(.*, targetSize\)/.test(line)) return [describeLocator(line), "at least 24 x 24 px"];
+  if (/\bproblems\(.*, accessibleName\)/.test(line)) return [describeLocator(line), "named, not only by a placeholder"];
+  if (/\bproblems\(.*, textContrast\)/.test(line)) return [describeLocator(line), "readable, with enough contrast"];
+  if (/\bproblemsAtZoom\(page\)/.test(line)) return ["the page at 200% zoom", "free of sideways scrolling and of cut or overlapping content"];
+  if (/\bproblemsWithReducedMotion\(page\)/.test(line)) return ["the page with reduced motion", "still"];
+  if (/\bproblemsWithReducedMotion\(page, /.test(line)) return [`${describeLocator(line)} with reduced motion`, "still"];
   return undefined;
 }
 

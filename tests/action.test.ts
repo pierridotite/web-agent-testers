@@ -131,7 +131,7 @@ test("the engines: the persona's, unless the browsers input lists them; phone te
     files.filter((file) => project?.[key]?.some((re) => re.test(file))).map((file) => basename(file));
   const own = projectsFor(files, [], devices);
   assert.deepEqual(own.map((p) => [p.name, p.use.browserName, names(p, "testMatch")]), [
-    ["chromium", "chromium", ["amelie-share-a-photo.spec.ts", "arjun-subscribe.spec.ts", "nadia-buy-assam.spec.ts", "nadia-rank-teas.spec.ts", "nadia-read-the-terms.spec.ts"]],
+    ["chromium", "chromium", ["amelie-share-a-photo.spec.ts", "arjun-subscribe.spec.ts", "nadia-buy-assam.spec.ts", "nadia-rank-teas.spec.ts", "nadia-read-the-terms.spec.ts", "nadia-sign-up-for-news.spec.ts"]],
     ["firefox", "firefox", ["ines-buy-rooibos.spec.ts"]],
     ["webkit", "webkit", ["paul-choose-delivery.spec.ts", "tom-gift-card.spec.ts"]],
   ]);

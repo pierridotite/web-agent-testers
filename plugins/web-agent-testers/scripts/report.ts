@@ -42,6 +42,8 @@ export interface LogLine {
   oracle?: string;
   check?: Check;
   observed?: string;
+  /** What a measured check (an accessibility check) found. */
+  measured?: string;
   path?: string;
   trace?: string;
   test?: string;
@@ -221,7 +223,7 @@ export function readLog(file: string): LogLine[] | undefined {
   return lines;
 }
 
-const LOG_TEXTS = ["at", "target", "error", "url", "title", "screenshot", "step", "oracle", "observed", "path", "trace", "test"] as const;
+const LOG_TEXTS = ["at", "target", "error", "url", "title", "screenshot", "step", "oracle", "observed", "measured", "path", "trace", "test"] as const;
 
 function readTrace(dir: string, file: string): TraceInfo {
   const raw = readJson(join(dir, file));
@@ -330,6 +332,16 @@ export function describeCheck(c: Check | undefined): string {
       return `the page title is ${quote(c.text)}`;
     case "dialog":
       return `the last dialog said ${quote(c.message)}`;
+    case "targetSize":
+      return `${describeTarget(c.target)} is at least 24 x 24 px`;
+    case "accessibleName":
+      return `${describeTarget(c.target)} has a name, not only a placeholder`;
+    case "textContrast":
+      return `the text of ${describeTarget(c.target)} has enough contrast`;
+    case "zoom":
+      return "at 200% zoom, the page does not scroll sideways and nothing is cut off or drawn over a text";
+    case "reducedMotion":
+      return `with reduced motion, nothing moves ${c.target ? `in ${describeTarget(c.target)}` : "on the page"}`;
     default:
       return `a check (${String((c as Json).kind)})`;
   }
@@ -454,7 +466,8 @@ function pathsFromLog(dir: string, persona: string, lines: LogLine[], traces: Tr
     }
     if (line.command === "expect" || line.command === "bug") {
       const last = frames[frames.length - 1];
-      if (line.ok && last) last.checks.push({ text: line.check ? describeCheck(line.check) : `${String(line.args.what ?? "")} ${String(line.args.value ?? "")}`.trim(), bug: line.command === "bug", id: str(line.oracle) });
+      const text = line.check ? describeCheck(line.check) : `${String(line.args.what ?? "")} ${String(line.args.value ?? "")}`.trim();
+      if (line.ok && last) last.checks.push({ text: line.measured ? `${text} (measured: ${line.measured})` : text, bug: line.command === "bug", id: str(line.oracle) });
       continue;
     }
     if (line.command === "stop" || line.command === "save") continue;
@@ -611,7 +624,7 @@ function checkWords(c: Check | undefined): string | undefined {
   if (c.kind === "url") return typeof c.path === "string" && c.path.length > 1 ? c.path : undefined;
   if (c.kind === "title") return typeof c.text === "string" ? c.text : undefined;
   if (c.kind === "dialog") return typeof c.message === "string" ? c.message : undefined;
-  const t = isObject(c.target) ? (c.target as Json) : {};
+  const t = "target" in c && isObject(c.target) ? (c.target as Json) : {};
   for (const key of ["text", "name", "label", "placeholder", "testId"]) if (typeof t[key] === "string") return t[key] as string;
   return undefined;
 }
@@ -733,9 +746,13 @@ function addLogScreens(dir: string, personas: PersonaRun[]): void {
     let shot: string | undefined;
     const seen: { oracle: string; shot: string }[] = [];
     for (const line of p.log ?? []) {
-      if (line.screenshot && SCREENSHOT.test(line.screenshot)) shot = `runs/${p.id}/${line.screenshot}`;
+      const own = line.screenshot && SCREENSHOT.test(line.screenshot) ? `runs/${p.id}/${line.screenshot}` : undefined;
+      // A measured check rings what it measured on a screenshot of its own: the proof of that check only
+      const check = line.command === "expect" || line.command === "bug";
+      if (own && !check) shot = own;
       if (line.command === "start") seen.length = 0;
-      if (line.command === "bug" && line.ok && line.oracle && shot) seen.push({ oracle: line.oracle, shot });
+      const proof = check ? (own ?? shot) : shot;
+      if (line.command === "bug" && line.ok && line.oracle && proof) seen.push({ oracle: line.oracle, shot: proof });
       if (line.command === "save" && line.ok) {
         const trace = p.traces.find((t) => t.file === line.trace) ?? p.traces.find((t) => t.id === `${p.id}-${str(line.path) ?? ""}`);
         for (const s of seen) {

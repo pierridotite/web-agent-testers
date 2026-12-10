@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
-import { writeReport } from "../plugins/web-agent-testers/scripts/report.ts";
+import { describeCheck, writeReport } from "../plugins/web-agent-testers/scripts/report.ts";
 
 const FIXTURE = join(import.meta.dirname, "fixtures", "run");
 const WAT = join(import.meta.dirname, "../plugins/web-agent-testers/scripts/wat.ts");
@@ -198,6 +198,18 @@ test("without REPORT.md, the findings come from the testers' reports, the first 
     ],
     "findings",
   );
+});
+
+test("an accessibility check reads as a sentence: what had to be true on the page", () => {
+  const sentences = [
+    [{ kind: "targetSize", target: { role: "button", name: "Subscribe" } }, 'button "Subscribe" is at least 24 x 24 px'],
+    [{ kind: "accessibleName", target: { role: "textbox", name: "Email for the receipt" } }, 'textbox "Email for the receipt" has a name, not only a placeholder'],
+    [{ kind: "textContrast", target: { text: "Assam" } }, 'the text of "Assam" has enough contrast'],
+    [{ kind: "zoom" }, "at 200% zoom, the page does not scroll sideways and nothing is cut off or drawn over a text"],
+    [{ kind: "reducedMotion" }, "with reduced motion, nothing moves on the page"],
+    [{ kind: "reducedMotion", target: { text: "Loading" } }, 'with reduced motion, nothing moves in "Loading"'],
+  ] as const;
+  for (const [check, words] of sentences) assert.equal(describeCheck(check), words);
 });
 
 test("the pages open in Chromium with no console error and no broken image, in light, in dark and on a phone", async () => {

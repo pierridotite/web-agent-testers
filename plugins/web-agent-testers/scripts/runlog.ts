@@ -12,6 +12,8 @@
  *   url, title     the page after the command
  *   screenshot     the file name of the screen taken after it, in the same folder
  *   step           the id of the trace step it recorded; expect and bug add oracle, check, observed
+ *   measured, problems   for an accessibility check (size, name, contrast, zoom, motion): what it
+ *                  measured, and why it does not hold; its screenshot rings what it measured
  *   path, trace, test   for save: the path name and the files written, relative to <out>
  *   events, flags  what went wrong since the previous screen, and counts of what the list flagged
  *   dialog         the dialog the page shows after the command and waits to be answered: type, message
@@ -135,6 +137,8 @@ export class RunLog {
     const oracle = out.oracle as { id: string; check: unknown; observed?: string } | undefined;
     if (oracle && last) Object.assign(entry, { step: last.id, oracle: oracle.id, check: oracle.check, observed: oracle.observed ?? "held" });
     else if (last && last !== this.lastStep && cmd.do !== "save") entry.step = last.id; // save opens the next path: its first step is not this path's
+    if (typeof out.measured === "string") entry.measured = out.measured;
+    if (Array.isArray(out.problems) && out.problems.length) entry.problems = out.problems;
     this.lastStep = last;
     if (cmd.do === "save" && ok && typeof out.trace === "string") {
       // The test is the one `wat save` compiles from the trace next (named like it, in tests/)
