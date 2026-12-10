@@ -1,6 +1,6 @@
 /**
- * Makes the JSON reports that tests/summary.test.ts reads, from real replays of the demo
- * paths with the GitHub Action's config:
+ * Makes the JSON reports that tests/summary.test.ts reads, from real replays of two demo
+ * paths (arjun-subscribe, nadia-buy-assam) with the GitHub Action's config:
  *   report-demo.json         the demo shop as it is, each path on its persona's engine:
  *                            both pass, the cart counter is a known bug
  *   report-demo-broken.json  a broken copy of the shop, on Chromium and WebKit: the cart
@@ -29,13 +29,16 @@ function breakShop(dir: string): void {
   writeFileSync(cart, readFileSync(cart, "utf8").replace("Thank you! Your order is on its way.", "Thanks, your order is on its way."));
 }
 
-/** Replays examples/tests on a copy of the shop with the action's config, and returns the JSON report. */
+/** The paths the summary tests are about: examples/tests has more, which would change the counts. */
+const PATHS = ["arjun-subscribe", "nadia-buy-assam"];
+
+/** Replays the two paths on a copy of the shop with the action's config, and returns the JSON report. */
 async function replay(site: string, browsers: string): Promise<string> {
   const server = await serveDemo(port, site);
   const output = mkdtempSync(join(work, "out-"));
   try {
     const cli = join(ROOT, "node_modules/@playwright/test/cli.js");
-    const child = spawn(process.execPath, [cli, "test", "--config", join(ROOT, "action/playwright.config.ts")], {
+    const child = spawn(process.execPath, [cli, "test", "--config", join(ROOT, "action/playwright.config.ts"), ...PATHS], {
       cwd: ROOT,
       env: { ...process.env, BASE_URL: `http://127.0.0.1:${port}`, EMAIL: "ci@example.com", WAT_TESTS: "examples/tests", WAT_BROWSERS: browsers, WAT_OUTPUT: output },
       stdio: "inherit",
