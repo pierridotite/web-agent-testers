@@ -9,11 +9,13 @@
  * The pages open from the disk: relative links, no server, no script, no font or image from
  * elsewhere, light and dark. Every text of the run folder comes from a site under test or
  * from an agent: it is escaped, never trusted as markup, and never turned into a link.
+ * The site map of the overview is drawn by sitemap.ts.
  */
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileToPlaywright } from "./compile.ts";
+import { buildMap, layoutMap, lineSample, lineStyle, mapSvg, type SiteMap } from "./sitemap.ts";
 import type { Action, Check, Target, Text } from "./trace.ts";
 
 const PLUGIN = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -887,6 +889,31 @@ tbody tr:last-child td { border-bottom: 0; }
 td ul { margin: 0; padding-left: 18px; }
 td code { white-space: nowrap; overflow-wrap: normal; }
 .empty { color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin: 0 0 12px; padding: 0; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sample { flex: none; }
+.sample .line, .sitemap .line { fill: none; stroke: var(--c); stroke-linejoin: round; }
+.sample .tip, .sitemap marker path, .sitemap .tag circle { fill: var(--c); }
+.map-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.sitemap { display: block; max-width: none; }
+.sitemap .halo { fill: none; stroke: var(--panel); stroke-linejoin: round; }
+.sitemap .screen-card { fill: var(--panel-2); stroke: var(--line); }
+.sitemap .thumb { fill: none; stroke: var(--line); }
+.sitemap .noshot { fill: var(--panel); stroke: var(--line); stroke-dasharray: 3 3; }
+.sitemap text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--text); }
+.sitemap .screen-path { font-size: 12.5px; font-weight: 600; }
+.sitemap .screen-title { font-size: 11px; fill: var(--muted); }
+.sitemap .tag text, .sitemap .more { font-size: 10.5px; }
+.sitemap .more { fill: var(--muted); }
+.routes { margin: 12px 0 0; }
+.routes summary { cursor: pointer; color: var(--accent); width: max-content; max-width: 100%; }
+.routes summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.routes .table-wrap { margin-top: 10px; }
+td .sample { vertical-align: middle; margin-right: 6px; }
+.status { margin: 6px 0 0; }
+h3.sub { margin: 22px 0 0; }
+.list { margin: 8px 0 0; padding-left: 20px; }
+.list li { margin: 4px 0; overflow-wrap: anywhere; }
 @media (max-width: 720px) {
   main { padding: 18px 14px 40px; }
   h1 { font-size: 1.4rem; }
@@ -965,6 +992,81 @@ function testLink(t: TraceInfo): string {
   return `<a href="${fileUrl(t.test)}"><code>${esc(t.test)}</code></a>${status}`;
 }
 
+/** Whether the compiled test of a bug's path reports it as a known bug, on every replay until it is fixed. */
+const inTest = (b: Bug): boolean => !!b.trace.test && !!b.trace.testContent?.includes(`knownBug(${JSON.stringify(b.oracleId)}`);
+
+function testBadge(f: Finding): string {
+  if (f.bugs.some(inTest)) return `<span class="badge ok">Has a test</span>`;
+  return f.bugs.length ? `<span class="badge warn">Bug recorded, no test file</span>` : `<span class="badge warn">No test yet</span>`;
+}
+
+/** The test that reports a bug, or what to run to write it. */
+function bugTest(b: Bug): string {
+  return inTest(b)
+    ? `<a href="${fileUrl(b.trace.test as string)}"><code>${esc(b.trace.test)}</code></a> <span class="muted">(${esc(b.oracleId)})</span>`
+    : `<span class="badge warn">No test file</span>run <code>wat compile ${esc(b.trace.file)}</code>`;
+}
+
+/**
+ * Which findings a test guards. A finding has a test when the tester recorded it with
+ * `wat bug` on a path that was saved: that path's test reports it as a known bug. A finding
+ * that is only in a report has no test yet.
+ */
+function coverageHtml(run: Run): string {
+  const linked = new Set(run.findings.flatMap((f) => f.bugs));
+  const others = run.traces.flatMap((t) => t.bugs).filter((b) => !linked.has(b));
+  if (!run.findings.length && !others.length) return `<p class="empty">No finding and no bug recorded.</p>`;
+  const tested = run.findings.filter((f) => f.bugs.some(inTest)).length;
+  const rows = run.findings.map((f, i) => {
+    const status = f.bugs.length ? `${testBadge(f)}<ul>${f.bugs.map((b) => `<li>${bugTest(b)}</li>`).join("")}</ul>` : testBadge(f);
+    const who = f.personas
+      .map((id) => personaOf(run, id))
+      .filter((p): p is PersonaRun => !!p)
+      .map((p) => `<a href="${esc(p.page)}">${esc(p.id)}</a>`);
+    return `<tr><td>${f.rank}</td><td><a href="#finding-${i + 1}">${inline(f.title)}</a></td><td>${who.join(", ") || '<span class="muted">not said</span>'}</td><td>${status}</td></tr>`;
+  });
+  const table = run.findings.length
+    ? `<p>${tested} of ${plural(run.findings.length, "finding", "findings")} ${tested === 1 ? "has" : "have"} a test. A finding has one when the tester recorded it with <code>wat bug</code> on a path that was saved: the path's test reports it as a known bug on every replay, until it is fixed. For one with no test yet, record the check that fails with <code>wat bug</code> on the step where the problem shows, then <code>wat save</code> the path.</p>
+<div class="table-wrap" role="region" aria-label="Findings and their tests" tabindex="0"><table>
+<thead><tr><th scope="col">#</th><th scope="col">Finding</th><th scope="col">Seen by</th><th scope="col">Test</th></tr></thead>
+<tbody>${rows.join("\n")}</tbody>
+</table></div>`
+    : "";
+  const extra = others.length
+    ? `<h3 class="sub">Known bugs that no finding names</h3>
+<ul class="list">${others.map((b) => `<li>${esc(describeCheck(b.check))}, in ${esc(b.persona)}'s path <code>${esc(b.trace.name)}</code>, step ${b.stepNumber}: ${bugTest(b)}</li>`).join("")}</ul>`
+    : "";
+  return `${table}${extra}`;
+}
+
+/** The site map, its legend, and the routes in words for those who do not see it. */
+function mapHtml(run: Run, map: SiteMap): string {
+  if (!map.screens.length) {
+    return `<p class="empty">No site map: it is drawn from the run log of each persona (<code>runs/&lt;persona&gt;/log.jsonl</code>), and this run has none.</p>`;
+  }
+  const label = new Map(map.screens.map((s) => [s.key, s.label]));
+  const legend = map.personas.map((mp) => {
+    const p = personaOf(run, mp.id);
+    return `<li>${lineSample(mp.slot)}<span><a href="${esc(p?.page ?? "")}">${esc(mp.id)}</a> <span class="muted">${esc([p?.device, lineStyle(mp.slot).name].filter(Boolean).join(", "))}</span></span></li>`;
+  });
+  const routes = map.routes.map((r) => {
+    const mp = map.personas.find((x) => x.id === r.persona);
+    return `<tr><td>${mp ? lineSample(mp.slot) : ""}${esc(r.persona)}</td><td>${r.saved ? `<code>${esc(r.label)}</code>` : esc(r.label)}</td><td>${r.screens.map((k) => esc(label.get(k) ?? k)).join(" → ")}</td></tr>`;
+  });
+  return `<p class="muted">Each card is a screen: a page of the site, by its address without the query. Each line is the route of one persona, in its colour and dash, with an arrow at the end of each move. Columns count the moves from the start page.</p>
+<ul class="legend" aria-label="Personas on the map">${legend.join("")}</ul>
+<div class="map-wrap" role="region" aria-label="Site map" tabindex="0">
+${mapSvg(map, layoutMap(map), fileUrl)}
+</div>
+${map.left.length ? `<p class="muted">Not on the map: ${map.left.map((l) => `${esc(l.id)} (${esc(l.reason)})`).join(", ")}.</p>` : ""}
+<details class="routes"><summary>The routes in words</summary>
+<div class="table-wrap" role="region" aria-label="The routes in words" tabindex="0"><table>
+<thead><tr><th scope="col">Persona</th><th scope="col">Path</th><th scope="col">Screens, in order</th></tr></thead>
+<tbody>${routes.join("\n")}</tbody>
+</table></div>
+</details>`;
+}
+
 /** One problem, with its proof: the screenshots it names (or those of its bugs) and the checks that failed. */
 function findingHtml(run: Run, f: Finding, id: string, withPersonas: boolean): string {
   const screens = f.screens.length ? f.screens : [...new Set(f.bugs.flatMap((b) => b.screens))].filter((s) => existsSync(join(run.dir, s)));
@@ -985,7 +1087,7 @@ function findingHtml(run: Run, f: Finding, id: string, withPersonas: boolean): s
 <div>
 <h3><span class="rank" aria-hidden="true">${f.rank}</span><span>${inline(f.title)}</span></h3>
 ${f.details.length ? `<p class="details">${f.details.map(inline).join("<br>")}</p>` : ""}
-${withPersonas && who.length ? `<p class="meta">Seen by ${who.join(", ")}</p>` : ""}${f.pages.length ? `<p class="meta">Page: ${f.pages.map(esc).join(", ")}</p>` : ""}
+<p class="meta status">${testBadge(f)}${withPersonas && who.length ? `Seen by ${who.join(", ")}` : ""}</p>${f.pages.length ? `<p class="meta">Page: ${f.pages.map(esc).join(", ")}</p>` : ""}
 ${failed.length ? `<ul class="checks">${failed.join("")}</ul>` : ""}
 </div>
 ${proofs.length ? `<div class="proofs">${proofs.join("")}</div>` : ""}
@@ -1015,9 +1117,12 @@ export function renderIndex(run: Run): string {
     day(run.date),
     `${plural(run.personas.length, "persona", "personas")}: ${devices || "none"}`,
   ].filter(Boolean);
+  const map = buildMap(run);
   const stats: [string, number][] = [
     ["personas", run.personas.length],
+    ...(map.screens.length ? [["screens", map.screens.length] as [string, number]] : []),
     ["findings", run.findings.length],
+    ["findings with a test", run.findings.filter((f) => f.bugs.some(inTest)).length],
     ["paths saved as tests", paths],
     ["screenshots", shots],
   ];
@@ -1049,9 +1154,17 @@ ${p.profile ? `<p class="profile">${esc(p.profile)}</p>` : ""}
 <h2 id="personas">Personas</h2>
 ${personas.length ? `<ul class="cards">${personas.join("\n")}</ul>` : `<p class="empty">No persona in <code>runs/</code>.</p>`}
 </section>
+<section aria-labelledby="map">
+<h2 id="map">Site map</h2>
+${mapHtml(run, map)}
+</section>
 <section aria-labelledby="findings">
 <h2 id="findings">Findings, most serious first</h2>
 ${findings}
+</section>
+<section aria-labelledby="coverage">
+<h2 id="coverage">Findings and their tests</h2>
+${coverageHtml(run)}
 </section>
 <section aria-labelledby="tests">
 <h2 id="tests">Paths saved as tests</h2>
