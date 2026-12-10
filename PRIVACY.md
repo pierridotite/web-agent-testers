@@ -14,5 +14,7 @@ web-agent-testers collects no data. There is no server, no analytics and no acco
 - A value typed with `--secret NAME` is read from your environment. Traces, tests and run
   logs keep the name only.
 - Replaying the compiled tests calls no model.
+- `wat cost` reads Claude Code's transcript of a session on your machine, prints token counts
+  and a cost, and sends nothing.
 
 Questions: open an issue at https://github.com/pierridotite/web-agent-testers/issues

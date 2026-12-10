@@ -1,0 +1,31 @@
+# TODOMVC_URL=http://127.0.0.1:4406 npm run flaky -- 20
+# 10 December 2026, 2 workers, on a 4-CPU machine shared with other jobs (load 12 to 15).
+# The whole command took 486 s. Output as printed:
+
+> web-agent-testers@0.1.0 flaky
+> node tests/flaky.ts 20
+
+
+Running 160 tests using 2 workers
+················································································
+················································································
+  160 passed (4.5m)
+
+Demo shop: each path replayed 20 times per engine, in 270 s
+  arjun-subscribe   chromium 20/20  webkit 20/20
+  ines-buy-rooibos  chromium 20/20  webkit 20/20  firefox 20/20  (known bug reported in 60 of 60)
+  nadia-buy-assam   chromium 20/20  webkit 20/20  firefox 20/20  (known bug reported in 60 of 60)
+
+Running 200 tests using 2 workers
+················································································
+················································································
+········································
+  200 passed (3.6m)
+
+TodoMVC: each path replayed 20 times per engine, in 215 s
+  amelie-remove-an-item   chromium 20/20  webkit 20/20
+  arjun-clear-everything  chromium 20/20  webkit 20/20
+  nadia-drop-a-task       chromium 20/20  webkit 20/20  firefox 20/20
+  nadia-plan-the-week     chromium 20/20  webkit 20/20  firefox 20/20
+
+No replay failed.

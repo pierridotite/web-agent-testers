@@ -1,0 +1,13 @@
+$ wat cost ~/.claude/projects/<run folder>/b755da4f-efa8-414c-9323-12225417b14c.jsonl
+Session b755da4f-efa8-414c-9323-12225417b14c, started 2026-12-10 02:39 UTC, 86 s from its first line to its last
+
+Who          Model              Turns  Input  Output  Cache read  Cache write  Time  Cost (USD)
+coordinator  claude-opus-5-5        9     18   5,609     279,908       24,128  86 s      0.3613
+ines         claude-sonnet-5-5      7     14   1,805      43,797       11,827  32 s      0.0520
+tom          claude-sonnet-5-5      9     18   1,657      61,585        4,906  29 s      0.0350
+lena         claude-sonnet-5-5      8     16   1,649      55,801        5,312  45 s      0.0354
+Total                              33     66  10,720     441,091       46,173  86 s      0.4837
+
+A turn is one reply of the model. Time runs from the first line of each transcript to its last; the testers run at the same time.
+Cache writes: 22,045 tokens kept 5 minutes, 24,128 kept 1 hour.
+The cost is an estimate from Anthropic's list prices of 2026-12-10 (USD per million tokens, in scripts/cost.ts); a Claude plan bills in its own way.
