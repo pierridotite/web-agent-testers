@@ -1,0 +1,132 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-fast-buy",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Add Sencha to cart"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Cart (1)"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Taps the first add button he sees",
+      "evidence": {
+        "screen": "runs/arjun/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "cart-link"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sencha, 50 g"
+            }
+          }
+        }
+      ],
+      "intent": "Goes straight to the cart",
+      "evidence": {
+        "screen": "runs/arjun/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "Email for the receipt"
+        },
+        "text": "arjun@example.com"
+      },
+      "checkpoints": [],
+      "intent": "Types an email for the receipt",
+      "evidence": {
+        "screen": "runs/arjun/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Place order"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Thank you! Your order is on its way."
+            }
+          }
+        }
+      ],
+      "intent": "Places the order",
+      "evidence": {
+        "screen": "runs/arjun/005.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4409"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T02:38:55.683Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

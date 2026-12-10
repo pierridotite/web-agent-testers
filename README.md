@@ -67,6 +67,8 @@ nobody planted: after "Add to cart", the confirmation is below the fold and noth
 screen changes. In Firefox, ines recorded the cart counter bug too. The three paths are in
 [examples/](examples/) and replay in CI.
 
+A whole run of nadia, tom and arjun on the demo shop, as `wat report` shows it: [docs/demo-report/report/index.html](docs/demo-report/report/index.html) (open it from a clone: GitHub shows HTML files as code).
+
 </details>
 
 ## What it does

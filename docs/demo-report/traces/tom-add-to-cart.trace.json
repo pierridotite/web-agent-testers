@@ -1,0 +1,90 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-add-to-cart",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/006.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Add Sencha to cart"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Cart (1)"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Takes the first tea, no time to compare",
+      "evidence": {
+        "screen": "runs/tom/007.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "cart-link"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Sencha, 50 g"
+            }
+          }
+        }
+      ],
+      "intent": "Nothing changed on screen: checks the cart",
+      "evidence": {
+        "screen": "runs/tom/008.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4409"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T02:38:32.622Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

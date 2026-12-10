@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>tom: test report</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f6f8; --panel: #fff; --panel-2: #eef0f3; --line: #d9dde3;
+  --text: #16191e; --muted: #555e6b; --accent: #1f5fd6;
+  --bad: #b42331; --bad-bg: #fbe9eb; --ok: #0f7a3d; --ok-bg: #e6f4ec; --warn: #8a5a00; --warn-bg: #fbf1dc;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 2px 12px rgba(16, 24, 40, .05);
+  --p1: #257de0; --p2: #f47230; --p3: #00b894; --p4: #f2a600; --p5: #ee7fac; --p6: #008a17; --p7: #6a4ce2; --p8: #ec4647; --px: #6b7686;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0e1013; --panel: #16191e; --panel-2: #1c2026; --line: #2a2f37;
+    --text: #e8ebf0; --muted: #9aa3b0; --accent: #7aa7ff;
+    --bad: #ff8a95; --bad-bg: #3a1d22; --ok: #3ecf8e; --ok-bg: #14322a; --warn: #f5a524; --warn-bg: #3a2c12;
+    --shadow: none;
+    --p1: #338ced; --p2: #e76624; --p3: #00a888; --p4: #d28e05; --p5: #e24d8b; --p6: #0aac23; --p7: #9887ef; --p8: #eb6263; --px: #8b94a1;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code { font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--panel-2); border-radius: 4px; padding: 1px 4px; overflow-wrap: anywhere; }
+h1, h2, h3 { line-height: 1.25; margin: 0; }
+h1 { font-size: 1.75rem; overflow-wrap: anywhere; }
+h2 { font-size: 1.2rem; margin: 40px 0 14px; }
+h3 { font-size: 1rem; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--panel); color: var(--accent); padding: 8px 12px; border-radius: 8px; z-index: 2; }
+.skip:focus { top: 10px; }
+.top { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; }
+.logo { flex: none; }
+.top nav ul { display: flex; flex-wrap: wrap; gap: 4px 6px; list-style: none; margin: 0; padding: 0; }
+.top nav a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 14px; text-decoration: none; color: var(--text); }
+.top nav a:hover { background: var(--panel-2); }
+.top nav a[aria-current] { background: var(--panel-2); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: .85rem; }
+.eyebrow { margin: 0 0 6px; color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.lead { margin: 8px 0 0; color: var(--muted); max-width: 72ch; }
+.muted { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 20px 0 0; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow); }
+.stat dd { margin: 0; font-size: 1.6rem; font-weight: 650; line-height: 1.2; }
+.stat dt { color: var(--muted); font-size: .85rem; }
+.stats .stat { display: flex; flex-direction: column-reverse; }
+.swatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--px); vertical-align: 1px; }
+.p1 { --c: var(--p1); } .p2 { --c: var(--p2); } .p3 { --c: var(--p3); } .p4 { --c: var(--p4); }
+.p5 { --c: var(--p5); } .p6 { --c: var(--p6); } .p7 { --c: var(--p7); } .p8 { --c: var(--p8); } .px { --c: var(--px); }
+.swatch[class*=" p"] { background: var(--c); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); display: flex; gap: 12px; }
+.card .shot { flex: none; width: 96px; }
+.card .shot.portrait { width: 56px; }
+.card h3 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.card p { margin: 4px 0 0; font-size: .9rem; }
+.card .profile { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.shot { display: block; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.finding { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+.finding h3 { display: flex; gap: 10px; align-items: baseline; font-size: 1.05rem; }
+.rank { flex: none; display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--panel-2); font-size: .85rem; font-weight: 700; }
+.finding p { margin: 8px 0 0; }
+.details { overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.proofs { display: flex; gap: 10px; align-items: flex-start; }
+.proofs figure { margin: 0; width: 260px; }
+.proofs figure.portrait { width: 104px; }
+.proofs figcaption { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+.checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.checks li { font-size: .9rem; overflow-wrap: anywhere; }
+.badge { display: inline-block; font-size: .75rem; font-weight: 650; line-height: 1.5; padding: 0 7px; border-radius: 9px; margin-right: 6px; white-space: nowrap; }
+.badge.bad { color: var(--bad); background: var(--bad-bg); }
+.badge.ok { color: var(--ok); background: var(--ok-bg); }
+.badge.warn { color: var(--warn); background: var(--warn-bg); }
+.badge.plain { color: var(--muted); background: var(--panel-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 18px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.path { margin: 0 0 24px; }
+.path h3 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 1.05rem; }
+.path .meta { margin: 4px 0 10px; }
+.strip { display: flex; gap: 14px; overflow-x: auto; list-style: none; margin: 0; padding: 4px 2px 14px; scroll-snap-type: x proximity; }
+.frame { flex: none; width: 300px; scroll-snap-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: var(--shadow); }
+.frame.portrait { width: 196px; }
+.frame.text { width: 220px; }
+.frame .act { margin: 8px 2px 0; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+.frame .num { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: 10px; background: var(--panel-2); font-size: .75rem; }
+.frame p { margin: 4px 2px 0; font-size: .85rem; overflow-wrap: anywhere; }
+.frame .why { font-style: italic; color: var(--muted); }
+.frame .checks { margin: 6px 2px 0; }
+.frame .checks li { font-size: .82rem; }
+.frame .error { color: var(--bad); }
+.frame .noshot { display: grid; place-items: center; min-height: 80px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); font-size: .85rem; padding: 8px; text-align: center; }
+.events { list-style: none; margin: 6px 2px 0; padding: 0; font-size: .8rem; color: var(--muted); }
+.events li { overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td ul { margin: 0; padding-left: 18px; }
+td code { white-space: nowrap; overflow-wrap: normal; }
+.empty { color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin: 0 0 12px; padding: 0; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sample { flex: none; }
+.sample .line, .sitemap .line { fill: none; stroke: var(--c); stroke-linejoin: round; }
+.sample .tip, .sitemap marker path, .sitemap .tag circle { fill: var(--c); }
+.map-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.sitemap { display: block; max-width: none; }
+.sitemap .halo { fill: none; stroke: var(--panel); stroke-linejoin: round; }
+.sitemap .screen-card { fill: var(--panel-2); stroke: var(--line); }
+.sitemap .thumb { fill: none; stroke: var(--line); }
+.sitemap .noshot { fill: var(--panel); stroke: var(--line); stroke-dasharray: 3 3; }
+.sitemap text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--text); }
+.sitemap .screen-path { font-size: 12.5px; font-weight: 600; }
+.sitemap .screen-title { font-size: 11px; fill: var(--muted); }
+.sitemap .tag text, .sitemap .more { font-size: 10.5px; }
+.sitemap .more { fill: var(--muted); }
+.routes { margin: 12px 0 0; }
+.routes summary { cursor: pointer; color: var(--accent); width: max-content; max-width: 100%; }
+.routes summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.routes .table-wrap { margin-top: 10px; }
+td .sample { vertical-align: middle; margin-right: 6px; }
+.status { margin: 6px 0 0; }
+h3.sub { margin: 22px 0 0; }
+.list { margin: 8px 0 0; padding-left: 20px; }
+.list li { margin: 4px 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  main { padding: 18px 14px 40px; }
+  h1 { font-size: 1.4rem; }
+  .top { padding: 10px 14px; }
+  .finding { grid-template-columns: minmax(0, 1fr); }
+  .proofs figure { width: 200px; }
+  .proofs figure.portrait { width: 90px; }
+  .frame { width: 250px; }
+  .frame.portrait { width: 168px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts dd { margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the report</a>
+<header class="top">
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 96 96" width="28" height="28" aria-hidden="true" focusable="false"><rect x="1" y="1" width="94" height="94" rx="22" fill="#18181B" stroke="#3F3F46" stroke-width="2"/><rect x="18" y="24" width="60" height="44" rx="6" fill="none" stroke="#fff" stroke-width="3.2"/><line x1="18" y1="35" x2="78" y2="35" stroke="#fff" stroke-width="3.2"/><path d="M55 44 L55 66 L60.5 60.8 L64.6 70 L68.6 68.2 L64.6 59.2 L72 58.6 Z" fill="#fff" stroke="#18181B" stroke-width="2" stroke-linejoin="round"/></svg><span>Test report</span></a>
+<nav aria-label="Pages of this report"><ul><li><a href="index.html">Overview</a></li><li><a href="nadia.html"><span class="swatch p1"></span>nadia</a></li><li><a href="tom.html" aria-current="page"><span class="swatch p2"></span>tom</a></li><li><a href="arjun.html"><span class="swatch p3"></span>arjun</a></li></ul></nav>
+</header>
+<main id="main">
+<section aria-labelledby="title">
+<p class="eyebrow">Persona</p>
+<h1 id="title"><span class="swatch p2"></span> tom</h1>
+<p class="lead">Plumber, 46, checks websites on an old small iPhone between jobs, has little time.</p>
+<dl class="facts"><dt>Device</dt><dd>iPhone SE (webkit)</dd><dt>Language</dt><dd>en-GB</dd><dt>Settings</dt><dd>none</dd><dt>Goal</dt><dd>Find out what the site offers and how to get in touch, in under two minutes.</dd><dt>Run</dt><dd>10 December 2026, 02:37 to 02:38 UTC (1 min)</dd><dt>Commands</dt><dd>15 commands, 9 screenshots, 0 failed</dd></dl>
+</section>
+<section aria-labelledby="paths">
+<h2 id="paths">Paths, screen by screen</h2>
+
+<article class="path" aria-labelledby="path-1">
+<h3 id="path-1"><span class="muted">Path</span> <code>find-contact</code></h3>
+<p class="meta">5 screens · test: <a href="../tests/tom-find-contact.spec.ts"><code>tests/tom-find-contact.spec.ts</code></a> · <span class="badge bad">1 bug</span></p>
+<ol class="strip" tabindex="0" aria-label="Screens of the path find-contact, in order">
+<li class="frame portrait">
+<a class="shot portrait" href="../runs/tom/001.png"><img src="../runs/tom/001.png" alt="tom&#39;s screen after: Opens the site. Page: Pebble Tea - loose leaf tea" width="320" height="568"></a>
+<p class="act"><span class="num">1</span>Opens the site</p>
+<p class="meta">http://127.0.0.1:4409/</p>
+</li>
+<li class="frame portrait">
+<a class="shot portrait" href="../runs/tom/002.png"><img src="../runs/tom/002.png" alt="tom&#39;s screen after: Scrolls down. Page: Pebble Tea - loose leaf tea" width="320" height="568"></a>
+<p class="act"><span class="num">2</span>Scrolls down</p>
+<p class="why">“Looks for a phone number or an address at the bottom”</p><p class="meta">http://127.0.0.1:4409/</p>
+</li>
+<li class="frame portrait">
+<a class="shot portrait" href="../runs/tom/003.png"><img src="../runs/tom/003.png" alt="tom&#39;s screen after: Scrolls down. Page: Pebble Tea - loose leaf tea" width="320" height="568"></a>
+<p class="act"><span class="num">3</span>Scrolls down</p>
+<p class="why">“Still no contact: goes to the very bottom”</p><p class="meta">http://127.0.0.1:4409/</p><p class="meta">Flagged: 1 field with only a placeholder</p>
+</li>
+<li class="frame portrait">
+<a class="shot portrait" href="../runs/tom/004.png"><img src="../runs/tom/004.png" alt="tom&#39;s screen after: Scrolls down. Page: Pebble Tea - loose leaf tea" width="320" height="568"></a>
+<p class="act"><span class="num">4</span>Scrolls down</p>
+<p class="why">“Reads the footer”</p><p class="meta">http://127.0.0.1:4409/</p><ul class="checks"><li><span class="badge bad">Bug</span>&quot;Contact&quot; is visible: false when recorded</li></ul><p class="meta">Flagged: 1 field with only a placeholder</p>
+</li>
+<li class="frame portrait">
+<a class="shot portrait" href="../runs/tom/005.png"><img src="../runs/tom/005.png" alt="tom&#39;s screen after: Goes to /contact.html" width="320" height="568"></a>
+<p class="act"><span class="num">5</span>Goes to /contact.html</p>
+<p class="why">“Tries the usual address of a contact page”</p><p class="meta">http://127.0.0.1:4409/contact.html</p><ul class="events" aria-label="What went wrong since the screen before"><li>HTTP 404 http://127.0.0.1:4409/contact.html</li><li>console error: Failed to load resource: the server responded with a status of 404 (Not Found)</li></ul>
+</li>
+</ol>
+</article>
+<article class="path" aria-labelledby="path-2">
+<h3 id="path-2"><span class="muted">Path</span> <code>add-to-cart</code></h3>
+<p class="meta">3 screens · test: <a href="../tests/tom-add-to-cart.spec.ts"><code>tests/tom-add-to-cart.spec.ts</code></a> · <span class="badge bad">1 bug</span></p>
+<ol class="strip" tabindex="0" aria-label="Screens of the path add-to-cart, in order">
+<li class="frame portrait">
+<a class="shot portrait" href="../runs/tom/006.png"><img src="../runs/tom/006.png" alt="tom&#39;s screen after: Starts again from the start page. Page: Pebble Tea - loose leaf tea" width="320" height="568"></a>
+<p class="act"><span class="num">1</span>Starts again from the start page</p>
+<p class="meta">http://127.0.0.1:4409/</p>
+</li>
+<li class="frame portrait">
+<a class="shot portrait" href="../runs/tom/007.png"><img src="../runs/tom/007.png" alt="tom&#39;s screen after: Clicks button &quot;Add Sencha to cart&quot;. Page: Pebble Tea - loose leaf tea" width="320" height="568"></a>
+<p class="act"><span class="num">2</span>Clicks button &quot;Add Sencha to cart&quot;</p>
+<p class="why">“Takes the first tea, no time to compare”</p><p class="meta">http://127.0.0.1:4409/</p><ul class="checks"><li><span class="badge bad">Bug</span>&quot;Cart (1)&quot; is visible: false when recorded</li></ul>
+</li>
+<li class="frame portrait">
+<a class="shot portrait" href="../runs/tom/008.png"><img src="../runs/tom/008.png" alt="tom&#39;s screen after: Clicks link &quot;Cart (0)&quot;. Page: Your cart - Pebble Tea" width="320" height="568"></a>
+<p class="act"><span class="num">3</span>Clicks link &quot;Cart (0)&quot;</p>
+<p class="why">“Nothing changed on screen: checks the cart”</p><p class="meta">http://127.0.0.1:4409/cart.html</p><ul class="checks"><li><span class="badge ok">Check</span>&quot;Sencha, 50 g&quot; is visible</li></ul>
+</li>
+</ol>
+</article>
+</section>
+<section aria-labelledby="findings">
+<h2 id="findings">Findings</h2>
+<p class="muted">From the tester's report, <a href="../runs/tom/report.md"><code>runs/tom/report.md</code></a>, most serious first.</p>
+<ol class="findings"><li class="finding" id="finding-1">
+<div>
+<h3><span class="rank" aria-hidden="true">1</span><span>No way to contact the shop</span></h3>
+<p class="details">He scrolled the home page to the end: no phone number, no address, no link to a contact page. The footer only says the shop is made up. Then he tried /contact.html: the server answered HTTP 404 &quot;Not found&quot;, and the console showed &quot;Failed to load resource: the server responded with a status of 404 (Not Found)&quot;. Pages: http://127.0.0.1:4409/ and http://127.0.0.1:4409/contact.html, screenshots <code>004.png</code> and <code>005.png</code>. Sure. Recorded as a bug in find-contact.</p>
+<p class="meta status"><span class="badge ok">Has a test</span></p><p class="meta">Page: http://127.0.0.1:4409/, http://127.0.0.1:4409/contact.html</p>
+<ul class="checks"><li><span class="badge bad">Check that failed</span>&quot;Contact&quot; is visible, in tom's path <code>find-contact</code>, step 4 (<code>s4-visible-1</code>)</li></ul>
+</div>
+<div class="proofs"><figure class="portrait"><a class="shot portrait" href="../runs/tom/004.png"><img src="../runs/tom/004.png" alt="Screenshot 004.png of tom, the proof of: No way to contact the shop" width="320" height="568"></a><figcaption>tom, 004.png</figcaption></figure><figure class="portrait"><a class="shot portrait" href="../runs/tom/005.png"><img src="../runs/tom/005.png" alt="Screenshot 005.png of tom, the proof of: No way to contact the shop" width="320" height="568"></a><figcaption>tom, 005.png</figcaption></figure></div>
+</li>
+<li class="finding" id="finding-2">
+<div>
+<h3><span class="rank" aria-hidden="true">2</span><span>&quot;Add to cart&quot; changes nothing on his screen</span></h3>
+<p class="details">He tapped &quot;Add Sencha to cart&quot;: no message in view, and the header still said &quot;Cart (0)&quot;, so he could not tell if it worked. The message is below the fold on this small screen. Expected &quot;Cart (1)&quot; in the header. The cart page then listed &quot;Sencha, 50 g&quot;. Page: http://127.0.0.1:4409/, screenshot <code>007.png</code>. Sure. Recorded as a bug in add-to-cart.</p>
+<p class="meta status"><span class="badge ok">Has a test</span></p><p class="meta">Page: http://127.0.0.1:4409/</p>
+<ul class="checks"><li><span class="badge bad">Check that failed</span>&quot;Cart (1)&quot; is visible, in tom's path <code>add-to-cart</code>, step 2 (<code>s2-visible-1</code>)</li></ul>
+</div>
+<div class="proofs"><figure class="portrait"><a class="shot portrait" href="../runs/tom/007.png"><img src="../runs/tom/007.png" alt="Screenshot 007.png of tom, the proof of: &quot;Add to cart&quot; changes nothing on his screen" width="320" height="568"></a><figcaption>tom, 007.png</figcaption></figure></div>
+</li>
+<li class="finding" id="finding-3">
+<div>
+<h3><span class="rank" aria-hidden="true">3</span><span>The newsletter field has only a placeholder</span></h3>
+<p class="details">The screen list flagged it once it was in view: its only name is &quot;you@example.com&quot;. Page: http://127.0.0.1:4409/, screenshot <code>003.png</code>. Sure.</p>
+<p class="meta status"><span class="badge warn">No test yet</span></p><p class="meta">Page: http://127.0.0.1:4409/</p>
+
+</div>
+<div class="proofs"><figure class="portrait"><a class="shot portrait" href="../runs/tom/003.png"><img src="../runs/tom/003.png" alt="Screenshot 003.png of tom, the proof of: The newsletter field has only a placeholder" width="320" height="568"></a><figcaption>tom, 003.png</figcaption></figure></div>
+</li></ol>
+</section>
+<section aria-labelledby="tests">
+<h2 id="tests">Paths saved and their tests</h2>
+<div class="table-wrap" role="region" aria-label="Paths saved and their tests" tabindex="0"><table>
+<thead><tr><th scope="col">Path</th><th scope="col">Steps</th><th scope="col">Checks</th><th scope="col">Known bugs</th><th scope="col">Test</th></tr></thead>
+<tbody><tr><td><code>find-contact</code></td><td>5</td><td>0</td><td><ul><li>&quot;Contact&quot; is visible <span class="muted">(s4-visible-1)</span></li></ul></td><td><a href="../tests/tom-find-contact.spec.ts"><code>tests/tom-find-contact.spec.ts</code></a></td></tr>
+<tr><td><code>add-to-cart</code></td><td>3</td><td>1</td><td><ul><li>&quot;Cart (1)&quot; is visible <span class="muted">(s2-visible-1)</span></li></ul></td><td><a href="../tests/tom-add-to-cart.spec.ts"><code>tests/tom-add-to-cart.spec.ts</code></a></td></tr></tbody>
+</table></div>
+</section>
+</main>
+<footer>
+<p>Written by <code>wat report</code> (web-agent-testers) from the run folder <code>demo-report</code>. Screenshots are in <code>runs/</code>, traces in <code>traces/</code>, tests in <code>tests/</code>.</p>
+</footer>
+</body>
+</html>
