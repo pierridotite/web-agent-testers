@@ -1,0 +1,74 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ines-deploy-es",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ines",
+    "profile": "Teacher, 38, reads Spanish, prepares her lessons on the school's desktop computer, where Firefox is the only browser.",
+    "goal": "Do the main action end to end, and report anything that looks broken or does not respond in Firefox.",
+    "locale": "es-ES",
+    "context": {
+      "device": "Desktop Firefox"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/ines/005.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/es/guide/getting-started"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/ines/006.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Despliegue"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/es/guide/deploy"
+          }
+        }
+      ],
+      "intent": "desplegar",
+      "evidence": {
+        "screen": "runs/ines/007.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8104"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T02:40:25.078Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

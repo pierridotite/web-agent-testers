@@ -1,0 +1,232 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "lena-read-getting-started",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "lena",
+    "profile": "Architect, 52, reads German, gets dizzy from moving pages, reduced motion on.",
+    "goal": "Read the main pages fully, legal pages included, and check that nothing moves on its own.",
+    "locale": "de-DE",
+    "context": {
+      "device": "iPhone 15 Pro Max",
+      "reduceMotion": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/lena/004.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/guide/getting-started"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/lena/005.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/006.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/007.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/008.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/009.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/010.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/011.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/012.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/013.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "read on",
+      "evidence": {
+        "screen": "runs/lena/015.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/lena/016.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/lena/017.png"
+      }
+    },
+    {
+      "id": "s14",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/lena/018.png"
+      }
+    },
+    {
+      "id": "s15",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/lena/019.png"
+      }
+    },
+    {
+      "id": "s16",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s16-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Getting Started | VitePress"
+          }
+        },
+        {
+          "id": "s16-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Deployment Guide"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/lena/021.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8104"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T02:40:43.750Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

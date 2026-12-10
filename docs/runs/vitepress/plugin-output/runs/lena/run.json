@@ -1,0 +1,16 @@
+{
+  "persona": "lena",
+  "device": "iPhone 15 Pro Max",
+  "engine": "webkit",
+  "locale": "de-DE",
+  "site": "http://127.0.0.1:8104/",
+  "started": "2026-12-10T02:40:07.377Z",
+  "ended": "2026-12-10T02:40:45.945Z",
+  "commands": 30,
+  "screenshots": 22,
+  "failed": 2,
+  "paths": [
+    "language-menu",
+    "read-getting-started"
+  ]
+}

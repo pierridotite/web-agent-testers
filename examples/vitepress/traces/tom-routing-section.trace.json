@@ -1,0 +1,146 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-routing-section",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Menu"
+        }
+      },
+      "checkpoints": [],
+      "intent": "open menu to find routing",
+      "evidence": {
+        "screen": "runs/tom/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Guide"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Guide should lead to routing",
+      "evidence": {
+        "screen": "runs/tom/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Menu",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "intent": "sidebar menu for routing",
+      "evidence": {
+        "screen": "runs/tom/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Routing"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/guide/routing"
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/tom/005.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "On this page"
+        }
+      },
+      "checkpoints": [],
+      "intent": "open On this page",
+      "evidence": {
+        "screen": "runs/tom/006.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Route Rewrites"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/guide/routing#route-rewrites"
+          }
+        }
+      ],
+      "intent": "jump to Route Rewrites",
+      "evidence": {
+        "screen": "runs/tom/007.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8104"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T02:40:26.165Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

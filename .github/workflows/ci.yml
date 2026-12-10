@@ -116,3 +116,21 @@ jobs:
         run: npm run flaky -- 20 --workers 2
         env:
           TODOMVC_URL: http://127.0.0.1:8080
+
+  vitepress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - name: Build and serve the VitePress docs (pinned commit, about 75 s)
+        run: bash examples/vitepress/serve.sh "$RUNNER_TEMP/vitepress"
+      - name: Replay the four VitePress paths on Chromium and WebKit, and the two desktop ones on Firefox (no model)
+        run: npx playwright test --config examples/vitepress/playwright.config.ts --trace off
+        env:
+          BASE_URL: http://127.0.0.1:8104

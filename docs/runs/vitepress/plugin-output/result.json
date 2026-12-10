@@ -1,0 +1,70 @@
+{
+  "prompt": "/web-agent-testers:test-site http://127.0.0.1:8104/ ines tom lena\nThis is a local copy of the VitePress documentation (vitepress.dev), served for testing, with no accounts and no real data. ines reads Spanish and wants to switch the docs to Spanish with the language menu, then learn there how to create a VitePress site and deploy it; tom, on his small phone between jobs, wants to find the page on routing through the menu and jump to one of its sections with \"On this page\". lena reads German, which the site does not offer: she wants to see whether the language menu makes that clear, then read the Getting Started page to the end and check that nothing moves on its own.",
+  "budget_usd": 15,
+  "seconds": 88,
+  "claude_code_version": "2.1.341",
+  "results": [
+    {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 5,
+      "duration_ms": 13042,
+      "duration_api_ms": 87394,
+      "total_cost_usd": 0.4836944,
+      "written_at": "2026-12-10T02:41:19.771Z"
+    },
+    {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 1,
+      "duration_ms": 4426,
+      "duration_api_ms": 87394,
+      "total_cost_usd": 0.4836944,
+      "written_at": "2026-12-10T02:41:19.776Z"
+    },
+    {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 1,
+      "duration_ms": 4931,
+      "duration_api_ms": 87394,
+      "total_cost_usd": 0.4836944,
+      "written_at": "2026-12-10T02:41:19.776Z"
+    },
+    {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 4,
+      "duration_ms": 30109,
+      "duration_api_ms": 87394,
+      "total_cost_usd": 0.4836944,
+      "written_at": "2026-12-10T02:41:19.776Z"
+    }
+  ],
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 18,
+      "outputTokens": 5609,
+      "cacheReadInputTokens": 279908,
+      "cacheCreationInputTokens": 24128,
+      "thinkingTokens": 555,
+      "costUSD": 0.3612576
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 48,
+      "outputTokens": 5111,
+      "cacheReadInputTokens": 161183,
+      "cacheCreationInputTokens": 22045,
+      "thinkingTokens": 197,
+      "costUSD": 0.1224368
+    }
+  },
+  "subagent_stats": {
+    "spawned": 3,
+    "completed": 3,
+    "failed": 0,
+    "by_type": {
+      "web-agent-testers:web-tester": 3
+    }
+  }
+}

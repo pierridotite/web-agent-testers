@@ -34,6 +34,7 @@
 - The report's overview has a site map: one card per screen, and the route of each persona as a line of its own colour and dash, drawn from the run log. It also shows which findings have a test (a bug recorded on a saved path) and which have none yet.
 - `docs/demo-report/`: a run of nadia, tom and arjun on the demo shop, with their reports, traces, tests and screenshots, and the pages `wat report` wrote from them. The README links to it.
 - On pushes to main and by hand, CI replays every example path (demo shop and TodoMVC) 20 times on each engine: Chromium and WebKit, and Firefox for the desktop paths. `npm run flaky` repeats the measure and prints, per path and engine, how many replays passed.
+- A real run on the VitePress docs (`docs/runs/vitepress.md`): the plugin run by `claude -p` with ines, tom and lena, each finding checked by hand, its cost and time, and four paths that CI replays against the docs built at a pinned commit.
 
 First version.
 
