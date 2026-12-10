@@ -137,10 +137,15 @@ function show(state: Record<string, any>): void {
     if (e.focused) line += " (focused)";
     if (e.small) line += ` (small target ${e.w}x${e.h})`;
     if (e.placeholderOnly) line += " (no label: only a placeholder)";
+    if (e.frames?.length) line += ` (in frame ${e.frames.map((f: { title: string }) => (f.title ? `"${f.title}"` : "with no title")).join(" > ")})`;
     lines.push(line);
   }
+  const frames = (state.frames ?? []) as { title: string; src: string; readable: boolean }[];
+  for (const f of frames.filter((f) => !f.readable)) lines.push(`not listed: the iframe ${f.title ? `"${f.title}"` : "with no title"} (${f.src}) is from another origin`);
   const unnamed = (state.elements as any[]).filter((e) => e.kind !== "text" && !e.name);
   if (unnamed.length) lines.push(`accessibility: ${unnamed.length} control(s) with no name: ${unnamed.map((e) => `[${e.n}]`).join(" ")}`);
+  const untitled = frames.filter((f) => !f.title).length;
+  if (untitled) lines.push(`accessibility: ${untitled} iframe(s) with no title`);
   if (state.events?.length) lines.push("SINCE THE LAST SCREEN:", ...state.events.map((e: string) => `  ${e}`));
   console.log(lines.join("\n"));
 }

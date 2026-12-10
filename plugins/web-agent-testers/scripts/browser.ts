@@ -15,9 +15,9 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
-import { elementNumber, listElements } from "./page.js";
+import { elementNumber, frameOf, listElements } from "./page.js";
 import { RunLog } from "./runlog.ts";
-import { ADAPTER_ID, TRACE_SCHEMA, type Action, type Browser, type Check, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
+import { ADAPTER_ID, TRACE_SCHEMA, frameSelector, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface Settings {
   url: string;
@@ -46,6 +46,8 @@ interface ElementInfo {
   options?: string[];
   small: boolean;
   placeholderOnly: boolean;
+  /** The iframes the element is in, from the outermost: their attributes and place among their siblings. */
+  frames: { title: string; name: string; at: number }[];
 }
 
 /** Where Playwright is: WAT_PLAYWRIGHT, the project in the current folder, or the folder `wat setup` installs into. */
@@ -234,15 +236,51 @@ export class Recorder {
     else if (this.events.size < 40) this.events.set(key, [text.slice(0, 300), 0]);
   }
 
+  /** Where a locator looks: the tab, or inside the iframes a target is in, from the outermost. */
+  scope(frames: FrameRef[] = []): any {
+    let scope = this.page;
+    for (const f of frames) scope = f.nth === undefined ? scope.frameLocator(frameSelector(f)) : scope.locator(frameSelector(f)).nth(f.nth).contentFrame();
+    return scope;
+  }
+
   locatorFor(target: Target, values: Map<string, string> = new Map()): any {
     const t = (value: Text): string => (typeof value === "string" ? value : (values.get(value.param) ?? ""));
+    const scope = this.scope(target.frame);
     let loc: any;
-    if ("testId" in target) loc = this.page.getByTestId(target.testId);
-    else if ("role" in target) loc = target.name === undefined ? this.page.getByRole(target.role) : this.page.getByRole(target.role, { name: t(target.name), exact: true });
-    else if ("label" in target) loc = this.page.getByLabel(t(target.label), { exact: true });
-    else if ("placeholder" in target) loc = this.page.getByPlaceholder(t(target.placeholder), { exact: true });
-    else loc = this.page.getByText(t(target.text), { exact: true });
+    if ("testId" in target) loc = scope.getByTestId(target.testId);
+    else if ("role" in target) loc = target.name === undefined ? scope.getByRole(target.role) : scope.getByRole(target.role, { name: t(target.name), exact: true });
+    else if ("label" in target) loc = scope.getByLabel(t(target.label), { exact: true });
+    else if ("placeholder" in target) loc = scope.getByPlaceholder(t(target.placeholder), { exact: true });
+    else loc = scope.getByText(t(target.text), { exact: true });
     return target.nth === undefined ? loc : loc.nth(target.nth);
+  }
+
+  /**
+   * How a test finds the iframes element n is in, from the outermost: by title, by name, or by
+   * position, each checked on the live page to find exactly that iframe, as for an element.
+   */
+  async framesFor(n: number, info: ElementInfo): Promise<FrameRef[]> {
+    const refs: FrameRef[] = [];
+    for (const [depth, f] of info.frames.entries()) {
+      const iframe = await this.page.evaluateHandle(frameOf, [n, depth]);
+      const ways: FrameRef[] = [];
+      if (f.title) ways.push({ title: f.title });
+      if (f.name) ways.push({ name: f.name });
+      let ref: FrameRef | undefined;
+      for (const way of [...ways, undefined]) {
+        const loc = this.scope(refs).locator(way ? frameSelector(way) : "iframe");
+        const index: number = await loc.evaluateAll((els: unknown[], el: unknown) => els.indexOf(el), iframe);
+        if (index < 0) continue;
+        if (way && (await loc.count()) === 1) {
+          ref = way;
+          break;
+        }
+        ref ??= { ...way, nth: index } as FrameRef;
+      }
+      if (!ref) throw new Error(`Element ${n} is in an iframe a test cannot find: report it`);
+      refs.push(ref);
+    }
+    return refs;
   }
 
   /** The most readable locator that finds exactly element n, checked on the live page. */
@@ -253,6 +291,8 @@ export class Recorder {
       throw new Error(`There is no element ${n} on the screen any more: run "wat look" and use a number from the new list`);
     }
     this.used = info;
+    // An element of an iframe is found through its iframes first: the frame goes last in the target
+    const frame = info.frames.length ? { frame: await this.framesFor(n, info) } : {};
     const candidates: Target[] = [];
     if (info.testId) candidates.push({ testId: info.testId });
     if (info.placeholderOnly) candidates.push({ placeholder: info.placeholder }); // its name is only the placeholder
@@ -263,15 +303,41 @@ export class Recorder {
     if (info.role) candidates.push({ role: info.role });
     let fallback: Target | undefined;
     for (const candidate of candidates) {
-      const loc = this.locatorFor(candidate);
+      const loc = this.locatorFor({ ...candidate, ...frame });
       const index: number = await loc.evaluateAll((els: unknown[], el: unknown) => els.indexOf(el), handle);
       if (index < 0) continue;
       const count: number = await loc.count();
-      if (count === 1) return { target: candidate, info };
-      fallback ??= { ...candidate, nth: index };
+      if (count === 1) return { target: { ...candidate, ...frame }, info };
+      fallback ??= { ...candidate, nth: index, ...frame };
     }
     if (fallback) return { target: fallback, info };
     throw new Error(`Element ${n} has no name, label, text or role a test could find it by: report it (an unnamed control is an accessibility bug too)`);
+  }
+
+  /** The iframes of the last screen that have listed elements, each as a test finds it. */
+  async framesOnScreen(): Promise<FrameRef[][]> {
+    const all = (await this.page.evaluate(() => (window as any).__watInfo ?? [])) as ElementInfo[];
+    const seen = new Set<string>();
+    const out: FrameRef[][] = [];
+    for (const info of all) {
+      const key = JSON.stringify(info.frames);
+      if (!info.frames.length || seen.has(key)) continue;
+      seen.add(key);
+      out.push(await this.framesFor(info.n, info));
+    }
+    return out;
+  }
+
+  /**
+   * A text a check names: in the tab, or, when the tab itself does not have it, in the first
+   * iframe of the screen that does. A text found nowhere is looked for in the tab.
+   */
+  async textTarget(text: string): Promise<Target> {
+    if ((await this.page.getByText(text, { exact: true }).count()) > 0) return { text };
+    for (const frame of await this.framesOnScreen()) {
+      if ((await this.scope(frame).getByText(text, { exact: true }).count()) > 0) return { text, frame };
+    }
+    return { text };
   }
 
   /** While filming, rings the element about to be used, so a viewer can follow. */
@@ -530,7 +596,7 @@ async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<Check> 
   if (what !== "visible" && what !== "hidden") throw new Error("wat expect|bug visible|hidden <number or text> | url <path> | title <text>");
   const kind = what === "visible" ? "visible" : "notVisible";
   if (/^\d+$/.test(String(a.value))) return { kind, target: (await rec.targetFor(Number(a.value))).target };
-  return { kind, target: { text: String(a.value) } };
+  return { kind, target: await rec.textTarget(String(a.value)) };
 }
 
 export async function serve(pw: any, settings: Settings): Promise<void> {

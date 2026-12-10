@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { devices } from "@playwright/test";
 import { compileToPlaywright, deviceEngine, hashInTest } from "../plugins/web-agent-testers/scripts/compile.ts";
-import { hashTrace, parseTrace } from "../plugins/web-agent-testers/scripts/trace.ts";
+import { frameSelector, hashTrace, parseTrace } from "../plugins/web-agent-testers/scripts/trace.ts";
 
 const examples = readdirSync("examples/traces").map((f) => JSON.parse(readFileSync(`examples/traces/${f}`, "utf8")));
 
@@ -187,6 +187,44 @@ test("a bad tab step is refused with the reason", () => {
     assert.throws(() => compileToPlaywright(minimal([open, { id: "s2", action: { kind: "switchTab", tab } }])), /tab is a number from 1/);
   }
   assert.throws(() => compileToPlaywright(minimal([open, { id: "s2", action: { kind: "closeTab", tab: 2 } }])), /unknown field "tab"/);
+});
+
+test("a target in an iframe compiles to a locator chain through each frame", () => {
+  const content = compileToPlaywright(
+    minimal([
+      { id: "s1", action: { kind: "goto", path: "/gift.html" } },
+      { id: "s2", action: { kind: "fill", target: { label: "Amount", frame: [{ title: "Gift card" }] }, text: "25" } },
+      { id: "s3", action: { kind: "click", target: { text: "Hi", frame: [{ name: "chat" }, { nth: 1 }] } } },
+      {
+        id: "s4",
+        action: { kind: "click", target: { role: "button", name: "Go", nth: 2, frame: [{ title: "Ad", nth: 1 }] } },
+        checkpoints: [{ id: "o1", check: { kind: "notVisible", target: { text: "Sent", frame: [{ title: "Gift card" }] } } }],
+      },
+    ]),
+  ).content;
+  assert.ok(content.includes(`await page.frameLocator("iframe[title='Gift card']").getByLabel("Amount", { exact: true }).fill("25");`));
+  assert.ok(content.includes(`await page.frameLocator("iframe[name='chat']").locator("iframe").nth(1).contentFrame().getByText("Hi", { exact: true }).click();`));
+  assert.ok(content.includes(`await page.locator("iframe[title='Ad']").nth(1).contentFrame().getByRole("button", { name: "Go", exact: true }).nth(2).click();`));
+  assert.ok(content.includes(`await expect(page.frameLocator("iframe[title='Gift card']").getByText("Sent", { exact: true }).filter({ visible: true })).toHaveCount(0); // o1`));
+});
+
+test("an iframe title cannot break out of its CSS string or its JavaScript string", () => {
+  assert.equal(frameSelector({ title: "Tom's \\ card" }), String.raw`iframe[title='Tom\'s \\ card']`);
+  assert.equal(frameSelector({ name: "a\nb" }), String.raw`iframe[name='a\a b']`);
+  assert.equal(frameSelector({ nth: 0 }), "iframe");
+  const content = compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "click", target: { text: "A", frame: [{ title: `"); process.exit(1); ("` }] } } }])).content;
+  assert.ok(content.includes(String.raw`page.frameLocator("iframe[title='\"); process.exit(1); (\"']")`));
+});
+
+test("a bad frame is refused with the reason", () => {
+  const click = (frame: unknown) => minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "click", target: { text: "A", frame } } }]);
+  assert.throws(() => compileToPlaywright(click([])), /frame is a list of iframes from the outermost/);
+  assert.throws(() => compileToPlaywright(click({ title: "A" })), /frame is a list of iframes from the outermost/);
+  assert.throws(() => compileToPlaywright(click([{}])), /an iframe is found by its "title", its "name", or its position "nth"/);
+  assert.throws(() => compileToPlaywright(click([{ src: "a.html" }])), /an iframe is found by its "title"/);
+  assert.throws(() => compileToPlaywright(click([{ title: "" }])), /title must be a non-empty string/);
+  assert.throws(() => compileToPlaywright(click([{ title: "A", name: "b" }])), /unknown field "name"/);
+  assert.throws(() => compileToPlaywright(click([{ nth: -1 }])), /nth must be an integer from 0/);
 });
 
 test("a text cannot break out of its string", () => {

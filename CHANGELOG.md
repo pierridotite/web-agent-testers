@@ -17,6 +17,8 @@
 - The replay configs have a firefox project that replays the desktop paths (Playwright does not support phone emulation in Firefox), in CI too.
 - An example path recorded by ines in Firefox, and a test that records a path as ines and replays its compiled test on Firefox with no edit.
 - Testers follow the tabs a site opens (a link to a new tab, a popup): `wat tab N` goes to one, `wat close` closes it, and when a popup closes itself the tester is back in the first tab. The compiled test follows the same tabs, and waits for a popup to close itself (`switchTab` with `closed: true`). New trace actions `switchTab` and `closeTab`.
+- Testers follow the tabs a site opens (a link to a new tab, a popup): `wat tab N` goes to one, `wat close` closes it, and when a popup closes itself the tester is back in the first tab. The compiled test follows the same tabs. New trace actions `switchTab` and `closeTab`.
+- The screen list shows the elements of same-origin iframes, at their place on the screen, and notes the iframes it cannot read (another origin). A target in an iframe keeps the iframe (`frame`, by title, name or position) and compiles to `page.frameLocator(...)`.
 
 First version.
 

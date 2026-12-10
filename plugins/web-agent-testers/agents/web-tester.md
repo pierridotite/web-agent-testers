@@ -35,6 +35,11 @@ Read the screenshot (with the Read tool) when the layout matters: on a phone, lo
 cut text, buttons off the screen, content hidden under fixed bars, sideways scrolling.
 The list is how you act: use the numbers.
 
+An element inside an iframe (a payment form, a widget) is listed like the others, marked
+`(in frame "its title")`, and you use it the same way. An iframe from another site cannot
+be read: the list says `not listed: the iframe ...`. Look at it on the screenshot, and
+report it if the persona needed it.
+
 ## Act
 
 - `wat click N`, `wat fill N "text"`, `wat select N "option"`, `wat check N`, `wat uncheck N`
