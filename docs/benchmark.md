@@ -50,28 +50,30 @@ outcome. The script is [`bench/replay.ts`](../bench/replay.ts).
 
 The paths run on Chromium only, whatever engine they were recorded on (ines's in Firefox,
 paul's and tom's in WebKit), as in the chromium project of `playwright.config.ts`; the score
-does not count per engine. Three runs on 10 December 2026, on a machine shared with other
-jobs, took 8 to 11 minutes each. Two caught the 11 bugs below; in the other, nadia's path
-failed once on `motion-ignores-reduce` and passed on its second try, so that run caught 10.
+does not count per engine. Three runs on 10 December 2026, with the 6 paths there were then,
+on a machine shared with other jobs, took 8 to 11 minutes each. Two caught 11 bugs; in the
+other, nadia's path failed once on `motion-ignores-reduce` and passed on its second try, so
+that run caught 10. With the accessibility checks and the keyboard paths of #10, the run
+below, with 11 paths, caught 15.
 
-Replayed with `npm run bench:replay` on 2026-12-10, on Chromium: the 6 compiled example paths of the demo shop (arjun-subscribe, ines-buy-rooibos, nadia-buy-assam, nadia-read-the-terms, paul-choose-delivery, tom-gift-card), against the shop with no flag, then with each seeded bug on its own.
+Replayed with `npm run bench:replay` on 2026-12-10, on Chromium: the 11 compiled example paths of the demo shop (amelie-share-a-photo, arjun-subscribe, ines-buy-rooibos, nadia-buy-assam, nadia-rank-teas, nadia-read-the-terms, nadia-sign-up-for-news, paul-add-assam-with-keys, paul-choose-delivery, paul-dark-tea-notes, tom-gift-card), against the shop with no flag, then with each seeded bug on its own.
 
-With no flag: 6 of 6 passed, reporting ines-buy-rooibos "known bug: s3-visible-2 is still there", nadia-buy-assam "known bug: s3-visible-2 is still there".
+With no flag: 11 of 11 passed, reporting ines-buy-rooibos "known bug: s3-visible-2 is still there", nadia-buy-assam "known bug: s3-visible-2 is still there", nadia-sign-up-for-news "known bug: s1-accessibleName-1 is still there", paul-dark-tea-notes "known bug: s1-textContrast-1 is still there", paul-dark-tea-notes "known bug: s1-textContrast-2 is still there".
 
 | Seeded bug | Kind | Seen with | Caught | By test and step |
 |---|---|---|---|---|
 | `wrong-size` | functional | any device | yes | ines-buy-rooibos, s3: Adds the rooibos to her cart (failed: expect(locator).toBeVisible() failed, getByText('Rooibos (100 g) is in your cart.', { exact: true }): element(s) not found); nadia-buy-assam, s3: Adds the Assam to her cart (failed: expect(locator).toBeVisible() failed, getByText('Assam (100 g) is in your cart.', { exact: true }): element(s) not found) |
 | `double-add` | functional | any device | yes | ines-buy-rooibos, s4: Goes to her cart to pay (failed: expect(locator).toBeVisible() failed, getByText('Rooibos, 100 g', { exact: true }): strict mode violation, resolved to 2 elements) |
 | `rooibos-adds-assam` | functional | any device | yes | ines-buy-rooibos, s3: Adds the rooibos to her cart (failed: expect(locator).toBeVisible() failed, getByText('Rooibos (100 g) is in your cart.', { exact: true }): element(s) not found) |
-| `add-needs-mouse` | accessibility | keyboard | no |  |
-| `tab-order-wrong` | accessibility | keyboard | no |  |
+| `add-needs-mouse` | accessibility | keyboard | yes | paul-add-assam-with-keys, s10: Adds the Assam with Enter (failed: expect(locator).toBeVisible() failed, getByText('Assam (50 g) is in your cart.', { exact: true }): element(s) not found) |
+| `tab-order-wrong` | accessibility | keyboard | yes | paul-add-assam-with-keys, s9: One Tab too far: he goes back to the Assam button (failed: expect(locator).toBeFocused() failed, getByRole('button', { name: 'Add Assam to cart', exact: true })); paul-dark-tea-notes, s2: He starts through the page with the keyboard (failed: expect(locator).toBeFocused() failed, getByRole('link', { name: 'Pebble Tea', exact: true })) |
 | `subscribe-error-hidden` | error handling | any device | no |  |
 | `rooibos-size-unlabelled` | accessibility | any device | yes | ines-buy-rooibos, s2: She wants the big bag of rooibos (failed: locator.selectOption: Timeout 10000ms exceeded, getByRole('combobox', { name: 'Bag size', exact: true }).nth(2)) |
-| `small-subscribe-button` | accessibility | any device | no |  |
-| `button-text-cut` | layout | any device | no |  |
+| `small-subscribe-button` | accessibility | any device | yes | nadia-sign-up-for-news, s1: Open the site (failed: expect(received).toEqual(expected) // deep equality) |
+| `button-text-cut` | layout | any device | yes | nadia-sign-up-for-news, s1: Open the site (failed: expect(received).toEqual(expected) // deep equality) |
 | `no-focus-ring` | accessibility | keyboard | no |  |
 | `dark-low-contrast` | accessibility | dark mode | no |  |
-| `motion-ignores-reduce` | accessibility | reduced motion | yes | nadia-read-the-terms, s2: She reads the delivery terms before she orders (failed: locator.click: Timeout 10000ms exceeded, getByRole('link', { name: 'delivery terms', exact: true }): element is not stable) |
+| `motion-ignores-reduce` | accessibility | reduced motion | yes | nadia-read-the-terms, s2: She reads the delivery terms before she orders (failed: locator.click: Timeout 10000ms exceeded, getByRole('link', { name: 'delivery terms', exact: true }): element is not stable); nadia-sign-up-for-news, s1: Open the site (failed: expect(received).toEqual(expected) // deep equality) |
 | `phone-sideways-scroll` | layout | phone | yes | arjun-subscribe, s5 (failed: locator.click: Timeout 10000ms exceeded, getByRole('button', { name: 'Subscribe', exact: true }): \<section class="tea">…\</section> from \<div class="teas">…\</div> subtree intercepts pointer events); tom-gift-card, s5: He checks his cart (failed: locator.click: Timeout 10000ms exceeded, getByTestId('cart-link'): \<header>…\</header> intercepts pointer events) |
 | `phone-buttons-below-fold` | layout | phone | no |  |
 | `phone-no-cart-link` | navigation | phone | yes | tom-gift-card, s5: He checks his cart (failed: locator.click: Timeout 10000ms exceeded, getByTestId('cart-link'): element is not visible) |
@@ -85,7 +87,7 @@ With no flag: 6 of 6 passed, reporting ines-buy-rooibos "known bug: s3-visible-2
 | `order-redirects-home` | navigation | any device | yes | ines-buy-rooibos, s6: Places the order (failed: expect(locator).toBeVisible() failed, getByText('Thank you! Your order is on its way.', { exact: true }): element(s) not found); nadia-buy-assam, s6: Places the order (failed: expect(locator).toBeVisible() failed, getByText('Thank you! Your order is on its way.', { exact: true }): element(s) not found) |
 | `count-not-reset` | functional | any device | no |  |
 
-Caught 11 of 24 seeded bugs (any device 7 of 15, keyboard 0 of 3, dark mode 0 of 1, reduced motion 1 of 1, phone 3 of 4), in 485 s.
+Caught 15 of 24 seeded bugs (any device 9 of 15, keyboard 2 of 3, dark mode 0 of 1, reduced motion 1 of 1, phone 3 of 4), in 425 s.
 
 ### What the compiled tests catch, and what they cannot
 
@@ -108,7 +110,7 @@ never appear. tom's path goes to his cart through the cart link, on a phone, whe
   by role and name works as a small accessibility check.
 - `phone-footer-covers`: the footer covers Subscribe, and Playwright does not click through
   another element. WebKit fails the same way.
-- `motion-ignores-reduce`, in two of the three runs: the ticker rule of `style.css`
+- `motion-ignores-reduce`, on nadia's help page path in two of the first three runs: the ticker rule of `style.css`
   also moves the first paragraph of the help page, which holds the "delivery terms" link of
   nadia's path. Playwright waits for an element to stop moving before it clicks it; whether it
   finds the link still for a moment depends on timing. The catalogue lists this bug on the home
@@ -123,23 +125,38 @@ never appear. tom's path goes to his cart through the cart link, on a phone, whe
   npx playwright test arjun-subscribe tom-gift-card --project chromium --project webkit
   ```
 
-**It cannot catch a bug off its path.** `tab-order-wrong` needs Tab on the home page, and
-paul, the one path with the keyboard and dark mode, is on the delivery page, which has no tea
-notes for `dark-low-contrast` to darken. No path opens an empty cart (`order-empty-cart`).
+**The accessibility checks catch what a locator does not see.** nadia's newsletter path
+(`nadia-sign-up-for-news`) checks on the home page the size of Subscribe, the contrast of a
+tea note, the page at 200% zoom and the motion with reduced motion asked for. The size check
+fails on `small-subscribe-button`, the zoom check on `button-text-cut` (`button "Add Sencha to
+cart" is cut: 140 px wide, its content needs 177 px`), and the motion check on
+`motion-ignores-reduce`, every time, where nadia's help page path catches it only by timing.
+
+**A path with the keyboard catches keyboard bugs.** paul's path to the Assam
+(`paul-add-assam-with-keys`) presses Tab, checks where the focus is with `focused`, and adds
+the tea with Enter. `tab-order-wrong` sends the focus elsewhere, and `add-needs-mouse` makes
+Enter do nothing, so the cart message never comes. paul's dark mode path checks the focus
+after its first Tab too.
+
+**It cannot catch a bug off its path.** No path opens an empty cart (`order-empty-cart`).
+`dark-low-contrast` is not counted although paul's dark mode path (`paul-dark-tea-notes`)
+checks the tea notes it darkens: that path turns the bug on in its own address
+(`/?bug=dark-low-contrast`), to show the contrast check record it as a known bug, so it
+reports the same two known bugs with the flag and without.
 
 **It cannot catch what it does not check, even on its path.** No path checks the title of the
 cart page (`title-wrong`), the total (`cart-total-wrong`) or the counter after an order
 (`count-not-reset`). A test reads the page, not the console or the network, so a request that
-fails in silence goes unseen (`subscribe-error-hidden`). It does not look at the page either: a
-small button (`small-subscribe-button`), a cut label (`button-text-cut`, whose accessible name
-stays whole) or a missing focus ring (`no-focus-ring`, while paul tabs through the delivery
-page) changes nothing for a locator.
+fails in silence goes unseen (`subscribe-error-hidden`). Whether the focus can be seen is
+told by `wat press` while the tester explores, not by a check of the test, so a missing focus
+ring (`no-focus-ring`) passes every path, paul's keyboard paths included.
 
 **Playwright hides some bugs on the path.** A replayed click sends the pointer events a mouse
-would, so a button that answers a pointer but not the keyboard still works
-(`add-needs-mouse`). Playwright scrolls to a button before it taps it
+would, so on a path that clicks, a button that answers a pointer but not the keyboard still
+works (`add-needs-mouse`). Playwright scrolls to a button before it taps it
 (`phone-buttons-below-fold`). With the label of the email field gone, its placeholder gives
-it the same name, and the locator still finds it (`receipt-email-placeholder`).
+it the same name, and the locator still finds it (`receipt-email-placeholder`); no path checks
+that field with `accessibleName`.
 
 Finding these is the testers' work. The tester side of the benchmark, which starts the plugin
 on each variant and scores found, missed and false alarm, with its cost, comes in a later part

@@ -1,0 +1,95 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "paul-dark-tea-notes",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "paul",
+    "profile": "Retired engineer, 70, on a big desktop screen, uses only the keyboard and dark mode.",
+    "goal": "Reach and finish the main action with the keyboard alone, noting where focus gets lost.",
+    "locale": "en-US",
+    "context": {
+      "device": "Desktop Safari",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/?bug=dark-low-contrast"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Green, fresh, grassy. 8 EUR"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Black, malty, strong. 7 EUR"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-textContrast-3",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "heading",
+              "name": "Sencha"
+            }
+          }
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/paul/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "Tab"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-focused-1",
+          "check": {
+            "kind": "focused",
+            "target": {
+              "role": "link",
+              "name": "Pebble Tea"
+            }
+          }
+        }
+      ],
+      "intent": "He starts through the page with the keyboard",
+      "evidence": {
+        "screen": "runs/paul/005.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4173"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T07:48:22.436Z",
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
+  }
+}
