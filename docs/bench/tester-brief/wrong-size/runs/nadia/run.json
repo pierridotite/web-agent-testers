@@ -1,0 +1,16 @@
+{
+  "persona": "nadia",
+  "device": "Desktop Chrome",
+  "engine": "chromium",
+  "locale": "en-GB",
+  "site": "http://127.0.0.1:32919/",
+  "started": "2026-12-11T07:04:09.556Z",
+  "ended": "2026-12-11T07:04:44.261Z",
+  "commands": 15,
+  "screenshots": 11,
+  "failed": 0,
+  "paths": [
+    "order-assam",
+    "newsletter"
+  ]
+}
