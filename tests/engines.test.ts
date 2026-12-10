@@ -1,5 +1,6 @@
 // Chromium and WebKit side by side, on the demo shop and on small made-up pages: what a tester
 // meets differently in each engine, how wat deals with it, and what is the same in both.
+// docs/browsers.md says the same in words: change both together.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import type { Server } from "node:http";
@@ -234,6 +235,52 @@ test("Shift+Tab, Space, the arrows in a select, ControlOrMeta+a and Enter do the
   });
   assert.deepEqual(seen.chromium, { slot: "10:00 - 12:00", back: "gift", gift: true, note: "Leave it at the door", summary: "Delivery on Thursday 24 December 2026, 10:00 - 12:00, gift-wrapped." });
   assert.deepEqual(seen.webkit, seen.chromium);
+});
+
+test("keys that scroll the page move it by other amounts in each engine; wat scroll does not use them", async () => {
+  const seen = await inBoth(DESKTOP, async (page) => {
+    await page.setContent('<div style="height:5000px">Long page</div>');
+    const scrolled = async (key: string) => {
+      const before = await page.evaluate(() => scrollY);
+      await page.keyboard.press(key);
+      await page.waitForFunction((from) => scrollY !== from, before);
+      await page.waitForTimeout(300); // let a smooth scroll end
+      return page.evaluate((from) => Math.round(scrollY - from), before);
+    };
+    return { space: await scrolled("Space"), arrow: await scrolled("ArrowDown") };
+  });
+  assert.deepEqual(seen, { chromium: { space: 630, arrow: 40 }, webkit: { space: 576, arrow: 80 } });
+});
+
+test("an iPhone persona is WebKit with an iPhone's screen: not iOS, not Safari", async () => {
+  const { defaultBrowserType, ...iPhone } = devices["iPhone SE"]!;
+  assert.equal(defaultBrowserType, "webkit");
+  const context = await engines.webkit!.newContext(iPhone);
+  const page = await context.newPage();
+  await page.goto(origin + "/delivery.html");
+  const screen = () => page.evaluate(() => [innerWidth, innerHeight, visualViewport!.width, visualViewport!.height]);
+  // The screen keeps its size: no on-screen keyboard when a field takes focus, no toolbar that hides on scroll
+  assert.deepEqual(await screen(), [320, 568, 320, 568]);
+  await page.focus("#note");
+  assert.deepEqual(await screen(), [320, 568, 320, 568]);
+  await page.evaluate(() => window.scrollBy(0, 300));
+  assert.deepEqual(await screen(), [320, 568, 320, 568]);
+
+  // wat clicks (as the compiled tests do): a mouse click, no touch events
+  await page.evaluate(() => {
+    const seen: string[] = ((window as any).seen = []);
+    for (const type of ["touchstart", "pointerdown", "click"]) document.getElementById("gift")!.addEventListener(type, (e) => seen.push(`${type} ${(e as PointerEvent).pointerType ?? ""}`.trim()));
+  });
+  await page.locator("#gift").click();
+  assert.deepEqual(await page.evaluate(() => (window as any).seen), ["pointerdown mouse", "click mouse"]);
+
+  const facts = await page.evaluate(() => ({ userAgent: navigator.userAgent, platform: navigator.platform, applePay: typeof (window as any).ApplePaySession, coarse: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints }));
+  assert.match(facts.userAgent, /iPhone OS 10_3_1/, "Playwright's iPhone SE is the first one, of 2016");
+  assert.doesNotMatch(facts.platform, /iPhone/, "the platform is the machine's own");
+  assert.equal(facts.applePay, "undefined", "no Apple Pay");
+  assert.equal(facts.coarse, true, "it says it has a touch screen");
+  if (process.platform === "linux") assert.equal(facts.touchPoints, 0, "but not with maxTouchPoints, on Linux");
+  await context.close();
 });
 
 test("on Linux, text in no named font is serif in Chromium and sans-serif in WebKit", { skip: process.platform !== "linux" }, async () => {

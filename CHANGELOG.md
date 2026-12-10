@@ -28,6 +28,8 @@
 - On a phone page wider than the screen, the warning now shows in Chromium too, with both widths, and the list leaves out what is off the screen to the right.
 - A new demo page, `delivery.html` (a date, a time slot, a gift-wrap box, a long list), and an example path recorded on it by paul with the keyboard alone, on WebKit, replayed on every engine.
 - A test compares Chromium and WebKit on the demo pages: what differs (date fields, month fields, colour fields in the Tab order, control sizes, fonts on Linux) and what is the same.
+- `docs/browsers.md`: the engine of each persona and why, what differs between engines for a tester, what an iPhone persona does not reproduce, setup on each system, and how to replay on one engine.
+- README, PRIVACY.md and the `test-site` skill no longer say the browsers go into `~/.web-agent-testers`: only Playwright does, the browsers go into Playwright's own folder (`~/.cache/ms-playwright` on Linux).
 
 First version.
 

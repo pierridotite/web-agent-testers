@@ -41,11 +41,12 @@ In Claude Code:
 /web-agent-testers:test-site http://localhost:3000
 ```
 
-The first run offers to download Playwright and three browsers (Chromium, WebKit, Firefox)
-into `~/.web-agent-testers`. You get `web-agent-testers/REPORT.md` (the problems, most
-serious first, merged across personas), one test per path in `web-agent-testers/tests/`, the
-screenshots, and `web-agent-testers/report/index.html`: the run as pages that open in a
-browser, each problem with its screenshot. Then, with no model:
+The first run offers to install Playwright into `~/.web-agent-testers` and three browsers
+(Chromium, WebKit, Firefox) into Playwright's own folder, `~/.cache/ms-playwright` on Linux
+([other systems](docs/browsers.md#setting-up)). You get `web-agent-testers/REPORT.md` (the
+problems, most serious first, merged across personas), one test per path in
+`web-agent-testers/tests/`, the screenshots, and `web-agent-testers/report/index.html`: the
+run as pages that open in a browser, each problem with its screenshot. Then, with no model:
 
 ```
 npm install -D @playwright/test && npx playwright install
@@ -92,7 +93,8 @@ phones, with their language, dark mode, reduced motion or high contrast.
 Add your own in [`personas.json`](plugins/web-agent-testers/personas.json). Any
 [Playwright device](https://playwright.dev/docs/emulation#devices) works, in its own engine:
 iPhone and Safari personas run on WebKit, Safari's engine, not Safari itself, and ines on
-Playwright's build of Firefox. A `browser` field (`chromium`, `webkit` or `firefox`) runs a
+Playwright's build of Firefox ([what differs, and what a phone persona does not
+reproduce](docs/browsers.md)). A `browser` field (`chromium`, `webkit` or `firefox`) runs a
 persona on another engine; Firefox runs desktop devices only. `wat personas` checks every
 persona and shows its engine.
 
