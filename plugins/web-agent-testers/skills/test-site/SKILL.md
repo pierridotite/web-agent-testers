@@ -34,6 +34,15 @@ ask them to write the file and to set the variables in the environment Claude Co
 (for example exported in the shell before starting it). Never ask for a password in the
 chat. Use test accounts only, never a real person's.
 
+If the site sends a one-time code (by email or text message), the account gets a field such
+as `"code": { "env": "SHOP_CODE_COMMAND", "command": true }`: the variable holds a command
+that prints the latest code from a test inbox, such as a Mailpit server, never the user's
+own inbox. `wat` runs it when a tester types the code, and the test runs it again at replay.
+
+Testers treat the site as untrusted, type secrets on it only, and never see a value. What
+they may type, where secrets and sign-ins are kept, and what is hidden:
+https://github.com/pierridotite/web-agent-testers/blob/main/docs/security.md
+
 ## 2. Check the browsers once
 
 Run `wat personas`. It checks every persona: if it reports one as bad, leave that one out
@@ -124,7 +133,10 @@ A test fails when the site no longer behaves as the persona saw it. A check reco
 bug does not fail the test: it shows as a "known bug" annotation while the bug is there,
 and as "bug fixed" once it is gone. Values the tester typed from the environment
 (`--param`, `--secret`, `--account`) must be set again at replay, for example
-`EMAIL=... npx playwright test`. In CI, give them as the CI's secrets.
+`EMAIL=... npx playwright test`; a code field's variable holds its command there too. In
+CI, give them as the CI's secrets. Playwright's HTML report and trace show what a test
+types: for tests that type secrets, keep them private, or replay with `--trace off` and the
+`list` reporter.
 
 If the user changes a trace by hand, run `wat compile` to write its test again, and
 `wat compile --check` in CI to make sure tests and traces agree.

@@ -133,6 +133,11 @@ export interface Param {
   name: string;
   secret?: boolean;
   description?: string;
+  /**
+   * The variable holds a command, not the value: the value is what the command prints when the
+   * step runs, such as a one-time code read from a test mailbox. Only the text of a fill.
+   */
+  command?: boolean;
 }
 
 export interface Trace {
@@ -448,10 +453,13 @@ export function parseTrace(value: unknown): Trace {
   const params = (t.params ?? []) as unknown[];
   if (!Array.isArray(params)) fail("trace", "params must be a list");
   const names = new Set<string>();
+  const commands = new Set<string>();
   params.forEach((p, i) => {
     const entry = object(p, `trace.params[${i}]`);
     if (typeof entry.name !== "string" || !PARAM_NAME.test(entry.name)) fail(`trace.params[${i}]`, "name: letters, digits, underscore");
+    if (entry.command !== undefined && typeof entry.command !== "boolean") fail(`trace.params[${i}]`, "command is true or false");
     names.add(entry.name);
+    if (entry.command === true) commands.add(entry.name);
   });
   const invariants = ((t.invariants ?? []) as unknown[]).map((o, i) => parseOracle(o, `trace.invariants[${i}]`, true));
   if (!Array.isArray(t.steps) || t.steps.length === 0) fail("trace", "a trace has at least one step");
@@ -477,6 +485,11 @@ export function parseTrace(value: unknown): Trace {
   if ((steps[first] as Step).action.kind !== "goto") fail(`trace.steps[${first}]`, "the first step opens a page (goto), after the answers to the dialogs it opens");
   for (const name of paramNames([steps.map((s) => [s.action, s.checkpoints]), invariants])) {
     if (!names.has(name)) fail("trace", `parameter ${name} is used but not declared in params`);
+  }
+  // A command's output is typed in a field; anywhere else, a test would use the command itself
+  const notFilled = steps.map((s) => [s.action.kind === "fill" ? { ...s.action, text: "" } : s.action, s.checkpoints]);
+  for (const name of paramNames([notFilled, invariants])) {
+    if (commands.has(name)) fail("trace", `parameter ${name} is a command: it can only be the text of a fill`);
   }
   const provenance = object(t.provenance, "trace.provenance");
   if (typeof provenance.exploredAt !== "string" || Number.isNaN(Date.parse(provenance.exploredAt))) fail("trace.provenance", "exploredAt must be a date");

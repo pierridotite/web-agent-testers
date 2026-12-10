@@ -131,9 +131,9 @@ test("the engines: the persona's, unless the browsers input lists them; phone te
     files.filter((file) => project?.[key]?.some((re) => re.test(file))).map((file) => basename(file));
   const own = projectsFor(files, [], devices);
   assert.deepEqual(own.map((p) => [p.name, p.use.browserName, names(p, "testMatch")]), [
-    ["chromium", "chromium", ["amelie-share-a-photo.spec.ts", "arjun-subscribe.spec.ts", "nadia-buy-assam.spec.ts", "nadia-rank-teas.spec.ts", "nadia-read-the-terms.spec.ts", "nadia-sign-up-for-news.spec.ts"]],
+    ["chromium", "chromium", ["amelie-share-a-photo.spec.ts", "arjun-sign-in-after-a-wrong-password.spec.ts", "arjun-subscribe.spec.ts", "nadia-buy-assam.spec.ts", "nadia-rank-teas.spec.ts", "nadia-read-the-terms.spec.ts", "nadia-sign-in.spec.ts", "nadia-sign-out.spec.ts", "nadia-sign-up-for-news.spec.ts"]],
     ["firefox", "firefox", ["ines-buy-rooibos.spec.ts"]],
-    ["webkit", "webkit", ["paul-add-assam-with-keys.spec.ts", "paul-choose-delivery.spec.ts", "paul-dark-tea-notes.spec.ts", "tom-gift-card.spec.ts"]],
+    ["webkit", "webkit", ["paul-add-assam-with-keys.spec.ts", "paul-choose-delivery.spec.ts", "paul-dark-tea-notes.spec.ts", "tom-gift-card.spec.ts", "tom-sign-in-with-a-code.spec.ts"]],
   ]);
   assert.ok(own.every((p) => p.testMatch?.every((re) => !files.some((file) => re.test(`${file}.bak`)))), "a pattern matches its file only");
 
@@ -141,7 +141,7 @@ test("the engines: the persona's, unless the browsers input lists them; phone te
   assert.deepEqual(listed.map((p) => [p.name, p.use.browserName, p.testMatch, names(p, "testIgnore")]), [
     ["webkit", "webkit", undefined, []],
     ["chromium", "chromium", undefined, []],
-    ["firefox", "firefox", undefined, ["amelie-share-a-photo.spec.ts", "arjun-subscribe.spec.ts", "tom-gift-card.spec.ts"]],
+    ["firefox", "firefox", undefined, ["amelie-share-a-photo.spec.ts", "arjun-sign-in-after-a-wrong-password.spec.ts", "arjun-subscribe.spec.ts", "tom-gift-card.spec.ts", "tom-sign-in-with-a-code.spec.ts"]],
   ]);
   const phones = files.filter((file) => isPhone(readFileSync(file, "utf8"), devices));
   assert.deepEqual(projectsFor(phones, ["webkit", "firefox"], devices).map((p) => p.name), ["webkit"], "Firefox is left out when it has no test");

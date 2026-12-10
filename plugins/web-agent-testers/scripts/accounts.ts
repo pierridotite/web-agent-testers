@@ -7,13 +7,20 @@
  * It holds names, never values: it can be shared and reviewed like code, and wat refuses a value
  * in it. `wat fill N --account shopper.password` types the value of $SHOP_PASSWORD, and the trace
  * and the test keep the name only, as with --secret.
+ *
+ * A one-time code is a field whose variable holds a command that prints the code, such as the
+ * latest one in a test mailbox: { "env": "SHOP_CODE_COMMAND", "command": true }. wat runs it when
+ * the tester types the field, and the compiled test runs it again at replay: no code is stored.
  */
 import { existsSync, readFileSync } from "node:fs";
 
 export interface Field {
-  /** The environment variable that holds the field's value. */
+  /** The environment variable that holds the field's value, or with `command`, a command that prints it. */
   env: string;
+  command?: boolean;
 }
+
+export const CODE_EXAMPLE = '{ "env": "SHOP_CODE_COMMAND", "command": true }';
 
 export type Accounts = Record<string, Record<string, Field>>;
 
@@ -42,9 +49,12 @@ export function accountsProblems(value: unknown): string[] {
         problems.push(`${where} is not { "env": "NAME" }: the file holds the names of environment variables, never values`);
         continue;
       }
-      for (const key of Object.keys(spec)) if (key !== "env") problems.push(`${where}: unknown key "${key}" (a field is { "env": "NAME" })`);
-      const env = (spec as Record<string, unknown>).env;
+      for (const key of Object.keys(spec)) {
+        if (key !== "env" && key !== "command") problems.push(`${where}: unknown key "${key}" (a field is { "env": "NAME" }, or ${CODE_EXAMPLE})`);
+      }
+      const { env, command } = spec as Record<string, unknown>;
       if (typeof env !== "string" || !VARIABLE.test(env)) problems.push(`${where}: "env" is the name of an environment variable, in capitals, such as SHOP_PASSWORD`);
+      if (command !== undefined && typeof command !== "boolean") problems.push(`${where}: "command" is true or false`);
     }
   }
   return problems;
@@ -66,18 +76,18 @@ export function readAccounts(file: string): Accounts | undefined {
   return value as Accounts;
 }
 
-/** The names of all the variables the accounts use. */
+/** The variables that hold the accounts' values, which a page may show: not those that hold a command. */
 export function accountVariables(accounts: Accounts | undefined): string[] {
-  return Object.values(accounts ?? {}).flatMap((fields) => Object.values(fields).map((f) => f.env));
+  return Object.values(accounts ?? {}).flatMap((fields) => Object.values(fields).flatMap((f) => (f.command ? [] : [f.env])));
 }
 
 /** The field that "shopper.password" names. Throws with what to type instead. */
-export function accountField(accounts: Accounts | undefined, ref: string, file: string): { account: string; field: string; env: string } {
+export function accountField(accounts: Accounts | undefined, ref: string, file: string): { account: string; field: string; env: string; command?: true } {
   if (!accounts) throw new Error(`No test accounts: ${file} does not exist ("wat accounts" says how to write it)`);
   const [account = "", field = ""] = ref.split(".", 2);
   const fields = accounts[account];
   if (!fields) throw new Error(`No account "${account}" in ${file}. The accounts: ${Object.keys(accounts).join(", ")}`);
   const spec = fields[field];
   if (!spec) throw new Error(`--account takes an account and one of its fields: ${Object.keys(fields).map((f) => `${account}.${f}`).join(", ")}`);
-  return { account, field, env: spec.env };
+  return { account, field, env: spec.env, ...(spec.command ? { command: true as const } : {}) };
 }

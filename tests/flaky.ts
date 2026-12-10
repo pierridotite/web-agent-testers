@@ -16,7 +16,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { serveDemo } from "./serve-demo.ts";
+import { DEMO_ACCOUNTS, serveDemo } from "./serve-demo.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const CLI = join(ROOT, "node_modules/@playwright/test/cli.js");
@@ -46,7 +46,7 @@ async function replay(name: string, config: string, baseURL: string): Promise<nu
     spawn(process.execPath, args, {
       cwd: ROOT,
       stdio: ["ignore", "inherit", "inherit"],
-      env: { ...process.env, BASE_URL: baseURL, EMAIL: process.env.EMAIL ?? "flaky@example.com", PLAYWRIGHT_JSON_OUTPUT_FILE: report },
+      env: { ...DEMO_ACCOUNTS, ...process.env, BASE_URL: baseURL, EMAIL: process.env.EMAIL ?? "flaky@example.com", PLAYWRIGHT_JSON_OUTPUT_FILE: report },
     }).on("close", done);
   });
   let json: { suites: JsonSuite[]; errors: { message?: string }[]; stats: { duration: number } };

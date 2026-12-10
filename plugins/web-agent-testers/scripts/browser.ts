@@ -1199,8 +1199,14 @@ export interface Command {
 export async function handle(rec: Recorder, cmd: Command): Promise<Record<string, unknown>> {
   const a = cmd.args;
   const values = new Map<string, string>(Object.entries((a.values ?? {}) as Record<string, string>));
-  if (process.env.WAT_VIDEO === "1" && ((a.params ?? []) as Param[]).some((p) => p.secret)) {
+  const secret = ((a.params ?? []) as Param[]).some((p) => p.secret);
+  if (secret && process.env.WAT_VIDEO === "1") {
     throw new Error("WAT_VIDEO=1 films the screen, and a video cannot hide a secret: type secrets without filming");
+  }
+  // A page can link to another site that asks for the same password: a secret goes to this site only
+  const on = secret && rec.page ? new URL(rec.page.url()).origin : rec.origin;
+  if (on !== rec.origin) {
+    throw new Error(`A secret is typed on ${rec.origin} only, and this page is on ${on === "null" ? "no site" : on}: go back to the site (a sign-in through another site is not supported)`);
   }
   for (const p of (a.params ?? []) as Param[]) rec.params.set(p.name, p);
   const intent = typeof a.why === "string" && a.why ? a.why : undefined;

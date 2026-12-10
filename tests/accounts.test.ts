@@ -53,11 +53,15 @@ after(() => {
 test("accounts.json holds names of variables: a value written in it is refused, never quoted", () => {
   assert.deepEqual(accountsProblems(ACCOUNTS), []);
   assert.deepEqual(accountVariables(ACCOUNTS), ["SHOP_EMAIL", "SHOP_PASSWORD", "REGULAR_EMAIL", "REGULAR_PASSWORD"]);
-  const problems = accountsProblems({ shopper: { email: EMAIL, password: { env: "hunter2" }, pin: { env: "SHOP_PIN", value: "4321" } }, "Big Shop": {} });
+  const problems = accountsProblems({
+    shopper: { email: EMAIL, password: { env: "hunter2" }, pin: { env: "SHOP_PIN", value: "4321" }, code: { env: "SHOP_CODE", command: "yes" } },
+    "Big Shop": {},
+  });
   assert.deepEqual(problems, [
     'shopper.email is not { "env": "NAME" }: the file holds the names of environment variables, never values',
     'shopper.password: "env" is the name of an environment variable, in capitals, such as SHOP_PASSWORD',
-    'shopper.pin: unknown key "value" (a field is { "env": "NAME" })',
+    'shopper.pin: unknown key "value" (a field is { "env": "NAME" }, or { "env": "SHOP_CODE_COMMAND", "command": true })',
+    'shopper.code: "command" is true or false',
     'account "Big Shop": a name is lowercase letters, digits, dashes and underscores',
     'account "Big Shop" is an object of fields, such as { "password": { "env": "SHOP_PASSWORD" } }',
   ]);
@@ -77,6 +81,11 @@ test("--account names an account and one of its fields", () => {
   assert.throws(() => accountField(ACCOUNTS, "shoper.password", "accounts.json"), /^Error: No account "shoper" in accounts\.json\. The accounts: shopper, regular$/);
   assert.throws(() => accountField(ACCOUNTS, "shopper", "accounts.json"), /^Error: --account takes an account and one of its fields: shopper\.email, shopper\.password$/);
   assert.throws(() => accountField(undefined, "shopper.email", "accounts.json"), /No test accounts: accounts\.json does not exist \("wat accounts" says how to write it\)/);
+  // A one-time code: the variable holds a command, so its value is not one to hide on the screen
+  const withCode = { regular: { email: { env: "REGULAR_EMAIL" }, code: { env: "REGULAR_CODE_COMMAND", command: true } } };
+  assert.deepEqual(accountsProblems(withCode), []);
+  assert.deepEqual(accountField(withCode, "regular.code", "accounts.json"), { account: "regular", field: "code", env: "REGULAR_CODE_COMMAND", command: true });
+  assert.deepEqual(accountVariables(withCode), ["REGULAR_EMAIL"]);
 });
 
 test("a secret is found and replaced in any case, also as written in an address", () => {
@@ -117,6 +126,13 @@ test("while WAT_VIDEO films the screen, a secret is not typed", async () => {
     if (before === undefined) delete process.env.WAT_VIDEO;
     else process.env.WAT_VIDEO = before;
   }
+});
+
+test("a secret is typed on the site under test only, not on a site a page links to", async () => {
+  const fill = { n: 5, text: { param: "SHOP_PASSWORD" }, params: [{ name: "SHOP_PASSWORD", secret: true }], values: { SHOP_PASSWORD: PASSWORD } };
+  const rec = { origin: "http://127.0.0.1:9", page: { url: () => "http://localhost:9/login" }, params: new Map() };
+  await assert.rejects(handle(rec as never, { do: "fill", args: fill }), /^Error: A secret is typed on http:\/\/127\.0\.0\.1:9 only, and this page is on http:\/\/localhost:9: go back to the site/);
+  assert.equal(rec.params.size, 0, "the refused secret is not declared in the trace");
 });
 
 test("a test account signs in: wat types its values and shows them nowhere", () => {

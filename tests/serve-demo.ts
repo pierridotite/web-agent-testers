@@ -28,6 +28,19 @@ const ROOT = resolve(fileURLToPath(import.meta.url), "../../demo-site");
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript" };
 const CODE_LIFETIME = 10 * 60 * 1000;
 
+/**
+ * The made-up accounts of the sign-in page (demo-site/account.js), as the example tests read them
+ * from the environment, and the command that prints the newest one-time code of this mailbox. The
+ * scripts that replay the examples give them; CI gives them in .github/workflows/ci.yml.
+ */
+export const DEMO_ACCOUNTS: Record<string, string> = {
+  SHOP_EMAIL: "sam+tea@example.test",
+  SHOP_PASSWORD: "Plum tea/42",
+  REGULAR_EMAIL: "robin@example.test",
+  REGULAR_PASSWORD: "Rooibos+7 evenings",
+  REGULAR_CODE_COMMAND: `node "${resolve(fileURLToPath(import.meta.url), "../demo-mailbox.ts")}"`,
+};
+
 interface Message {
   to: string;
   subject: string;
