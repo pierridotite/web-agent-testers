@@ -15,6 +15,13 @@
     "theme": "dark"
   },
   {
+    "id": "ines",
+    "profile": "Teacher, 38, reads Spanish, prepares her lessons on the school's desktop computer, where Firefox is the only browser.",
+    "goal": "Do the main action end to end, and report anything that looks broken or does not respond in Firefox.",
+    "locale": "es-ES",
+    "device": "Desktop Firefox"
+  },
+  {
     "id": "tom",
     "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
     "goal": "Find out what the site offers and how to get in touch, in under two minutes.",

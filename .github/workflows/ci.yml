@@ -19,10 +19,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Firefox for the recorder test of a persona run with --browser firefox
       - run: npx playwright install --with-deps chromium webkit firefox
       - run: npm run check
-      - name: Replay the example paths on Chromium and WebKit (no model)
+      - name: Replay the example paths on Chromium and WebKit, and the desktop ones on Firefox (no model)
         run: npm run replay -- --trace off
         env:
           EMAIL: ci@example.com
@@ -37,14 +36,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps chromium webkit firefox
       - name: Serve TodoMVC (the gh-pages build, pinned)
         run: |
           git clone --depth 50 -b gh-pages https://github.com/tastejs/todomvc "$RUNNER_TEMP/todomvc"
           git -C "$RUNNER_TEMP/todomvc" checkout 07f3c4bcbd38e2a10c996493e9a541755f042f1b
           (cd "$RUNNER_TEMP/todomvc" && python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &)
           sleep 2
-      - name: Replay the four TodoMVC paths on Chromium and WebKit (no model)
+      - name: Replay the four TodoMVC paths on Chromium and WebKit, and the two desktop ones on Firefox (no model)
         run: npx playwright test --config examples/todomvc/playwright.config.ts --trace off
         env:
           BASE_URL: http://127.0.0.1:8080
