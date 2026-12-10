@@ -12,12 +12,12 @@
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join, sep } from "node:path";
 import { createRequire } from "node:module";
 import { elementNumber, frameOf, listElements } from "./page.js";
 import { RunLog } from "./runlog.ts";
-import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, frameSelector, isKey, keyParts, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
+import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, keyParts, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface Settings {
   url: string;
@@ -48,6 +48,8 @@ interface ElementInfo {
   options?: string[];
   small: boolean;
   placeholderOnly: boolean;
+  /** A file field or its label: "one" file, or "several" for a field that takes several. */
+  file: "" | "one" | "several";
   /** The iframes the element is in, from the outermost: their attributes and place among their siblings. */
   frames: { title: string; name: string; at: number }[];
 }
@@ -423,6 +425,10 @@ export class Recorder {
       case "uncheck":
         await this.locatorFor(action.target).uncheck(timeout);
         return;
+      case "upload":
+        // On a label, Playwright gives the files to the field it labels (often a hidden one)
+        await this.locatorFor(action.target).setInputFiles(action.files.map((file) => join(this.fixturesDir(), file)), timeout);
+        return;
       case "press":
         await this.page.keyboard.press(action.key);
         return;
@@ -443,6 +449,27 @@ export class Recorder {
         await this.page.bringToFront();
         return;
     }
+  }
+
+  /** Where the files a tester may upload are: next to the traces and tests folders, as the test expects. */
+  fixturesDir(): string {
+    return join(this.settings.outDir, "fixtures");
+  }
+
+  /**
+   * The files a tester names for an upload, checked: each is a file of the fixtures folder,
+   * named by its path in it, and stays in it (no link to a file elsewhere).
+   */
+  fixtures(names: unknown[]): string[] {
+    const dir = this.fixturesDir();
+    if (!names.length) throw new Error(`Name the files to upload, from ${dir}: wat upload N <file> [<file> ...]`);
+    return names.map((name) => {
+      const file = fixtureFile(name, "wat upload");
+      const full = join(dir, file);
+      if (!existsSync(full) || !statSync(full).isFile()) throw new Error(`There is no file "${file}" in ${dir}: put a made-up file there (never a real document), then upload it`);
+      if (!realpathSync(full).startsWith(realpathSync(dir) + sep)) throw new Error(`"${file}" is a link to a file outside ${dir}: copy the file into the folder instead`);
+      return file;
+    });
   }
 
   async settle(): Promise<void> {
@@ -609,6 +636,14 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "uncheck":
       await rec.run({ kind: cmd.do, target: await element() }, intent);
       return rec.screen();
+    case "upload": {
+      const files = rec.fixtures((a.files ?? []) as unknown[]);
+      const { target, info } = await rec.targetFor(Number(a.n));
+      if (!info.file) throw new Error(`Element ${a.n} is not a file field: use the number of a file field or of its label (the list marks them "file picker")`);
+      if (info.file === "one" && files.length > 1) throw new Error(`Element ${a.n} takes one file: upload one`);
+      await rec.run({ kind: "upload", target, files }, intent);
+      return rec.screen();
+    }
     case "press": {
       if (!isKey(a.key)) throw new Error(`Unknown key "${String(a.key)}": ${KEY_HELP}`);
       // Meta is Cmd on a Mac but the Windows key elsewhere: a shortcut recorded with it does nothing in CI on Linux

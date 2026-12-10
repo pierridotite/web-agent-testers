@@ -46,3 +46,9 @@ html.bug-motion-ignores-reduce main > h1 + p { white-space: nowrap; overflow: hi
 .tick input:focus-visible + span::before { outline: 3px solid #2563eb; outline-offset: 2px; }
 .points { padding-left: 20px; }
 .points li { margin: 0 0 12px; }
+
+/* photo.html */
+.hidden-file { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.file-button { display: inline-block; padding: 10px 16px; border-radius: 8px; background: #16a34a; color: #fff; cursor: pointer; }
+.hidden-file:focus-visible + .file-button { outline: 3px solid #18181b; outline-offset: 2px; }
+img.preview:not([hidden]) { display: block; width: 96px; height: 96px; margin: 0 0 12px; border-radius: 8px; image-rendering: pixelated; }

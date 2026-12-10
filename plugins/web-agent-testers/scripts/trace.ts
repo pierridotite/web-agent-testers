@@ -48,6 +48,7 @@ export type Target = (
  * open: `switchTab` goes to a tab the site opened (or back to one), and the steps after it act
  * in that tab. After `closeTab`, the path goes on in tab 1. A `switchTab` with `closed: true` follows
  * a step after which the site closed the tab the path was in, such as a popup that closes itself.
+ * `upload` gives a file field the files named, from the fixtures folder (see fixtureFile).
  */
 export type Action =
   | { kind: "goto"; path: string }
@@ -57,6 +58,7 @@ export type Action =
   | { kind: "select"; target: Target; option: Text }
   | { kind: "check"; target: Target }
   | { kind: "uncheck"; target: Target }
+  | { kind: "upload"; target: Target; files: string[] }
   | { kind: "press"; key: string } // "Enter", "Shift+Tab", "ControlOrMeta+a": see isKey
   | { kind: "scroll"; direction: "up" | "down" }
   | { kind: "back" }
@@ -251,6 +253,22 @@ export function frameSelector(frame: FrameRef): string {
   return `iframe[${key}='${escaped}']`;
 }
 
+/**
+ * A file a step uploads, named by its path in the fixtures folder: the folder next to the
+ * tests folder (`fixtures/photo.png` for `tests/x.spec.ts`). The path cannot leave it, so a
+ * trace never makes a test read a file elsewhere on the machine that replays it.
+ */
+export function fixtureFile(value: unknown, where: string): string {
+  const example = 'such as "photo.png" or "receipts/may.pdf"';
+  if (typeof value !== "string" || !value) fail(where, `a file is named by its path in the fixtures folder, ${example}`);
+  const shown = JSON.stringify(value);
+  if (/^[\\/~]|^[A-Za-z]:|\\/.test(value)) fail(where, `${shown} is not a path in the fixtures folder: give a path relative to it, with "/", ${example}`);
+  if (/[\u0000-\u001f\u007f]/.test(value) || value.split("/").some((part) => part === "" || part === "." || part === "..")) {
+    fail(where, `${shown} leaves the fixtures folder or has an empty part: give a path inside it, ${example}`);
+  }
+  return value;
+}
+
 export function parseAction(value: unknown, where: string): Action {
   const a = object(value, where);
   switch (a.kind) {
@@ -274,6 +292,12 @@ export function parseAction(value: unknown, where: string): Action {
       only(a, ["kind", "target", "option"], where);
       parseTarget(a.target, `${where}.target`);
       text(a.option, `${where}.option`);
+      break;
+    case "upload":
+      only(a, ["kind", "target", "files"], where);
+      parseTarget(a.target, `${where}.target`);
+      if (!Array.isArray(a.files) || a.files.length === 0) fail(where, 'files is a list of files of the fixtures folder, such as ["photo.png"]');
+      a.files.forEach((file, i) => fixtureFile(file, `${where}.files[${i}]`));
       break;
     case "press":
       only(a, ["kind", "key"], where);

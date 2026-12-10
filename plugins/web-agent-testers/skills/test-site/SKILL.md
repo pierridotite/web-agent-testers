@@ -57,6 +57,10 @@ Use the personas the user named. Otherwise take three: `nadia`, `tom` and `arjun
 device, say which personas fit better and use them. Add `ines` when the site must work in
 Firefox.
 
+If the path needs files (a photo, a document to send), the testers upload only the files
+of `web-agent-testers/fixtures/`. Ask the user to put made-up files there, never real
+documents, before you start the testers.
+
 ## 4. Start one tester per persona, in parallel
 
 For each persona, start the `web-tester` agent of this plugin, all in the same message
@@ -117,5 +121,6 @@ If the user changes a trace by hand, run `wat compile` to write its test again, 
 
 Suggest adding `web-agent-testers/runs/`, `web-agent-testers/run/` and
 `web-agent-testers/report/` to `.gitignore` (screenshots, run logs, browser state, and the
-report that shows those screenshots), and committing `traces/` and `tests/`. To share the
-report, share the whole `web-agent-testers/` folder: its pages show the screenshots of `runs/`.
+report that shows those screenshots), and committing `traces/` and `tests/`, and `fixtures/`
+if a test uploads files: a test finds them in the `fixtures` folder next to its own. To share
+the report, share the whole `web-agent-testers/` folder: its pages show the screenshots of `runs/`.

@@ -248,6 +248,41 @@ test("a key combination compiles to keyboard.press, and a key that is not one is
   assert.throws(() => press("Shift+Shift+a"), /unknown key "Shift\+Shift\+a": a key is Enter, .* or one character of a US keyboard/);
 });
 
+test("an upload gives files of the fixtures folder, found from the test file", () => {
+  const content = compileToPlaywright(
+    minimal([
+      { id: "s1", action: { kind: "goto", path: "/photo.html" } },
+      { id: "s2", action: { kind: "upload", target: { text: "Choose a photo" }, files: ["tea photo.png"] } },
+      { id: "s3", action: { kind: "upload", target: { label: "Receipts", frame: [{ title: "Claims" }] }, files: ["receipts/may.pdf", "receipts/june.pdf"] } },
+    ]),
+  ).content;
+  assert.ok(content.includes('import { test, expect, devices } from "@playwright/test";\nimport { dirname, join } from "node:path";\n'));
+  assert.ok(content.includes('  return join(dirname(test.info().file), "..", "fixtures", name);'));
+  assert.ok(content.includes('await page.getByText("Choose a photo", { exact: true }).setInputFiles(fixture("tea photo.png"));'));
+  assert.ok(content.includes(`await page.frameLocator("iframe[title='Claims']").getByLabel("Receipts", { exact: true }).setInputFiles([fixture("receipts/may.pdf"), fixture("receipts/june.pdf")]);`));
+  // A path with no upload needs neither the import nor the helper
+  for (const trace of examples.filter((t) => !t.steps.some((s: { action: { kind: string } }) => s.action.kind === "upload"))) {
+    assert.ok(!/node:path|function fixture\(/.test(compileToPlaywright(trace).content));
+  }
+});
+
+test("an upload cannot name a file outside the fixtures folder", () => {
+  const upload = (files: unknown) => minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "upload", target: { text: "Photo" }, files } }]);
+  assert.throws(() => compileToPlaywright(upload([])), /files is a list of files of the fixtures folder/);
+  assert.throws(() => compileToPlaywright(upload("a.png")), /files is a list of files of the fixtures folder/);
+  for (const file of ["/etc/passwd", "C:/Users/a.png", "c:a.png", "~/a.png", "a\\b.png", "\\\\server\\a.png"]) {
+    assert.throws(() => compileToPlaywright(upload([file])), /is not a path in the fixtures folder: give a path relative to it/, file);
+  }
+  for (const file of ["../a.png", "a/../../b.png", "./a.png", "a//b.png", "a/", "a\nb.png"]) {
+    assert.throws(() => compileToPlaywright(upload([file])), /leaves the fixtures folder or has an empty part/, file);
+  }
+  assert.throws(() => compileToPlaywright(upload([""])), /a file is named by its path in the fixtures folder/);
+  assert.throws(() => compileToPlaywright(upload([{ param: "FILE" }])), /a file is named by its path in the fixtures folder/);
+  // A name cannot break out of its string either
+  const content = compileToPlaywright(upload(['a"); process.exit(1); ("'])).content;
+  assert.ok(content.includes(String.raw`fixture("a\"); process.exit(1); (\"")`));
+});
+
 test("a text cannot break out of its string", () => {
   const content = compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "click", target: { text: '"); process.exit(1); ("' } } }])).content;
   assert.ok(content.includes(String.raw`page.getByText("\"); process.exit(1); (\"", { exact: true })`));

@@ -3,7 +3,7 @@
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, webkit } from "@playwright/test";
@@ -346,4 +346,34 @@ test("a keyboard path recorded on WebKit replays on WebKit and on Chromium with 
     assert.equal(result.projectName, browser);
     assert.equal(result.results[0]?.status, "passed", browser);
   }
+});
+
+test("a file field hidden behind a styled label gets a fixture, and the compiled test finds it next to itself", () => {
+  // lena's device is an iPhone 15 Pro Max: recorded on WebKit, replayed on both engines
+  mkdirSync(join(OUT, "fixtures"), { recursive: true });
+  copyFileSync(join(ROOT, "examples/fixtures/tea-photo.png"), join(OUT, "fixtures", "my cup.png"));
+  // A made-up file next to the folder, and a link to it from inside: neither may be uploaded
+  writeFileSync(join(OUT, "outside.txt"), "not a fixture\n");
+  symlinkSync(join(OUT, "outside.txt"), join(OUT, "fixtures", "link.png"));
+  const first = watAs("lena", "start", `${url}photo.html`);
+  assert.match(first, /\[5\] text "Choose a photo" \(file picker: "wat upload 5 <file>"\)/);
+  assert.throws(() => watAs("lena", "upload", "5", "/etc/hostname"), /"\/etc\/hostname" is not a path in the fixtures folder/);
+  assert.throws(() => watAs("lena", "upload", "5", "../outside.txt"), /leaves the fixtures folder/);
+  assert.throws(() => watAs("lena", "upload", "5", "missing.png"), /There is no file "missing.png" in \S+fixtures: put a made-up file there/);
+  assert.throws(() => watAs("lena", "upload", "5", "link.png"), /"link.png" is a link to a file outside/);
+  assert.throws(() => watAs("lena", "upload", "3", "my cup.png"), /Element 3 is not a file field/);
+  assert.throws(() => watAs("lena", "upload", "5", "my cup.png", "my cup.png"), /Element 5 takes one file/);
+  // The page read the file itself, not only its name: it knows its size in pixels
+  assert.match(watAs("lena", "upload", "5", "my cup.png"), /\[6\] text "Chosen: my cup.png \(24 x 24 pixels\)"/);
+  watAs("lena", "expect", "visible", "Chosen: my cup.png (24 x 24 pixels)");
+  watAs("lena", "click", "10");
+  watAs("lena", "expect", "visible", "Thanks, my cup.png is sent. We may show it here next month.");
+  watAs("lena", "save", "share-a-photo");
+
+  const trace = JSON.parse(readFileSync(join(OUT, "traces", "lena-share-a-photo.trace.json"), "utf8"));
+  assert.deepEqual(trace.steps.map((s: { action: { kind: string } }) => s.action.kind), ["goto", "upload", "click"]);
+  assert.deepEqual(trace.steps[1].action, { kind: "upload", target: { text: "Choose a photo" }, files: ["my cup.png"] });
+  const spec = readFileSync(join(OUT, "tests", "lena-share-a-photo.spec.ts"), "utf8");
+  assert.ok(spec.includes('await page.getByText("Choose a photo", { exact: true }).setInputFiles(fixture("my cup.png"));'));
+  assertReplays("lena-share-a-photo");
 });

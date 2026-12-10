@@ -48,6 +48,12 @@ function escapeRegExp(value: string): string {
   return value.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 }
 
+/** The files of an upload, found in the fixtures folder when the test runs. */
+function fixtures(files: string[]): string {
+  const paths = files.map((file) => `fixture(${q(file)})`);
+  return paths.length === 1 ? (paths[0] as string) : `[${paths.join(", ")}]`;
+}
+
 /** The lines of one action. `page` is the tab the path is in: a tab step points it to another one. */
 function actionLines(action: Action): string[] {
   switch (action.kind) {
@@ -65,6 +71,8 @@ function actionLines(action: Action): string[] {
       return [`await ${locator(action.target)}.check();`];
     case "uncheck":
       return [`await ${locator(action.target)}.uncheck();`];
+    case "upload":
+      return [`await ${locator(action.target)}.setInputFiles(${fixtures(action.files)});`];
     case "press":
       return [`await page.keyboard.press(${q(action.key)});`];
     case "scroll":
@@ -143,6 +151,7 @@ export function compileToPlaywright(value: unknown): CompiledTest {
   const params = trace.params.map((p) => p.name);
   const hasBug = trace.steps.some((s) => s.checkpoints.some((o) => o.observed === "failed"));
   const tabs = usesTabs(trace);
+  const uploads = trace.steps.some((s) => s.action.kind === "upload");
   const run = [...(params.length ? params.map((n) => `${n}=...`) : []), "BASE_URL=https://your.site", "npx playwright test <this file>"].join(" ");
   // Only a path that uses tabs needs the browser context and the types of the tab helper
   const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext", "type Page"] : [])];
@@ -155,6 +164,7 @@ export function compileToPlaywright(value: unknown): CompiledTest {
     "// Do not edit by hand. Change the trace and compile again.",
     `// Run: ${run}`,
     `import { ${names.join(", ")} } from "@playwright/test";`,
+    ...(uploads ? ['import { dirname, join } from "node:path";'] : []),
     "",
     ...useLines(trace, origin),
   ];
@@ -208,6 +218,17 @@ export function compileToPlaywright(value: unknown): CompiledTest {
       "    if (!/closed/i.test(error.message)) throw error;",
       "  });",
       '  await expect.poll(() => page.isClosed(), { message: "the site should close this tab" }).toBe(true);',
+      "}",
+    );
+  }
+  if (uploads) {
+    // Found from the test file, not from the folder the tests run in: test.info().file is
+    // there in ES modules and CommonJS alike
+    lines.push(
+      "",
+      "/** A file of the fixtures folder, the folder next to the one this test is in. */",
+      "function fixture(name: string): string {",
+      '  return join(dirname(test.info().file), "..", "fixtures", name);',
       "}",
     );
   }
