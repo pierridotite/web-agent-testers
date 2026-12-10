@@ -29,7 +29,9 @@ gives the address of its gh-pages build, served as the `todomvc` job of the CI d
 - The compiler is pure: the same trace gives the same bytes. Change `examples/traces/` and
   run `node plugins/web-agent-testers/scripts/wat.ts compile examples/traces/*.trace.json`.
 - Keep the plugin free of dependencies other than Playwright.
-- The trace format is ECR's `ecr.trace/0`. A new action or check is a format change:
+- The trace format is ECR's `ecr.trace/0`, with the vocabulary in
+  [docs/trace.md](docs/trace.md). A new action or check is a format change: add it to that
+  page with the code it compiles to (`tests/docs.test.ts` fails until it is there), and
   describe it in the pull request so it can be proposed to
   [explore-compile-replay](https://github.com/pierridotite/explore-compile-replay) too.
 - Personas live in `plugins/web-agent-testers/personas.json`. A new one needs a reason a
