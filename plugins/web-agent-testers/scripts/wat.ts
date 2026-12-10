@@ -8,7 +8,8 @@
  *   wat start <url> --as <persona> [--goal "..."]   open the site in the persona's browser
  *         [--device "Desktop Chrome"] [--browser chromium|webkit|firefox]   another device or engine
  *   wat look | click N | hover N | fill N "text" | select N "option" | check N | uncheck N
- *   wat press Enter | scroll down|up | back | goto /path
+ *   wat press Enter|Shift+Tab|ControlOrMeta+a | scroll down|up | back | goto /path
+ *                                              (ControlOrMeta: Cmd on a Mac, Ctrl elsewhere)
  *   wat tab N | close                          go to tab N (one the site opened), close the tab you are in
  *   wat expect visible|hidden N|"text" | url /path | title "text"   a check that holds now
  *   wat bug    visible|hidden N|"text" | url /path | title "text"   a check that should hold and does not
@@ -130,10 +131,11 @@ function show(state: Record<string, any>): void {
     state.max ? `scrolled ${state.scroll} of ${state.max} px` : "the page does not scroll",
   ];
   for (const t of tabs) if (t.n !== state.tab) lines.push(`other tab: [${t.n}] ${t.url} "${t.title.slice(0, 70)}" ("wat tab ${t.n}" goes to it)`);
-  if (state.sideways) lines.push("WARNING: the page scrolls sideways on this screen");
+  if (state.sideways) lines.push(`WARNING: the page is wider than the screen (${state.pageWidth} px for ${state.screenWidth} px): it scrolls sideways, or shows zoomed out`);
   for (const e of state.elements as any[]) {
     let line = `[${e.n}] ${e.kind === "text" ? "text" : e.role || e.kind} "${e.name || e.text}"`;
     if (e.value && e.value !== e.name) line += ` value "${e.value}"`;
+    if (e.takes) line += ` (${e.type}: fill with ${e.takes})`;
     if (e.options) line += ` options: ${e.options.join(" | ")}`;
     if (e.focused) line += " (focused)";
     if (e.small) line += ` (small target ${e.w}x${e.h})`;
@@ -247,6 +249,7 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
       if (!words[1]) die('wat select N "option text"');
       return show(await call(as, "select", { n: Number(n), option: words[1], why }));
     case "press":
+      if (!words[0]) die("wat press <key>, such as Enter, Tab, Shift+Tab or ControlOrMeta+a");
       return show(await call(as, "press", { key: words[0], why }));
     case "scroll":
       return show(await call(as, "scroll", { direction: words[0] ?? "down", why }));

@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { elementNumber, frameOf, listElements } from "./page.js";
 import { RunLog } from "./runlog.ts";
-import { ADAPTER_ID, TRACE_SCHEMA, frameSelector, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
+import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, frameSelector, isKey, keyParts, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface Settings {
   url: string;
@@ -43,11 +43,58 @@ interface ElementInfo {
   testId: string;
   text: string;
   value: string;
+  type: string;
+  range?: [string, string, string];
   options?: string[];
   small: boolean;
   placeholderOnly: boolean;
   /** The iframes the element is in, from the outermost: their attributes and place among their siblings. */
   frames: { title: string; name: string; at: number }[];
+}
+
+/**
+ * What `fill` takes in the fields that are not plain text. It is the same in every language: the
+ * browser shows the value in the persona's own format (24/12/2026 in en-GB), but fill takes this one.
+ * Checked on the type as written, because WebKit and Firefox make month and week fields plain text
+ * fields that take anything, where Chromium refuses a value in another format: the path must replay on all.
+ */
+export const FORMATS: Record<string, { field: string; takes: string; pattern?: RegExp }> = {
+  date: { field: "A date field", takes: "YYYY-MM-DD, such as 2026-12-24", pattern: /^\d{4}-\d{2}-\d{2}$/ },
+  time: { field: "A time field", takes: "HH:MM on 24 hours, such as 14:30", pattern: /^\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/ },
+  "datetime-local": { field: "A date and time field", takes: "YYYY-MM-DDTHH:MM, such as 2026-12-24T14:30", pattern: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/ },
+  month: { field: "A month field", takes: "YYYY-MM, such as 2026-12", pattern: /^\d{4}-(0[1-9]|1[0-2])$/ },
+  week: { field: "A week field", takes: "YYYY-Www, such as 2026-W52", pattern: /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/ },
+  color: { field: "A colour field", takes: "#rrggbb, such as #1e90ff", pattern: /^#[0-9a-fA-F]{6}$/ },
+  number: { field: "A number field", takes: "a number, such as 3" },
+  range: { field: "A slider", takes: "a number from its lowest to its highest value, on its steps" },
+};
+
+/** What a field takes, with the bounds of a slider (from 0 to 100, in steps of 5). */
+export function takes(info: { type: string; range?: [string, string, string] }): string {
+  const format = FORMATS[info.type];
+  if (!format) return "";
+  return info.range ? `a number from ${info.range[0]} to ${info.range[1]}, in steps of ${info.range[2]}` : format.takes;
+}
+
+/** Why `fill` would not work with this text in this field, before trying it: "" when it would. */
+export function fillProblem(info: { type: string; range?: [string, string, string] }, text: string): string {
+  const format = FORMATS[info.type];
+  if (!format || text === "" || !format.pattern || format.pattern.test(text.trim())) return "";
+  return `${format.field} takes ${takes(info)} (the screen shows it in the persona's format, fill takes this one)`;
+}
+
+/**
+ * Why a key is refused inside a date or time field: there, Chromium (and Firefox, for dates and times)
+ * moves between the parts of the value (day, month, year) with Tab and the arrows, where WebKit leaves
+ * the field or does nothing. "" for the other fields. Enter submits the form in every engine.
+ */
+export function keyInsideProblem(type: string, key: string): string {
+  if (!["date", "time", "datetime-local", "month", "week"].includes(type) || key === "Enter") return "";
+  const engines =
+    type === "month" || type === "week"
+      ? `in Chromium, Tab and the arrows move between the parts of the ${type}; WebKit and Firefox have no ${type} field, only a text field`
+      : `in Chromium and Firefox, Tab and the arrows move between the parts of the ${type === "datetime-local" ? "date and time" : type}; in WebKit, Tab leaves the field`;
+  return `Keys inside a ${type} field differ between browsers: ${engines}. Type the value with "wat fill" (${FORMATS[type]?.takes}), then go on with a command on another element (fill, select, check, click), or press Enter to send the form.`;
 }
 
 /** Where Playwright is: WAT_PLAYWRIGHT, the project in the current folder, or the folder `wat setup` installs into. */
@@ -133,8 +180,6 @@ export function cannotStart(engine: string, users: string[], error: string, host
   }
   return out.join("\n");
 }
-
-const KEYS = ["Enter", "Escape", "Tab", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Home", "End", "PageUp", "PageDown"];
 
 export class Recorder {
   pw: any;
@@ -457,6 +502,7 @@ export class Recorder {
     this.shot += 1;
     const file = join(dir, `${String(this.shot).padStart(3, "0")}.png`);
     const state = await this.page.evaluate(listElements);
+    for (const e of state.elements as ElementInfo[]) if (FORMATS[e.type] && e.type !== "number") (e as ElementInfo & { takes: string }).takes = takes(e);
     await this.page.screenshot({ path: file, scale: "css", timeout: 30000 });
     const step = this.steps[this.steps.length - 1];
     if (step) step.evidence = { screen: file.split("/").slice(-3).join("/") };
@@ -465,7 +511,9 @@ export class Recorder {
     const pages: any[] = this.context.pages();
     this.shownTab = pages.indexOf(this.page) + 1;
     const tabs = await Promise.all(pages.map(async (page, i) => ({ n: i + 1, url: page.url(), title: await page.title().catch(() => "") })));
-    return { ...state, screenshot: file, url: this.page.url(), title: await this.page.title(), steps: this.steps.length, events, tab: this.shownTab, tabs };
+    // The size of the screenshot: the persona's screen, whatever the page does to innerWidth
+    const { width: w, height: h } = this.page.viewportSize();
+    return { ...state, w, h, screenshot: file, url: this.page.url(), title: await this.page.title(), steps: this.steps.length, events, tab: this.shownTab, tabs };
   }
 
   /** Writes the path recorded so far as a trace, then starts a fresh path from the start page. */
@@ -536,9 +584,23 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "click":
       await rec.run({ kind: "click", target: await element() }, intent);
       return rec.screen();
-    case "fill":
-      await rec.run({ kind: "fill", target: await element(), text: a.text as Text }, intent, values);
+    case "fill": {
+      const { target, info } = await rec.targetFor(Number(a.n));
+      const text = a.text as Text;
+      // The value itself is checked (a secret too), but never repeated in the message
+      const problem = fillProblem(info, typeof text === "string" ? text : (values.get(text.param) ?? ""));
+      if (problem) throw new Error(problem);
+      try {
+        await rec.run({ kind: "fill", target, text }, intent, values);
+      } catch (e) {
+        // A well-formed value the field still refuses: 2026-02-30, a slider out of its range, "abc" for a number
+        if (FORMATS[info.type] && /Malformed value|Cannot type text into input/.test(String((e as Error).message))) {
+          throw new Error(`${FORMATS[info.type]?.field} takes ${takes(info)}: this value is not one`);
+        }
+        throw e;
+      }
       return rec.screen();
+    }
     case "select":
       await rec.run({ kind: "select", target: await element(), option: a.option as Text }, intent);
       return rec.screen();
@@ -547,10 +609,19 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "uncheck":
       await rec.run({ kind: cmd.do, target: await element() }, intent);
       return rec.screen();
-    case "press":
-      if (!KEYS.includes(a.key)) throw new Error(`Keys: ${KEYS.join(", ")}`);
+    case "press": {
+      if (!isKey(a.key)) throw new Error(`Unknown key "${String(a.key)}": ${KEY_HELP}`);
+      // Meta is Cmd on a Mac but the Windows key elsewhere: a shortcut recorded with it does nothing in CI on Linux
+      if (keyParts(a.key).includes("Meta")) throw new Error(`Write ControlOrMeta instead of Meta (${a.key.replace(/(^|\+)Meta(?=\+)/, "$1ControlOrMeta")}): it is Cmd on a Mac and Ctrl elsewhere, so the test replays on every system`);
+      const inside = await rec.page.evaluate(() => {
+        const el = document.activeElement;
+        return el && el.tagName === "INPUT" ? (el.getAttribute("type") || "").toLowerCase() : "";
+      });
+      const problem = keyInsideProblem(inside, a.key);
+      if (problem) throw new Error(problem);
       await rec.run({ kind: "press", key: a.key }, intent);
       return rec.screen();
+    }
     case "scroll":
       await rec.run({ kind: "scroll", direction: a.direction === "up" ? "up" : "down" }, intent);
       return rec.screen();

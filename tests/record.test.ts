@@ -311,3 +311,39 @@ test("an element of a same-origin iframe is used through its frame, and the comp
   assert.ok(spec.includes(`page.frameLocator("iframe[title='Gift card']").getByRole("button", { name: "Add the gift card to the cart", exact: true }).click();`));
   assertReplays("arjun-gift-card");
 });
+
+test("a keyboard path recorded on WebKit replays on WebKit and on Chromium with no edit", () => {
+  // paul's device is Desktop Safari: WebKit. He uses only the keyboard.
+  const paul = (...args: string[]) => watAs("paul", ...args);
+  assert.match(paul("start", `${url}delivery.html`), /\[6\] field "Delivery day" \(date: fill with YYYY-MM-DD, such as 2026-12-24\)/);
+  paul("press", "Tab");
+  paul("press", "Tab");
+  assert.match(paul("press", "Tab"), /\[6\] field "Delivery day" .*\(focused\)/);
+  // The screen shows the date the persona's way; fill takes one format in every engine
+  assert.throws(() => paul("fill", "6", "12/24/2026"), /A date field takes YYYY-MM-DD, such as 2026-12-24/);
+  paul("fill", "6", "2026-12-24");
+  // In a date field Chromium's Tab goes to the next part of the date, WebKit's to the next field
+  assert.throws(() => paul("press", "Tab"), /Keys inside a date field differ between browsers/);
+  paul("select", "8", "10:00 - 12:00");
+  paul("fill", "12", "Please ring twice");
+  assert.throws(() => paul("press", "Meta+a"), /Write ControlOrMeta instead of Meta \(ControlOrMeta\+a\)/);
+  assert.match(paul("press", "Shift+Tab"), /\[9\] checkbox "Gift wrap \(2 EUR\)" value "not checked" \(focused\)/);
+  assert.match(paul("press", "Space"), /\[9\] checkbox "Gift wrap \(2 EUR\)" value "checked" \(focused\)/);
+  paul("press", "Tab");
+  assert.match(paul("press", "Tab"), /\[13\] button "Confirm delivery" \(focused\)/);
+  paul("press", "Enter");
+  paul("expect", "visible", "Delivery on Thursday 24 December 2026, 10:00 - 12:00, gift-wrapped.");
+  paul("save", "choose-delivery");
+
+  const trace = JSON.parse(readFileSync(join(OUT, "traces", "paul-choose-delivery.trace.json"), "utf8"));
+  const keys = trace.steps.filter((s: { action: { kind: string } }) => s.action.kind === "press").map((s: { action: { key: string } }) => s.action.key);
+  assert.deepEqual(keys, ["Tab", "Tab", "Tab", "Shift+Tab", "Space", "Tab", "Tab", "Enter"], "the refused keys are not in the path");
+  const spec = readFileSync(join(OUT, "tests", "paul-choose-delivery.spec.ts"), "utf8");
+  assert.ok(spec.includes('await page.keyboard.press("Shift+Tab");'));
+
+  for (const browser of ["webkit", "chromium"]) {
+    const result = replay("paul-choose-delivery", browser);
+    assert.equal(result.projectName, browser);
+    assert.equal(result.results[0]?.status, "passed", browser);
+  }
+});

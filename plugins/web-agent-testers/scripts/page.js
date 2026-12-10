@@ -71,6 +71,15 @@ export function listElements() {
     }
   };
   const readable = (el) => (sameOrigin(el) ? el.contentDocument : null);
+  // What the screen shows of a window. On a phone page wider than the screen, Chromium widens innerWidth and
+  // innerHeight to the page (600 px for a 375 px screen) where WebKit does not: the visual viewport
+  // is what the person sees in both (zoomed out to fit, when Chromium shows the page that way).
+  // An iframe shows its whole window, inside its box.
+  const shown = (view) => {
+    const vv = view === window && window.visualViewport;
+    if (!vv) return { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight };
+    return { left: vv.offsetLeft, top: vv.offsetTop, right: vv.offsetLeft + vv.width, bottom: vv.offsetTop + vv.height };
+  };
   // Where a point of a document's viewport is on the screen, or null when an iframe around it
   // does not show it (off its parent's screen, or covered there)
   const onTop = (doc, x, y) => {
@@ -81,7 +90,8 @@ export function listElements() {
       x += r.left + f.clientLeft + parseFloat(s.paddingLeft);
       y += r.top + f.clientTop + parseFloat(s.paddingTop);
       const up = f.ownerDocument;
-      if (x < 0 || y < 0 || x > up.defaultView.innerWidth || y > up.defaultView.innerHeight || up.elementFromPoint(x, y) !== f) return null;
+      const b = shown(up.defaultView);
+      if (x < b.left || y < b.top || x > b.right || y > b.bottom || up.elementFromPoint(x, y) !== f) return null;
     }
     return { x, y };
   };
@@ -91,7 +101,8 @@ export function listElements() {
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    if (r.width < 2 || r.height < 2 || cx < 0 || cy < 0 || cx > view.innerWidth || cy > view.innerHeight) return null;
+    const box = shown(view);
+    if (r.width < 2 || r.height < 2 || cx < box.left || cy < box.top || cx > box.right || cy > box.bottom) return null;
     const s = style(el);
     // A checkbox drawn by its label (opacity 0 over a picture) can still be tapped, as Playwright knows
     if (s.visibility === 'hidden' || (Number(s.opacity) === 0 && !/^(checkbox|radio|file)$/.test(el.type || ''))) return null;
@@ -100,7 +111,7 @@ export function listElements() {
     const hit = (top) => top && (top === el || el.contains(top) || (el.labels && Array.from(el.labels).some((l) => l.contains(top))));
     for (const fx of [0.5, 0.2, 0.8]) {
       const x = r.left + r.width * fx;
-      if (x < 0 || x > view.innerWidth || !hit(doc.elementFromPoint(x, cy))) continue;
+      if (x < box.left || x > box.right || !hit(doc.elementFromPoint(x, cy))) continue;
       const at = onTop(doc, x, cy);
       if (at) return { left: r.left + at.x - x, top: r.top + at.y - cy, width: r.width, height: r.height };
     }
@@ -147,12 +158,16 @@ export function listElements() {
       const name = nameOf(el);
       if (!control && !name) continue;
       const field = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable;
+      // The type as written: WebKit makes month and week fields plain text fields, Chromium does not
+      const type = el.tagName === 'INPUT' ? (el.getAttribute('type') || 'text').toLowerCase() : '';
       kept.push(el);
       if (!control) keptText.add(el);
       out.push({
         n: kept.length,
         kind: control ? (field ? 'field' : 'control') : 'text',
         role: roleOf(el),
+        type,
+        range: type === 'range' ? [el.getAttribute('min') || '0', el.getAttribute('max') || '100', el.getAttribute('step') || '1'] : undefined,
         name: name.slice(0, 120),
         label: labelOf(el).slice(0, 120),
         placeholder: clean(el.getAttribute('placeholder')).slice(0, 120),
@@ -175,7 +190,8 @@ export function listElements() {
   const frame = (el, path) => {
     const view = el.ownerDocument.defaultView;
     const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2 || r.right <= 0 || r.bottom <= 0 || r.left >= view.innerWidth || r.top >= view.innerHeight) return;
+    const b = shown(view);
+    if (r.width < 2 || r.height < 2 || r.right <= b.left || r.bottom <= b.top || r.left >= b.right || r.top >= b.bottom) return;
     if (style(el).visibility === 'hidden') return;
     const title = el.getAttribute('title') || '';
     const name = el.getAttribute('name') || '';
@@ -193,10 +209,12 @@ export function listElements() {
     elements: out,
     frames,
     scroll: Math.round(doc.scrollTop),
+    // How far the page scrolls, in each engine's own terms (Chromium's wider innerHeight included)
     max: Math.max(0, Math.round(doc.scrollHeight - innerHeight)),
-    sideways: doc.scrollWidth > innerWidth + 1,
-    w: innerWidth,
-    h: innerHeight,
+    // Wider than the screen: clientWidth is the screen's width in both engines, innerWidth is not
+    sideways: doc.scrollWidth > doc.clientWidth + 1,
+    pageWidth: doc.scrollWidth,
+    screenWidth: doc.clientWidth,
   };
 }
 
