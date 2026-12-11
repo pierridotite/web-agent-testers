@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-11
+
+First public release.
+
 - `npm run check` checks that every relative link, image and anchor in the markdown files leads somewhere, in CI too.
 - The example paths (demo shop and TodoMVC) replay on WebKit as well as Chromium, in CI too.
 - A test records a path as an iPhone persona on WebKit and replays its compiled test on WebKit with no edit.
@@ -38,7 +42,7 @@
 - `wat cost` reads a run's Claude Code transcript and prints, per persona and for the coordinator, the model, turns, input, output and cache tokens, time, and an estimated cost from list prices.
 - The README has a "Cost and reliability" section: what a run cost, how the example paths replay 20 and 100 times, and how both were measured.
 
-First version.
+The first, private version (9 December 2026):
 
 - Claude Code plugin: the `test-site` skill starts one `web-tester` agent per persona, in parallel, and merges their reports.
 - Six personas: two on desktop (Chrome, Safari), four on phones (iPhone SE, iPhone 15 Pro Max, Pixel 7, Galaxy S24), with language, dark mode, reduced motion and high contrast.

@@ -53,6 +53,19 @@ npm install -D @playwright/test && npx playwright install
 BASE_URL=https://staging.example.com npx playwright test web-agent-testers/tests
 ```
 
+Or on every pull request, with the GitHub Action: it replays the tests against your preview
+deploy, uploads the report and the screenshots, and sums them up in a comment.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: pierridotite/web-agent-testers@v1
+  with:
+    base-url: https://preview.example.com
+```
+
+The job needs `pull-requests: write` for the comment. [action.yml](action.yml) lists the other
+inputs: the tests folder, the engines, the report's name.
+
 Test sites you own or may test. Testers use made-up data and are told to stop before any payment.
 
 <details>
@@ -133,6 +146,15 @@ test no longer matches its trace.
 
 ## Real runs
 
+On the [VitePress](https://vitepress.dev) docs, built from their repository at a pinned
+commit and served locally, the plugin ran with no human in the loop (`claude -p`): ines in
+Firefox in Spanish, tom on an iPhone SE, lena on an iPhone 15 Pro Max in German. In 88 s and
+for 0.48 USD, they found Portuguese words in the Spanish guide, Spanish questions with no
+opening "¿", and two buttons named "Menu" on phone pages. Of the six problems in their
+report, three held when checked again by hand and three were false alarms
+([docs/runs/vitepress.md](docs/runs/vitepress.md)). Their four paths replay in CI against
+the same build.
+
 On [TodoMVC](https://github.com/tastejs/todomvc) (React), the to-do app web frameworks use
 to compare themselves, three personas recorded four paths and found that the checkbox of
 every to-do has no accessible name, that "Clear completed" is 19 px high, and that on a
@@ -157,8 +179,8 @@ the plugin's agent does.
 <details>
 <summary>Limits of this first version</summary>
 
-- One tab per tester. Pages the site opens in a new tab are reported, not followed.
-- No file upload, no drag and drop, no iframes, no sign-in through another site.
+- No file upload, no drag and drop, no sign-in through another site.
+- An iframe from another origin is noted in the screen list, not used.
 
 </details>
 
@@ -174,8 +196,10 @@ What a run of the plugin costs, measured on its Claude Code transcript with `wat
 The skill, on claude-opus-5-5, cost 0.36 USD of it, and the three testers, on
 claude-sonnet-5-5, 0.12 USD together.
 
-How the compiled tests hold, with no model: each of the seven example paths (demo shop and
-TodoMVC) replayed on Chromium and WebKit, and the four desktop ones on Firefox too.
+How the compiled tests hold, with no model: seven example paths of the demo shop and TodoMVC,
+measured on 10 December, each replayed on Chromium and WebKit, and the four desktop ones on
+Firefox too. CI now replays the ten example paths the same way, 20 times, on each push to
+main: 520 replays.
 
 | Replays per path and engine | Replays | Failed | Output |
 |---|---|---|---|
