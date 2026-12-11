@@ -31,6 +31,7 @@
 - `docs/browsers.md`: the engine of each persona and why, what differs between engines for a tester, what an iPhone persona does not reproduce, setup on each system, and how to replay on one engine.
 - README, PRIVACY.md and the `test-site` skill no longer say the browsers go into `~/.web-agent-testers`: only Playwright does, the browsers go into Playwright's own folder (`~/.cache/ms-playwright` on Linux).
 - A persona whose browser died (a crash, a restart of the machine) can be started again: `wat start` and `wat stop` no longer stop on "does not answer". Each start has a key file of its own, removed when the browser ends, so a key left by an earlier browser on the same port is no longer taken for the new one. A browser that refuses the key gets a message that says to start it again.
+- The report's overview has a site map: one card per screen, and the route of each persona as a line of its own colour and dash, drawn from the run log. It also shows which findings have a test (a bug recorded on a saved path) and which have none yet.
 
 First version.
 

@@ -1,5 +1,6 @@
 // The report reads the run log as wat writes it: a real browser on the demo shop, driven by
-// the wat commands, then `wat report` on the folder they leave.
+// the wat commands, then `wat report` on the folder they leave: the strip of screens, the
+// site map, and the finding with its test.
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
@@ -68,4 +69,9 @@ test("wat report shows a path from the run log wat writes: each command under it
   const overview = text(readFileSync(join(OUT, "report", "index.html"), "utf8"));
   assert.match(overview, /"Cart \(1\)" is visible, in nadia's path <code>buy-assam<\/code>, step 3 \(<code>s3-visible-1<\/code>\)/);
   assert.match(overview, /<figure><a class="shot" href="\.\.\/runs\/nadia\/003\.png">/);
+  // the site map: the two screens, and nadia's move from one to the other
+  assert.deepEqual([...overview.matchAll(/data-screen="([^"]*)"/g)].map((m) => m[1]), ["/", "/cart.html"]);
+  assert.match(overview, /<g class="move" data-from="\/" data-to="\/cart\.html">.*?data-persona="nadia"/);
+  // and the finding has a test: the test of the path reports the bug as a known bug
+  assert.match(overview, /1 of 1 finding has a test\./);
 });
