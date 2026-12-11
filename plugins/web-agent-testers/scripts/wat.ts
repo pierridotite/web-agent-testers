@@ -163,6 +163,7 @@ function show(state: Record<string, any>): void {
     if (e.takes) line += ` (${e.type}: fill with ${e.takes})`;
     if (e.options) line += ` options: ${e.options.join(" | ")}`;
     if (e.focused) line += " (focused)";
+    if (e.covered) line += " (its label is drawn over it: a click goes to the label)";
     if (e.small) line += ` (small target ${e.w}x${e.h})`;
     if (e.placeholderOnly) line += " (no label: only a placeholder)";
     if (e.file) line += ` (file picker: "wat upload ${e.n} <file>"${e.file === "several" ? ", several files allowed" : ""})`;

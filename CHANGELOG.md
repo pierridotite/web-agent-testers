@@ -11,6 +11,7 @@
 - `node tests/serve-demo.ts <port> --bug <id>[,<id>]` serves the demo shop with seeded bugs on in every page, with nothing in the address.
 - Testers see the browser's dialogs (alert, confirm, prompt) instead of Playwright closing them: the type and message in the output, drawn on the screenshot, and in the run log. `wat dialog accept ["text"] | dismiss` answers one, and the compiled test answers it the same way. `wat expect dialog "message"` checks what the last one said. New trace action and check `dialog`.
 - `wat scroll down|up|left|right N` scrolls the box element N is in (a form in its pane, a toolbar that scrolls sideways), as a wheel over it does. With no element, when the page itself cannot scroll that way, it scrolls the largest box on the screen and says so. The screen lists the boxes that scroll, and the elements that come into view in them. A trace `scroll` may have a `target`; the test scrolls the same box.
+- A checkbox or a radio that its label is drawn over (a styled box over a hidden input, as in many shops' filters) is clicked, checked and unchecked through the label, as a person does, instead of timing out. The screen says so, and no longer flags the hidden input as a small target. No change to the trace format: the step is recorded on the label's text.
 
 ## 0.1.0 - 2026-12-11
 
