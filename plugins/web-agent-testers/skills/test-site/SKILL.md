@@ -89,6 +89,7 @@ Site: <url>
 Persona: <id>
 What the user wants checked: <the user's words, or "the main path of the site">
 The wat command: node "${CLAUDE_PLUGIN_ROOT}/scripts/wat.ts"
+Write your report in web-agent-testers/runs/<id>/report.md before you answer.
 ```
 
 Each tester writes `web-agent-testers/runs/<persona>/report.md`, one trace per path in

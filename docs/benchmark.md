@@ -246,4 +246,8 @@ made-up reports.
   In the `dark-low-contrast` run the coordinator read the page source, tag included, after the
   testers, and the bug was still missed.
 - **Firefox**, and the personas' own reports in every run: in 3 runs the testers returned their
-  findings to the coordinator but wrote no `runs/<persona>/report.md`.
+  findings to the coordinator but wrote no `runs/<persona>/report.md`. The brief each tester
+  gets now asks for that file, and so does the tester's own page. One run of `wrong-size`
+  since, on 2026-12-11 (0.45 USD), found the bug and both testers wrote their report:
+  [tester-brief/wrong-size](bench/tester-brief/wrong-size/). One run shows the files are
+  written, not how often.

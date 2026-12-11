@@ -4,6 +4,7 @@
 
 - `npm run bench:testers -- <bug ids>` runs the plugin with no human on the demo shop with each seeded bug on, with the personas `bench/bugs.json` names for it, and scores the merged report: found or missed, false alarms, time and cost. A sample of 6 bugs is in `docs/benchmark.md`.
 - The baseline words of `bench/bugs.json` are narrower: a finding about the Subscribe button's label, a faint focus ring or a button that changes its text no longer counts as a known issue of the shop.
+- The brief the `test-site` skill gives each tester asks it to write its `runs/<persona>/report.md` before it answers, and the tester's page says to write it even when the brief says to report what it finds: in the benchmark sample, some testers only returned their findings.
 
 ## 0.2.0 - 2026-12-11
 
