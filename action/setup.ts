@@ -1,8 +1,9 @@
 /**
  * Gets the replay ready for the GitHub Action: finds the project's own @playwright/test,
  * or installs the version the plugin uses and links it next to the tests, then says which
- * engines the tests need. Each test replays on its persona's engine (the default engine of
- * its Playwright device), or on every engine of the `browsers` input.
+ * engines the tests need. Each test replays on its persona's engine (the one its compiled
+ * test names, else the default engine of its Playwright device), or on every engine of the
+ * `browsers` input: the phone tests on every one but Firefox, which has no phone emulation.
  *
  *   node action/setup.ts <tests folder> [browsers]
  *
@@ -26,7 +27,11 @@ export interface Project {
   name: Engine;
   use: { browserName: Engine };
   testMatch?: RegExp[];
+  testIgnore?: RegExp[];
 }
+
+/** Playwright's devices, as much of them as the engines need. */
+type Devices = Record<string, { defaultBrowserType?: string; isMobile?: boolean }>;
 
 /** The test files of a folder, as Playwright finds them by default (node_modules left out). */
 export function specFiles(dir: string): string[] {
@@ -52,22 +57,49 @@ export function deviceOf(source: string): string | undefined {
   return /devices\[\s*(["'`])(.+?)\1\s*\]/.exec(source)?.[2];
 }
 
-/** One project per engine. With no engine given, each file goes to its device's default engine. */
-export function projectsFor(files: string[], browsers: Engine[], devices: Record<string, { defaultBrowserType?: string }>): Project[] {
-  if (browsers.length) return browsers.map((engine) => ({ name: engine, use: { browserName: engine } }));
+/**
+ * The engine of a test's persona: the one the compiler wrote when it is not the device's own
+ * (`defaultBrowserType: "firefox"` for a persona on Desktop Chrome with Firefox as its browser),
+ * else the device's default engine. A test with no device, or one this Playwright does not know,
+ * runs on Playwright's default, Chromium.
+ */
+export function engineOf(source: string, devices: Devices): Engine {
+  const own = /^\s*defaultBrowserType:\s*(["'`])(\w+)\1/m.exec(source)?.[2];
+  if (isEngine(own)) return own;
+  const device = deviceOf(source);
+  const engine = device ? devices[device]?.defaultBrowserType : undefined;
+  return isEngine(engine) ? engine : "chromium";
+}
+
+/** Whether a test emulates a phone (or a tablet), which Playwright cannot do in Firefox. A test with no device is desktop. */
+export function isPhone(source: string, devices: Devices): boolean {
+  const device = deviceOf(source);
+  return device !== undefined && devices[device]?.isMobile === true;
+}
+
+/** Patterns for exactly these files: Playwright matches them against the absolute path. */
+const exactly = (files: string[]): RegExp[] => files.map((file) => new RegExp(`^${file.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")}$`));
+
+/**
+ * One project per engine. With engines given, every test replays on each of them, except the
+ * phone tests on Firefox (an engine left with no test is dropped). With none, each test replays
+ * on its persona's engine.
+ */
+export function projectsFor(files: string[], browsers: Engine[], devices: Devices): Project[] {
+  const sources = new Map(files.map((file) => [file, readFileSync(file, "utf8")]));
+  if (browsers.length) {
+    const phones = files.filter((file) => isPhone(sources.get(file) ?? "", devices));
+    return browsers.flatMap((engine): Project[] => {
+      if (engine !== "firefox" || !phones.length) return [{ name: engine, use: { browserName: engine } }];
+      return phones.length === files.length ? [] : [{ name: engine, use: { browserName: engine }, testIgnore: exactly(phones) }];
+    });
+  }
   const byEngine = new Map<Engine, string[]>();
   for (const file of files) {
-    const device = deviceOf(readFileSync(file, "utf8"));
-    const engine = device ? devices[device]?.defaultBrowserType : undefined;
-    // A test with no device, or one this Playwright does not know, runs on Playwright's default
-    const chosen = isEngine(engine) ? engine : "chromium";
-    byEngine.set(chosen, [...(byEngine.get(chosen) ?? []), file]);
+    const engine = engineOf(sources.get(file) ?? "", devices);
+    byEngine.set(engine, [...(byEngine.get(engine) ?? []), file]);
   }
-  return [...byEngine].map(([engine, list]) => ({
-    name: engine,
-    use: { browserName: engine },
-    testMatch: list.map((file) => new RegExp(`^${file.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")}$`)),
-  }));
+  return [...byEngine].map(([engine, list]) => ({ name: engine, use: { browserName: engine }, testMatch: exactly(list) }));
 }
 
 /** The folder of the @playwright/test the tests import, if they find one. */
@@ -121,8 +153,12 @@ function main(): void {
   const playwright = own ?? findPlaywright(tests) ?? fail("Playwright was installed but the tests do not find it");
   const version = (JSON.parse(readFileSync(join(playwright, "package.json"), "utf8")) as { version: string }).version;
   const { devices } = createRequire(join(tests, "index.js"))("@playwright/test");
-  const engines = projectsFor(files, browsers, devices).map((p) => p.name);
+  const projects = projectsFor(files, browsers, devices);
+  if (!projects.length) fail("Every test emulates a phone, and Playwright has no phone emulation in Firefox: add chromium or webkit to the browsers input");
+  const engines = projects.map((p) => p.name);
   console.log(`Playwright ${version}${own ? " (the project's own)" : ""}, ${files.length} test file(s) in ${relative(process.cwd(), tests) || "."}, on ${engines.join(", ")}`);
+  const phones = projects.find((p) => p.name === "firefox")?.testIgnore?.length;
+  if (phones) console.log(`${phones} phone test(s) not on Firefox: Playwright has no phone emulation in Firefox`);
   output("cli", join(playwright, "cli.js"));
   output("engines", engines.join(" "));
   output("output", mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "web-agent-testers-")));

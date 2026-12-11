@@ -4,13 +4,14 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 import { devices } from "@playwright/test";
-import { deviceOf, parseBrowsers, projectsFor } from "../action/setup.ts";
+import { deviceOf, engineOf, isPhone, parseBrowsers, projectsFor, specFiles } from "../action/setup.ts";
+import { compileToPlaywright } from "../plugins/web-agent-testers/scripts/compile.ts";
 import { serveDemo } from "./serve-demo.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -38,13 +39,28 @@ async function step(args: string[], env: Record<string, string> = {}): Promise<{
 /** The top-level section of action.yml with this name. */
 const section = (name: string): string => ACTION.split(/^(?=\S)/m).find((s) => s.startsWith(`${name}:`)) ?? "";
 
-test("the steps replay a folder with no Playwright, each test on its persona's engine", async () => {
+/** The test the compiler writes for an example trace, recorded with another device or browser. */
+function compiledAs(trace: string, context: Record<string, unknown>): string {
+  const value = JSON.parse(readFileSync(join(ROOT, "examples/traces", `${trace}.trace.json`), "utf8"));
+  value.persona.context = context;
+  return compileToPlaywright(value).content;
+}
+
+/** "file engine status" for each test of a JSON report. */
+function ran(output: string): string[] {
+  const report = JSON.parse(readFileSync(join(output, "report.json"), "utf8"));
+  return report.suites.flatMap((s: any) => s.specs.flatMap((spec: any) => spec.tests.map((t: any) => `${spec.file} ${t.projectName} ${t.status}`))).sort();
+}
+
+test("the steps replay a folder with no Playwright: each test on its persona's engine, or on the engines listed", async () => {
   // A user's repository: the compiled tests, no node_modules, no Playwright config
   const tests = join(TMP, "repo", "web-agent-testers", "tests");
   mkdirSync(tests, { recursive: true });
   const arjun = readFileSync(join(ROOT, "examples/tests/arjun-subscribe.spec.ts"), "utf8");
   writeFileSync(join(tests, "arjun-subscribe.spec.ts"), arjun);
   writeFileSync(join(tests, "tom-subscribe.spec.ts"), arjun.replace('devices["Galaxy S24"]', 'devices["iPhone SE"]'));
+  // A persona on Desktop Chrome with Firefox as its browser: the test names its engine
+  writeFileSync(join(tests, "ines-buy-rooibos.spec.ts"), compiledAs("ines-buy-rooibos", { device: "Desktop Chrome", browser: "firefox" }));
   // npm stands in: it links this repository's Playwright instead of downloading it
   const bin = join(TMP, "bin");
   mkdirSync(bin);
@@ -55,44 +71,82 @@ test("the steps replay a folder with no Playwright, each test on its persona's e
   assert.equal(setup.code, 0, setup.log);
   assert.match(readFileSync(join(TMP, "web-agent-testers-playwright", "npm-args.txt"), "utf8"), /^install .*@playwright\/test@1\.63\.0$/m);
   assert.equal(setup.outputs.link, join(tests, "node_modules"));
-  assert.equal(setup.outputs.engines, "chromium webkit", "Galaxy S24 on Chromium, iPhone SE on WebKit");
+  assert.equal(setup.outputs.engines, "chromium firefox webkit", "Galaxy S24 on Chromium, the persona's Firefox, iPhone SE on WebKit");
   written.setup = Object.keys(setup.outputs);
+  // The same tests on the engines of the browsers input: the phone ones not on Firefox
+  const listed = await step([join(ROOT, "action/setup.ts"), tests, "chromium, firefox"], env);
+  assert.equal(listed.code, 0, listed.log);
+  assert.equal(listed.outputs.engines, "chromium firefox");
+  assert.match(listed.log, /^2 phone test\(s\) not on Firefox: Playwright has no phone emulation in Firefox$/m);
 
   const server = await serveDemo(0);
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const replay = (output: string, browsers: string) =>
+    step([setup.outputs.cli as string, "test", "--config", join(ROOT, "action/playwright.config.ts")], { ...env, BASE_URL: url, WAT_TESTS: tests, WAT_BROWSERS: browsers, WAT_OUTPUT: output });
   const output = setup.outputs.output as string;
   try {
-    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    const replay = await step([setup.outputs.cli as string, "test", "--config", join(ROOT, "action/playwright.config.ts")], { ...env, BASE_URL: url, WAT_TESTS: tests, WAT_OUTPUT: output });
-    assert.equal(replay.code, 0, replay.log);
+    const own = await replay(output, "");
+    assert.equal(own.code, 0, own.log);
+    const all = await replay(listed.outputs.output as string, "chromium, firefox");
+    assert.equal(all.code, 0, all.log);
   } finally {
     server.close();
   }
-  const report = JSON.parse(readFileSync(join(output, "report.json"), "utf8"));
-  const ran = report.suites.flatMap((s: any) => s.specs.flatMap((spec: any) => spec.tests.map((t: any) => `${spec.file} ${t.projectName} ${t.status}`)));
-  assert.deepEqual(ran.sort(), ["arjun-subscribe.spec.ts chromium expected", "tom-subscribe.spec.ts webkit expected"]);
+  assert.deepEqual(ran(output), ["arjun-subscribe.spec.ts chromium expected", "ines-buy-rooibos.spec.ts firefox expected", "tom-subscribe.spec.ts webkit expected"]);
+  assert.deepEqual(ran(listed.outputs.output as string), [
+    "arjun-subscribe.spec.ts chromium expected",
+    "ines-buy-rooibos.spec.ts chromium expected",
+    "ines-buy-rooibos.spec.ts firefox expected",
+    "tom-subscribe.spec.ts chromium expected",
+  ]);
   assert.ok(existsSync(join(output, "html-report", "index.html")), "the HTML report is written for the artifact");
 
   const jobSummary = join(TMP, "job-summary.md");
   const summary = await step([join(ROOT, "action/summary.ts"), join(output, "report.json"), join(output, "summary.md")], { WAT_TESTS: "web-agent-testers/tests", GITHUB_STEP_SUMMARY: jobSummary });
   assert.equal(summary.code, 0, summary.log);
-  assert.deepEqual(summary.outputs, { passed: "2", failed: "0", "known-bugs": "0", "bugs-fixed": "0" });
-  assert.match(readFileSync(jobSummary, "utf8"), /^### web-agent-testers: 2 paths passed$/m);
+  assert.deepEqual(summary.outputs, { passed: "3", failed: "0", "known-bugs": "1", "bugs-fixed": "0" });
+  assert.match(readFileSync(jobSummary, "utf8"), /^### web-agent-testers: 3 paths passed, 1 known bug still there$/m);
   written.summary = Object.keys(summary.outputs);
 });
 
-test("the engines: the persona's device decides, unless the browsers input lists them", () => {
-  assert.equal(deviceOf(readFileSync(join(ROOT, "examples/tests/arjun-subscribe.spec.ts"), "utf8")), "Galaxy S24");
+test("the engines: the persona's, unless the browsers input lists them; phone tests not on Firefox", () => {
+  const source = (file: string) => readFileSync(join(ROOT, "examples/tests", file), "utf8");
+  assert.equal(deviceOf(source("arjun-subscribe.spec.ts")), "Galaxy S24");
   assert.deepEqual(parseBrowsers(" Chromium,webkit  firefox,chromium"), ["chromium", "webkit", "firefox"]);
   assert.deepEqual(parseBrowsers(""), []);
   assert.throws(() => parseBrowsers("safari"), /Unknown engine "safari" in browsers: use chromium, webkit, firefox/);
-  const files = ["examples/tests/arjun-subscribe.spec.ts", "examples/tests/nadia-buy-assam.spec.ts"].map((f) => join(ROOT, f));
-  assert.deepEqual(projectsFor(files, ["webkit", "chromium"], devices).map((p) => [p.name, p.use.browserName, p.testMatch]), [
-    ["webkit", "webkit", undefined],
-    ["chromium", "chromium", undefined],
+
+  // The persona's engine: the one its test names, else its device's, else Chromium
+  assert.equal(engineOf(compiledAs("nadia-buy-assam", { device: "Desktop Chrome", browser: "firefox" }), devices), "firefox");
+  assert.equal(engineOf(compiledAs("tom-gift-card", { device: "iPhone SE", browser: "chromium" }), devices), "chromium");
+  assert.equal(engineOf(source("ines-buy-rooibos.spec.ts"), devices), "firefox", "Desktop Firefox");
+  assert.equal(engineOf(source("tom-gift-card.spec.ts"), devices), "webkit", "iPhone SE");
+  assert.equal(engineOf('test("no device", async () => {});', devices), "chromium");
+  assert.equal(isPhone(source("tom-gift-card.spec.ts"), devices), true);
+  assert.equal(isPhone(source("ines-buy-rooibos.spec.ts"), devices), false);
+
+  const files = specFiles(join(ROOT, "examples/tests"));
+  const names = (project: { testMatch?: RegExp[]; testIgnore?: RegExp[] } | undefined, key: "testMatch" | "testIgnore") =>
+    files.filter((file) => project?.[key]?.some((re) => re.test(file))).map((file) => basename(file));
+  const own = projectsFor(files, [], devices);
+  assert.deepEqual(own.map((p) => [p.name, p.use.browserName, names(p, "testMatch")]), [
+    ["chromium", "chromium", ["amelie-share-a-photo.spec.ts", "arjun-subscribe.spec.ts", "nadia-buy-assam.spec.ts", "nadia-rank-teas.spec.ts", "nadia-read-the-terms.spec.ts"]],
+    ["firefox", "firefox", ["ines-buy-rooibos.spec.ts"]],
+    ["webkit", "webkit", ["paul-choose-delivery.spec.ts", "tom-gift-card.spec.ts"]],
   ]);
-  const [only] = projectsFor(files, [], devices);
-  assert.equal(only?.name, "chromium");
-  assert.ok(only?.testMatch?.every((re, i) => re.test(files[i] as string) && !re.test(`${files[i]}.bak`)));
+  assert.ok(own.every((p) => p.testMatch?.every((re) => !files.some((file) => re.test(`${file}.bak`)))), "a pattern matches its file only");
+
+  const listed = projectsFor(files, ["webkit", "chromium", "firefox"], devices);
+  assert.deepEqual(listed.map((p) => [p.name, p.use.browserName, p.testMatch, names(p, "testIgnore")]), [
+    ["webkit", "webkit", undefined, []],
+    ["chromium", "chromium", undefined, []],
+    ["firefox", "firefox", undefined, ["amelie-share-a-photo.spec.ts", "arjun-subscribe.spec.ts", "tom-gift-card.spec.ts"]],
+  ]);
+  const phones = files.filter((file) => isPhone(readFileSync(file, "utf8"), devices));
+  assert.deepEqual(projectsFor(phones, ["webkit", "firefox"], devices).map((p) => p.name), ["webkit"], "Firefox is left out when it has no test");
+  assert.deepEqual(projectsFor(phones, ["firefox"], devices), []);
+  const desktop = files.filter((file) => !phones.includes(file));
+  assert.equal(projectsFor(desktop, ["firefox"], devices)[0]?.testIgnore, undefined);
 });
 
 test("a wrong tests folder or engine stops the action with what to do", async () => {
@@ -102,6 +156,14 @@ test("a wrong tests folder or engine stops the action with what to do", async ()
   const engine = await step([join(ROOT, "action/setup.ts"), "examples/tests", "chrome"]);
   assert.equal(engine.code, 1);
   assert.match(engine.log, /Unknown engine "chrome"/);
+  // Only phone tests, and only Firefox: nothing could replay
+  const phones = join(TMP, "phones");
+  mkdirSync(phones);
+  symlinkSync(join(ROOT, "node_modules"), join(phones, "node_modules"));
+  copyFileSync(join(ROOT, "examples/tests/tom-gift-card.spec.ts"), join(phones, "tom-gift-card.spec.ts"));
+  const firefox = await step([join(ROOT, "action/setup.ts"), phones, "firefox"]);
+  assert.equal(firefox.code, 1);
+  assert.match(firefox.log, /::error title=web-agent-testers::Every test emulates a phone, and Playwright has no phone emulation in Firefox: add chromium or webkit to the browsers input/);
 });
 
 test("action.yml uses only inputs, scripts and step outputs that exist", () => {
@@ -134,18 +196,25 @@ test("action.yml uses only inputs, scripts and step outputs that exist", () => {
   for (const [, uses] of ACTION.matchAll(/uses: (\S+)/g)) assert.match(uses as string, /^actions\/[\w-]+@v\d+$/, "actions are pinned to a major version");
 });
 
-test("this repository's CI replays the examples through the action, with inputs it declares", () => {
+test("this repository's CI replays the examples through the action, on the three engines, with inputs it declares", () => {
   const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
   const inputs = [...section("inputs").matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
   const jobs = ci.split(/^ {2}(?=\w)/m).filter((job) => /^\s+uses: \.\/$/m.test(job));
-  assert.deepEqual(jobs.map((job) => job.split(":")[0]), ["demo", "todomvc"]);
+  assert.deepEqual(jobs.map((job) => job.split(":")[0]), ["demo", "todomvc", "vitepress"]);
+  const artifacts: string[] = [];
   for (const job of jobs) {
     assert.match(job, /^ {6}pull-requests: write$/m, "the job may comment on the pull request");
     const step = job.split(/^ {6}- /m).find((s) => /^\s+uses: \.\/$/m.test(s)) ?? "";
-    const given = [...(/^ {8}with:\n((?: {10}.*\n)+)/m.exec(step)?.[1] ?? "").matchAll(/^ {10}([\w-]+):/gm)].map((m) => m[1]);
-    assert.ok(given.includes("base-url") && given.includes("tests"), `${given}`);
-    for (const name of given) assert.ok(inputs.includes(name), `the action has no input ${name}`);
+    const given = Object.fromEntries([...(/^ {8}with:\n((?: {10}.*\n)+)/m.exec(step)?.[1] ?? "").matchAll(/^ {10}([\w-]+): (.*)$/gm)].map((m) => [m[1], m[2]]));
+    assert.ok("base-url" in given && "tests" in given, JSON.stringify(given));
+    for (const name of Object.keys(given)) assert.ok(inputs.includes(name), `the action has no input ${name}`);
+    // The phone paths replay on Chromium and WebKit only: the action leaves them out of Firefox
+    assert.deepEqual(parseBrowsers(given.browsers ?? ""), ["chromium", "webkit", "firefox"]);
+    artifacts.push(given["artifact-name"] ?? "web-agent-testers-report");
   }
+  assert.equal(new Set(artifacts).size, artifacts.length, "two artifacts of one run cannot have the same name");
+  // No step replays the examples another way: the flaky job repeats them with npm run flaky
+  assert.doesNotMatch(ci, /playwright test|npm run replay/, "the examples replay through the action");
 });
 
 test("one comment on the pull request, updated on each push, skipped when the token cannot comment", async () => {
