@@ -481,13 +481,38 @@ export class Recorder {
   /**
    * A text a check names: in the tab, or, when the tab itself does not have it, in the first
    * iframe of the screen that does. A text found nowhere is looked for in the tab.
+   *
+   * A text that is on the page several times (a heading, and its link in the sidebar) is checked
+   * on one of them, the same in the recorder and in the test (`nth`): for "visible", the first one
+   * on the tester's last screen, else the first visible one. `note` says which.
    */
-  async textTarget(text: string): Promise<Target> {
-    if ((await this.page.getByText(text, { exact: true }).count()) > 0) return { text };
-    for (const frame of await this.framesOnScreen()) {
-      if ((await this.scope(frame).getByText(text, { exact: true }).count()) > 0) return { text, frame };
+  async textTarget(text: string, visible: boolean): Promise<{ target: Target; note?: string }> {
+    let target: Target = { text };
+    for (const frame of [undefined, ...(await this.framesOnScreen())]) {
+      if ((await this.scope(frame).getByText(text, { exact: true }).count()) === 0) continue;
+      target = frame ? { text, frame } : { text };
+      break;
     }
-    return { text };
+    const loc = this.locatorFor(target);
+    const count: number = await loc.count();
+    if (!visible || count < 2) return { target };
+    // The elements of the last screen are in the tab's window, also those of its iframes
+    let nth: number = await loc.evaluateAll((els: Element[]) => {
+      const listed: Element[] = ((window.top ?? window) as any).__wat ?? [];
+      return els.findIndex((e) => listed.some((l) => l === e || l.contains(e) || e.contains(l)));
+    });
+    let where = "the one on your screen";
+    if (nth < 0) {
+      nth = 0;
+      where = "the first one, as none is visible";
+      for (let i = 0; i < Math.min(count, 20); i++) {
+        if (!(await loc.nth(i).isVisible())) continue;
+        nth = i;
+        where = "the first visible one";
+        break;
+      }
+    }
+    return { target: { ...target, nth }, note: `"${text}" is on the page ${count} times: the check is on match ${nth + 1}, ${where}. To check another one, give its number from the list` };
   }
 
   /** While filming, rings the element about to be used, so a viewer can follow. */
@@ -706,8 +731,8 @@ export class Recorder {
           const url = new URL(this.page.url());
           return url.pathname + url.search + url.hash === check.path || (!check.path.includes("#") && url.pathname + url.search === check.path);
         }
-        case "title":
-          return (await this.page.title()) === check.text;
+        case "title": // compared as Playwright's toHaveTitle does
+          return typeof check.text === "string" && normalizeText(await this.page.title()) === normalizeText(check.text);
         case "dialog":
           return typeof check.message === "string" && this.lastDialog === normalizeText(check.message);
       }
@@ -970,9 +995,9 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     }
     case "expect":
     case "bug": {
-      const check = await checkFrom(rec, a);
+      const { check, note } = await checkFrom(rec, a);
       const oracle = await rec.expect(check, cmd.do === "bug" ? "failed" : "held");
-      return { ok: true, oracle };
+      return { ok: true, oracle, ...(note ? { note } : {}) };
     }
     case "save":
       return { ok: true, trace: await rec.save(String(a.name)) };
@@ -981,18 +1006,19 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
   }
 }
 
-async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<Check> {
+async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<{ check: Check; note?: string }> {
   const what = String(a.what);
   if (what === "url") {
     const url = new URL(String(a.value), rec.page.url());
-    return { kind: "url", path: url.pathname + url.search + url.hash };
+    return { check: { kind: "url", path: url.pathname + url.search + url.hash } };
   }
-  if (what === "title") return { kind: "title", text: String(a.value) };
-  if (what === "dialog") return { kind: "dialog", message: normalizeText(String(a.value)) };
+  if (what === "title") return { check: { kind: "title", text: String(a.value) } };
+  if (what === "dialog") return { check: { kind: "dialog", message: normalizeText(String(a.value)) } };
   if (what !== "visible" && what !== "hidden") throw new Error("wat expect|bug visible|hidden <number or text> | url <path> | title <text> | dialog <message>");
   const kind = what === "visible" ? "visible" : "notVisible";
-  if (/^\d+$/.test(String(a.value))) return { kind, target: (await rec.targetFor(Number(a.value))).target };
-  return { kind, target: await rec.textTarget(String(a.value)) };
+  if (/^\d+$/.test(String(a.value))) return { check: { kind, target: (await rec.targetFor(Number(a.value))).target } };
+  const { target, note } = await rec.textTarget(String(a.value), kind === "visible");
+  return { check: { kind, target }, note };
 }
 
 export async function serve(pw: any, settings: Settings): Promise<void> {

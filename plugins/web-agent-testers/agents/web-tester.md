@@ -85,6 +85,9 @@ After an action, record what should now be true, so that the test checks it late
 - `wat expect hidden "exact text"`, `wat expect url /path`, `wat expect title "text"`
 - `wat expect dialog "message"`: what the last dialog you answered said
 
+A text that is on the page several times (a heading, and its link in the sidebar) is checked
+on the one on your screen; the answer says which. To check another one, use its number.
+
 When something that should be true is not (the cart still shows 0, an error does not
 appear, a page title is wrong), record it as a bug instead, right after the step where you
 saw it:

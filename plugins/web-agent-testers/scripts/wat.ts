@@ -340,6 +340,7 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
       const out = await call(as, cmd, { what: words[0], value: words.slice(1).join(" ") });
       if (out.error) die(`failed: ${out.error}`);
       console.log(`${cmd === "bug" ? "bug recorded" : "check recorded"} on the last step: ${JSON.stringify(out.oracle.check)}`);
+      if (out.note) console.log(out.note);
       return;
     }
     case "save": {

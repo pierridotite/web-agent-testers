@@ -197,6 +197,18 @@ page.getByRole("combobox", { name: "Bag size", exact: true }).nth(1)
 `nth` counts from 0, in page order. The recorder writes it only when no target finds the
 element alone.
 
+A check on a text that is on the page several times, such as a heading and its link in a
+sidebar (`wat expect visible "GitHub Pages"`), checks one of them: the one on the tester's
+screen, else the first visible one. Its `nth` is kept, so that the test checks the same one:
+
+```json
+{ "kind": "visible", "target": { "text": "GitHub Pages", "nth": 1 } }
+```
+
+```ts
+await expect(page.getByText("GitHub Pages", { exact: true }).nth(1)).toBeVisible();
+```
+
 ### In an iframe: `frame`
 
 A target of an element inside an iframe lists the iframes it is in, from the outermost.
