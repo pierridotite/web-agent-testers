@@ -41,6 +41,7 @@ First public release.
 - A real run on the VitePress docs (`docs/runs/vitepress.md`): the plugin run by `claude -p` with ines, tom and lena, each finding checked by hand, its cost and time, and four paths that CI replays against the docs built at a pinned commit.
 - `wat cost` reads a run's Claude Code transcript and prints, per persona and for the coordinator, the model, turns, input, output and cache tokens, time, and an estimated cost from list prices.
 - The README has a "Cost and reliability" section: what a run cost, how the example paths replay 20 and 100 times, and how both were measured.
+- `wat upload N <file>` gives a file field (or the styled label in front of a hidden one) a made-up file of `web-agent-testers/fixtures/`. The trace keeps the file name (new action `upload`); the compiled test finds the file in the `fixtures` folder next to its own folder.
 
 The first, private version (9 December 2026):
 

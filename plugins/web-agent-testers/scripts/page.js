@@ -28,7 +28,8 @@ export function listElements() {
     if (/^H[1-6]$/.test(tag)) return 'heading';
     if (tag === 'IMG') return 'img';
     if (tag === 'INPUT') {
-      if (/^(button|submit|reset|image)$/.test(type)) return 'button';
+      // A file field is a button that opens the file picker, for browsers and for Playwright
+      if (/^(button|submit|reset|image|file)$/.test(type)) return 'button';
       if (type === 'checkbox') return 'checkbox';
       if (type === 'radio') return 'radio';
       if (type === 'range') return 'slider';
@@ -123,7 +124,14 @@ export function listElements() {
     const block = el.closest('p,li,dd,td,blockquote,figcaption');
     return !!block && clean(block.innerText).length > clean(el.innerText).length + 10;
   };
+  // A file field, or the label of one: a styled label often stands for a hidden file field
+  const fileField = (el) => {
+    const input = el.tagName === 'LABEL' ? el.control : el;
+    return input && input.tagName === 'INPUT' && input.type === 'file' ? input : null;
+  };
   const valueOf = (el) => {
+    const file = fileField(el);
+    if (file) return Array.from(file.files || []).map((f) => f.name).join(', ');
     if (/^(checkbox|radio)$/.test(el.type || '')) return el.checked ? 'checked' : 'not checked';
     if (el.tagName === 'SELECT') return clean(el.selectedOptions[0] && el.selectedOptions[0].text);
     if (el.type === 'password') return el.value ? '(hidden)' : '';
@@ -160,6 +168,7 @@ export function listElements() {
       const field = /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable;
       // The type as written: WebKit makes month and week fields plain text fields, Chromium does not
       const type = el.tagName === 'INPUT' ? (el.getAttribute('type') || 'text').toLowerCase() : '';
+      const picker = fileField(el);
       kept.push(el);
       if (!control) keptText.add(el);
       out.push({
@@ -178,6 +187,7 @@ export function listElements() {
         focused: el === active,
         small: control && (r.width < 24 || r.height < 24) && !inProse(el),
         placeholderOnly: field && !labelOf(el) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !!el.getAttribute('placeholder'),
+        file: !picker ? '' : picker.multiple ? 'several' : 'one',
         frames: path,
         x: Math.round(r.left),
         y: Math.round(r.top),

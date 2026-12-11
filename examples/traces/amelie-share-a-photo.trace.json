@@ -1,0 +1,109 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-share-a-photo",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Share a photo of her tea with the shop, with one hand on her phone",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/photo.html"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "upload",
+        "target": {
+          "text": "Choose a photo"
+        },
+        "files": [
+          "tea-photo.png"
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Chosen: tea-photo.png (24 x 24 pixels)"
+            }
+          }
+        }
+      ],
+      "intent": "She picks the photo of her morning tea",
+      "evidence": {
+        "screen": "runs/amelie/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "name": "A few words about it"
+        },
+        "text": "Mon thé vert du matin"
+      },
+      "checkpoints": [],
+      "intent": "A few words in French",
+      "evidence": {
+        "screen": "runs/amelie/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Send the photo"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Thanks, tea-photo.png is sent. We may show it here next month."
+            }
+          }
+        }
+      ],
+      "intent": "She sends it",
+      "evidence": {
+        "screen": "runs/amelie/004.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4173"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-09T23:00:25.523Z",
+    "agent": "Claude (Opus 5.5) in a Claude Code session, typing the wat commands"
+  }
+}
