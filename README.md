@@ -64,7 +64,8 @@ deploy, uploads the report and the screenshots, and sums them up in a comment.
 ```
 
 The job needs `pull-requests: write` for the comment. [action.yml](action.yml) lists the other
-inputs: the tests folder, the engines, the report's name.
+inputs: the tests folder, the engines, the report's name. [docs/github-action.md](docs/github-action.md)
+has whole workflows, also for a site started in the job.
 
 Test sites you own or may test. Testers use made-up data and are told to stop before any payment.
 
