@@ -1,0 +1,100 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "ines-create-site-es",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "ines",
+    "profile": "Teacher, 38, reads Spanish, prepares her lessons on the school's desktop computer, where Firefox is the only browser.",
+    "goal": "Do the main action end to end, and report anything that looks broken or does not respond in Firefox.",
+    "locale": "es-ES",
+    "context": {
+      "device": "Desktop Firefox"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/ines/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Change language"
+        }
+      },
+      "checkpoints": [],
+      "intent": "cambiar idioma",
+      "evidence": {
+        "screen": "runs/ines/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Español"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-url-1",
+          "check": {
+            "kind": "url",
+            "path": "/es/"
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/ines/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Iniciar"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Iniciando | VitePress"
+          }
+        }
+      ],
+      "intent": "crear un sitio",
+      "evidence": {
+        "screen": "runs/ines/004.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8104"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T02:40:18.216Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}
