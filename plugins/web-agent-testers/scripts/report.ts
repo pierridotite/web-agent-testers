@@ -46,6 +46,8 @@ export interface LogLine {
   trace?: string;
   test?: string;
   flags?: Json;
+  /** The dialog the screen shows, waiting for an answer: type, message. */
+  dialog?: Json;
 }
 
 /** A check recorded on a step: one that held, or a bug (a check that should hold and did not). */
@@ -210,6 +212,7 @@ export function readLog(file: string): LogLine[] | undefined {
       events: Array.isArray(value.events) ? value.events.filter((e): e is string => typeof e === "string") : [],
       check: isObject(value.check) ? (value.check as unknown as Check) : undefined,
       flags: isObject(value.flags) ? value.flags : undefined,
+      dialog: isObject(value.dialog) ? value.dialog : undefined,
     };
     // Only texts are kept from the text fields: a line written by another version cannot break the report
     for (const key of LOG_TEXTS) if (typeof value[key] === "string") line[key] = value[key];
@@ -325,6 +328,8 @@ export function describeCheck(c: Check | undefined): string {
       return `the address is ${String(c.path)}`;
     case "title":
       return `the page title is ${quote(c.text)}`;
+    case "dialog":
+      return `the last dialog said ${quote(c.message)}`;
     default:
       return `a check (${String((c as Json).kind)})`;
   }
@@ -353,9 +358,19 @@ function describeAction(a: Action | undefined): string {
       return `Scrolls ${String(a.direction)}`;
     case "back":
       return "Goes back";
+    case "dialog":
+      return answerWords(a.answer, a.text);
     default:
       return `A step (${String((a as Json).kind)})`;
   }
+}
+
+const DIALOGS: Record<string, string> = { alert: "an alert", confirm: "a confirmation", prompt: "a prompt", beforeunload: "a question before leaving the page" };
+
+/** An answer to a dialog in words: OK (or Leave) for accept, Cancel (or Stay) for dismiss. */
+function answerWords(answer: unknown, text: unknown): string {
+  if (answer === "dismiss") return "Answers the dialog with Cancel";
+  return text === undefined ? "Answers the dialog with OK" : `Types ${quote(text) || "a text"} in the prompt and presses OK`;
 }
 
 /** A command of the run log in words. `target` is the element as the screen list showed it: [14] button "Add". */
@@ -387,6 +402,8 @@ function describeCommand(line: LogLine): string {
       return "Goes back";
     case "goto":
       return `Goes to ${str(a.path) ?? "a page"}`;
+    case "dialog":
+      return answerWords(a.answer, a.text);
     default:
       // a command wat learnt after this report was written: its name and target
       return `${line.command.slice(0, 40)}${line.target ? ` ${target}` : ""}`;
@@ -445,7 +462,7 @@ function pathsFromLog(dir: string, persona: string, lines: LogLine[], traces: Tr
     if (line.command !== "start" && line.command !== "look") acted = true;
     frames.push({
       // after a save, the browser is back on the start page with a fresh session: the next path starts there
-      action: line.command === "look" && !frames.length && paths.length ? "Starts again from the start page" : describeCommand(line),
+      action: (line.command === "look" && !frames.length && paths.length ? "Starts again from the start page" : describeCommand(line)) + (line.dialog ? `: the page shows ${DIALOGS[String(line.dialog.type)] ?? "a dialog"} that says ${quote(line.dialog.message)}` : ""),
       shot,
       why: str(line.args.why),
       url: str(line.url),
@@ -593,6 +610,7 @@ function checkWords(c: Check | undefined): string | undefined {
   if (!isObject(c)) return undefined;
   if (c.kind === "url") return typeof c.path === "string" && c.path.length > 1 ? c.path : undefined;
   if (c.kind === "title") return typeof c.text === "string" ? c.text : undefined;
+  if (c.kind === "dialog") return typeof c.message === "string" ? c.message : undefined;
   const t = isObject(c.target) ? (c.target as Json) : {};
   for (const key of ["text", "name", "label", "placeholder", "testId"]) if (typeof t[key] === "string") return t[key] as string;
   return undefined;

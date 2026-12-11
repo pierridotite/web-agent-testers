@@ -85,11 +85,20 @@ function actionLines(action: Action): string[] {
       return [`page = await tab(context, ${action.tab});`];
     case "closeTab":
       return ["await page.close();", "page = await tab(context, 1);"];
+    case "dialog":
+      // Set up before the action that opens the dialog: that action waits until the dialog is answered
+      if (action.answer === "dismiss") return ["answerNextDialog(page, (dialog) => dialog.dismiss());"];
+      return [`answerNextDialog(page, (dialog) => dialog.accept(${action.text === undefined ? "" : action.text === "" ? '""' : text(action.text)}));`];
   }
 }
 
 function usesTabs(trace: Trace): boolean {
   return trace.steps.some((s) => s.action.kind === "switchTab" || s.action.kind === "closeTab");
+}
+
+function usesDialogs(trace: Trace): boolean {
+  const oracles = [...trace.invariants, ...trace.steps.flatMap((s) => s.checkpoints)];
+  return trace.steps.some((s) => s.action.kind === "dialog") || oracles.some((o) => o.check.kind === "dialog");
 }
 
 /** One assertion. `options` (such as a shorter timeout for a known bug) goes last in the matcher's arguments. */
@@ -105,6 +114,9 @@ function checkLine(check: Check, options?: string): string {
       return `await expect(page).toHaveURL(${last(`/^[^:]+:\\/\\/[^/]+${escapeRegExp(check.path)}${check.path.includes("#") ? "" : "(#.*)?"}$/`)});`;
     case "title":
       return `await expect(page).toHaveTitle(${last(text(check.text))});`;
+    case "dialog":
+      // Polled: a dialog can open a moment after the action, from a timer
+      return `await expect.poll(() => lastDialog(page)${options ? `, ${options}` : ""}).toBe(${text(check.message)});`;
   }
 }
 
@@ -154,9 +166,10 @@ export function compileToPlaywright(value: unknown): CompiledTest {
   const hasBug = trace.steps.some((s) => s.checkpoints.some((o) => o.observed === "failed"));
   const tabs = usesTabs(trace);
   const uploads = trace.steps.some((s) => s.action.kind === "upload");
+  const dialogs = usesDialogs(trace);
   const run = [...(params.length ? params.map((n) => `${n}=...`) : []), "BASE_URL=https://your.site", "npx playwright test <this file>"].join(" ");
-  // Only a path that uses tabs needs the browser context and the types of the tab helper
-  const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext", "type Page"] : [])];
+  // Only a path that uses tabs needs the browser context, and only tabs and dialogs need the types of their helpers
+  const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext"] : []), ...(dialogs ? ["type Dialog"] : []), ...(tabs || dialogs ? ["type Page"] : [])];
 
   const lines: string[] = [
     "// Compiled by web-agent-testers from an Explore-Compile-Replay trace.",
@@ -231,6 +244,36 @@ export function compileToPlaywright(value: unknown): CompiledTest {
       "/** A file of the fixtures folder, the folder next to the one this test is in. */",
       "function fixture(name: string): string {",
       '  return join(dirname(test.info().file), "..", "fixtures", name);',
+      "}",
+    );
+  }
+  if (dialogs) {
+    // One handler at a time, each handing over to the next: Playwright gives every dialog to all
+    // the handlers waiting, and answers by itself the dialogs no handler waits for
+    lines.push(
+      "",
+      "/** The answers the tester gave to the dialogs still to come, in order, and what the last dialog said. */",
+      "type Dialogs = { answers: ((dialog: Dialog) => Promise<void>)[]; last?: string };",
+      "const dialogs = new WeakMap<Page, Dialogs>();",
+      "",
+      "/** Answers the next dialog the page opens (alert, confirm, prompt) as the tester did, after the ones planned before it. */",
+      "function answerNextDialog(page: Page, answer: (dialog: Dialog) => Promise<void>): void {",
+      "  const planned: Dialogs = dialogs.get(page) ?? { answers: [] };",
+      "  dialogs.set(page, planned);",
+      "  planned.answers.push(answer);",
+      "  if (planned.answers.length > 1) return; // the dialog before it hands over",
+      "  const next = (dialog: Dialog): void => {",
+      '    planned.last = dialog.message().replace(/[\\u200b\\u00ad]/g, "").trim().replace(/\\s+/g, " ");',
+      "    const given = planned.answers.shift() as (dialog: Dialog) => Promise<void>;",
+      '    if (planned.answers.length) page.once("dialog", next);',
+      "    given(dialog).catch(() => {});",
+      "  };",
+      '  page.once("dialog", next);',
+      "}",
+      "",
+      "/** What the last dialog the page opened said, with spaces and line breaks as single spaces. */",
+      "function lastDialog(page: Page): string | undefined {",
+      "  return dialogs.get(page)?.last;",
       "}",
     );
   }

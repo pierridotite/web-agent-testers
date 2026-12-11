@@ -243,3 +243,36 @@ export function elementNumber(n) {
   const el = (window.__wat || [])[n - 1];
   return el && el.isConnected ? el : null;
 }
+
+/**
+ * Draws a dialog the page under test opened (alert, confirm, prompt, or the question before
+ * leaving a page) over the last picture of that page. Runs in a blank page of its own: the page
+ * under test waits for the answer and cannot be drawn on. Its texts are set as text, never as markup.
+ */
+export function drawDialog(args) {
+  const add = (parent, tag, css, text) => {
+    const el = document.createElement(tag);
+    el.style.cssText = css;
+    if (text !== undefined) el.textContent = text;
+    parent.appendChild(el);
+    return el;
+  };
+  document.body.style.cssText = 'margin:0;font:15px/1.4 system-ui,sans-serif;color:#111;background:#ddd';
+  const behind = add(document.body, 'img', 'position:fixed;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:left top');
+  add(document.body, 'div', 'position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.45)');
+  const box = add(document.body, 'div', 'position:fixed;left:50%;top:12%;transform:translateX(-50%);width:min(420px,88vw);box-sizing:border-box;background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.4);padding:18px 20px');
+  // A browser shows its own words before leaving a page, not the site's
+  const leaving = args.type === 'beforeunload';
+  add(box, 'div', 'font-size:13px;color:#555;margin-bottom:8px', leaving ? 'Leave this page?' : args.host + ' says');
+  add(box, 'div', 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:hidden', leaving ? 'Changes you made may not be saved.' : args.message);
+  if (args.type === 'prompt') add(box, 'div', 'margin-top:12px;border:2px solid #2563eb;border-radius:4px;padding:6px 8px;min-height:1.4em;white-space:pre', args.value);
+  const buttons = add(box, 'div', 'display:flex;justify-content:flex-end;gap:8px;margin-top:16px');
+  const labels = args.type === 'alert' ? ['OK'] : leaving ? ['Stay', 'Leave'] : ['Cancel', 'OK'];
+  for (const label of labels) {
+    const main = label === 'OK' || label === 'Leave';
+    add(buttons, 'div', 'padding:6px 18px;border-radius:6px;' + (main ? 'background:#2563eb;color:#fff' : 'background:#e5e7eb'), label);
+  }
+  if (!args.behind) return undefined;
+  behind.src = args.behind;
+  return behind.decode().catch(() => undefined);
+}

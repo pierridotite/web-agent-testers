@@ -13,8 +13,10 @@
  *   wat tab N | close                          go to tab N (one the site opened), close the tab you are in
  *   wat upload N <file> [<file> ...]           give a file field files of web-agent-testers/fixtures/
  *   wat drag N M                               drag element N and drop it on element M
- *   wat expect visible|hidden N|"text" | url /path | title "text"   a check that holds now
- *   wat bug    visible|hidden N|"text" | url /path | title "text"   a check that should hold and does not
+ *   wat dialog accept ["text"] | dismiss       answer the dialog the page shows: OK (after typing the
+ *                                              text in a prompt) or Cancel; Leave or Stay before leaving a page
+ *   wat expect visible|hidden N|"text" | url /path | title "text" | dialog "message"   a check that holds now
+ *   wat bug    visible|hidden N|"text" | url /path | title "text" | dialog "message"   a check that should hold and does not
  *   wat save <path-name>                       write the path as a trace and its Playwright test
  *   wat stop [--all]
  *   wat compile [--check] [trace.json ...]     traces to Playwright tests, no browser, no model
@@ -140,6 +142,7 @@ function freePort(): Promise<number> {
 /** What the tester reads after each command: where the screenshot is, then what is on the screen. */
 function show(state: Record<string, any>): void {
   if (state.error) die(`failed: ${state.error}`);
+  if (state.dialog) return showDialog(state);
   const tabs = state.tabs as { n: number; url: string; title: string }[];
   const lines = [
     `screenshot: ${relative(process.cwd(), state.screenshot)} (${state.w}x${state.h}; read it to see the screen)`,
@@ -250,6 +253,29 @@ function textArg(words: string[], flags: Record<string, string | true>): { text:
   return { text, params: [], values: {} };
 }
 
+const ANSWERS: Record<string, string> = {
+  alert: 'Answer it with "wat dialog accept" (OK)',
+  confirm: 'Answer it with "wat dialog accept" (OK) or "wat dialog dismiss" (Cancel)',
+  prompt: 'Answer it with "wat dialog accept" (OK, keeps what it holds), "wat dialog accept "text"" (types the text, then OK) or "wat dialog dismiss" (Cancel)',
+  beforeunload: 'Answer it with "wat dialog accept" (Leave the page) or "wat dialog dismiss" (Stay)',
+};
+
+/** What the tester reads when the page shows a dialog: the page waits for the answer, nothing else can be done. */
+function showDialog(state: Record<string, any>): void {
+  const d = state.dialog as { type: string; message: string; value?: string };
+  const tabs = state.tabs as { n: number; url: string; title: string }[];
+  const lines = [
+    `screenshot: ${relative(process.cwd(), state.screenshot)} (${state.w}x${state.h}; the dialog drawn over the last screen)`,
+    `page: ${state.url} "${String(state.title).slice(0, 70)}"  tab ${state.tab} of ${tabs.length}  steps in this path: ${state.steps}`,
+    `DIALOG (${d.type}): ${d.type === "beforeunload" ? "the browser asks whether to leave the page" : `"${d.message}"`}`,
+  ];
+  if (d.type === "prompt") lines.push(`its field holds: "${d.value ?? ""}"`);
+  lines.push(`The page waits for your answer: nothing else can be done on it until then. ${ANSWERS[d.type] ?? 'Answer it with "wat dialog accept" or "wat dialog dismiss"'}`);
+  for (const t of tabs) if (t.n !== state.tab) lines.push(`other tab: [${t.n}] ${t.url} "${t.title.slice(0, 70)}"`);
+  if (state.events?.length) lines.push("SINCE THE LAST SCREEN:", ...state.events.map((e: string) => `  ${e}`));
+  console.log(lines.join("\n"));
+}
+
 async function page(cmd: string, words: string[], flags: Record<string, string | true>): Promise<void> {
   const as = who(flags);
   const why = typeof flags.why === "string" ? flags.why : undefined;
@@ -287,12 +313,18 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
     case "drag":
       if (!/^\d+$/.test(n ?? "") || !/^\d+$/.test(words[1] ?? "")) die("wat drag <element to drag> <element to drop it on>, both numbers from the list");
       return show(await call(as, "drag", { n: Number(n), to: Number(words[1]), why }));
+    case "dialog": {
+      const answer = words[0];
+      if (answer !== "accept" && answer !== "dismiss") die('wat dialog accept ["text to type in a prompt"] | dismiss');
+      const typed = words.length > 1 || typeof flags.secret === "string" || typeof flags.param === "string" ? textArg(words.slice(1), flags) : {};
+      return show(await call(as, "dialog", { answer, why, ...typed }));
+    }
     case "goto":
       if (!words[0]) die("wat goto /path");
       return show(await call(as, "goto", { path: words[0], why }));
     case "expect":
     case "bug": {
-      if (words.length < 2) die(`wat ${cmd} visible|hidden <number or "text"> | url /path | title "text"`);
+      if (words.length < 2) die(`wat ${cmd} visible|hidden <number or "text"> | url /path | title "text" | dialog "message"`);
       const out = await call(as, cmd, { what: words[0], value: words.slice(1).join(" ") });
       if (out.error) die(`failed: ${out.error}`);
       console.log(`${cmd === "bug" ? "bug recorded" : "check recorded"} on the last step: ${JSON.stringify(out.oracle.check)}`);
@@ -469,6 +501,7 @@ async function main(): Promise<void> {
     case "close":
     case "upload":
     case "drag":
+    case "dialog":
     case "goto":
     case "expect":
     case "bug":
