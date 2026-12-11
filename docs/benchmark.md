@@ -164,6 +164,86 @@ works (`add-needs-mouse`). Playwright scrolls to a button before it taps it
 it the same name, and the locator still finds it (`receipt-email-placeholder`); no path checks
 that field with `accessibleName`.
 
-Finding these is the testers' work. The tester side of the benchmark, which starts the plugin
-on each variant and scores found, missed and false alarm, with its cost, comes in a later part
-of #6.
+Finding these is the testers' work: the next section measures it.
+
+## Testers
+
+Do the plugin's testers find a seeded bug when they meet it, and what do they report that is
+not one?
+
+```
+npm run bench:testers -- wrong-size title-wrong
+```
+
+For each bug given, [`bench/testers.ts`](../bench/testers.ts) serves the shop with that bug on
+and runs the plugin with no human: `claude -p` with the `test-site` skill, on the personas
+`bench/bugs.json` names for the bug. The prompt is the same for every bug: shop as a customer
+would (pick a tea and its size, add it, check the cart, order, subscribe) and report what looks
+wrong. Each run is capped at 1.5 USD (`--budget`). Then it scores the merged `REPORT.md`:
+
+- **Found**: an entry of its problems section has a word of each group of the bug's
+  `found.words`.
+- **False alarm**: an entry that matches no seeded bug and no `baseline` issue.
+- An entry that matches the baseline is neither. One that reads like another seeded bug, one
+  that was off, is listed in `score.json` but not counted.
+- **Cost**: the `total_cost_usd` of Claude Code's stream. **Time**: from start to end of the
+  run.
+
+Each run works in a folder named `run-1`, `run-2` and so on, not after its bug: the first
+sample ran in folders named after the bugs, and a tester read the bug from its folder name, so
+that sample was dropped. `--rescore <folder>` scores saved runs again, after a change of the
+scoring, with no new run.
+
+### A sample of 6
+
+Run with `npm run bench:testers -- wrong-size order-empty-cart phone-no-cart-link
+dark-low-contrast add-needs-mouse title-wrong` on 2026-12-10, Claude Code 2.1.341, one run per
+bug with the personas the catalogue names for it: one bug of each kind the personas can meet.
+
+| Seeded bug | Personas | Found | False alarms | Time | Cost (USD) |
+|---|---|---|---|---|---|
+| `wrong-size` | nadia, amelie | yes | 0 | 63 s | 0.41 |
+| `order-empty-cart` | tom, arjun | no | 2 | 86 s | 0.52 |
+| `phone-no-cart-link` | tom, arjun, amelie | yes | 2 | 98 s | 0.39 |
+| `dark-low-contrast` | paul, amelie | no | 0 | 88 s | 0.43 |
+| `add-needs-mouse` | paul | yes | 0 | 92 s | 0.27 |
+| `title-wrong` | lena, nadia, paul | no | 0 | 139 s | 0.67 |
+
+Found 3 of 6, 4 false alarms, 2.70 USD in all. The reports, the testers' logs, `score.json`
+and the result lines of each run are in [`docs/bench/testers-sample/`](bench/testers-sample/),
+with no screenshots and no local paths.
+
+- **Found**: the bag size in the cart (`wrong-size`); on phones, "you can't place an order:
+  there is no cart page and no checkout" (`phone-no-cart-link`); with the keyboard, "Add to
+  cart does nothing" (`add-needs-mouse`), the bug that the replay misses because a replayed
+  click is a mouse click.
+- **Missed**: no tester tried to order with an empty cart (`order-empty-cart`): the prompt's
+  path adds a tea first. Both dark mode testers wrote that dark mode text is readable
+  (`dark-low-contrast`). No tester looked at the page titles (`title-wrong`).
+- **The false alarms** are true remarks about the shop with no flag that the baseline does not
+  list: the newsletter's only confirmation is the button text, the cart is a small header link
+  on a phone, and the footer has a "Sign in" link on a shop where nothing needs one.
+
+After the sample, the scoring changed, not the reports: a heading with no number in a numbered
+problems list ("Not a site bug") is a note, not a finding; the baseline words no longer take
+in a remark about the Subscribe button's label, a faint focus ring or a button that changes its
+text; and for `phone-no-cart-link`, "the message is gone" no longer counts while "no cart page"
+does. [`tests/bench-testers.test.ts`](../tests/bench-testers.test.ts) checks each case on
+made-up reports.
+
+### What the sample does not show
+
+- **How often a bug is found.** One run per bug, and a model's runs differ: a miss here may be
+  a find on the next run, and the other way round. It takes several runs per bug to say.
+- **The other 18 bugs**, and bugs met by personas the catalogue does not name.
+- **Exact matching.** A finding counts on words, not on meaning. `add-needs-mouse` is also
+  matched by "keyboard focus is lost after opening the cart", and findings that match a seeded
+  bug that was off are not counted as false alarms, though most of those are remarks about the
+  shop (no prices, no total) and not that bug.
+- **Testers that do not know the answer.** Every page carries the tag that switches the bug on
+  (`<meta name="seeded-bugs">`), and the shop's CSS and script name every bug. A run that
+  shows the tag, or the class of `<html>`, in a tool's output is marked "saw which bug was on".
+  In the `dark-low-contrast` run the coordinator read the page source, tag included, after the
+  testers, and the bug was still missed.
+- **Firefox**, and the personas' own reports in every run: in 3 runs the testers returned their
+  findings to the coordinator but wrote no `runs/<persona>/report.md`.

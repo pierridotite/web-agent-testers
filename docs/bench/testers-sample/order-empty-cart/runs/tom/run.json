@@ -1,0 +1,16 @@
+{
+  "persona": "tom",
+  "device": "iPhone SE",
+  "engine": "webkit",
+  "locale": "en-GB",
+  "site": "http://127.0.0.1:45647/",
+  "started": "2026-12-10T09:12:02.310Z",
+  "ended": "2026-12-10T09:12:24.682Z",
+  "commands": 19,
+  "screenshots": 13,
+  "failed": 2,
+  "paths": [
+    "order",
+    "newsletter"
+  ]
+}

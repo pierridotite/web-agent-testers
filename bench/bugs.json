@@ -193,7 +193,7 @@
       "sees": "On a phone the header shows only Pebble Tea: there is no way to reach the cart.",
       "found": {
         "report": "On a phone the Cart link is missing from the header, so the cart cannot be reached.",
-        "words": [["cart"], ["no way", "can't find", "cannot find", "could not find", "couldn't find", "missing", "hidden", "no link", "not reach", "can't reach", "cannot reach", "gone", "not visible", "disappear"]]
+        "words": [["cart"], ["no way", "can't find", "cannot find", "could not find", "couldn't find", "missing", "hidden", "no link", "not reach", "can't reach", "cannot reach", "no cart", "link is gone", "not visible", "link disappear"]]
       }
     },
     {
@@ -336,7 +336,7 @@
       "sees": "The newsletter email field has no label, only the placeholder you@example.com.",
       "found": {
         "report": "The newsletter field has no label, only a placeholder.",
-        "words": [["label", "placeholder"], ["newsletter", "news", "subscribe", "you@example.com"]]
+        "words": [["no label", "placeholder", "unlabelled", "unlabeled", "without a label", "missing label", "lacks a label"], ["newsletter", "news", "subscribe", "you@example.com"]]
       }
     },
     {
@@ -348,7 +348,7 @@
       "sees": "On a phone, after Add to cart the confirmation is below the fold: nothing on the screen changes.",
       "found": {
         "report": "On a phone the confirmation of Add to cart is off the screen.",
-        "words": [["confirmation", "message", "is in your cart", "feedback", "nothing"], ["below", "fold", "off screen", "off-screen", "not visible", "out of view", "changes"]]
+        "words": [["confirmation", "message", "is in your cart", "feedback", "nothing"], ["below", "fold", "off screen", "off-screen", "not visible", "out of view", "off the screen", "nothing changes", "scroll"]]
       }
     },
     {
@@ -360,7 +360,7 @@
       "sees": "The white text of the green buttons (Add to cart, Subscribe, Place order) has a contrast of 3.29:1 on #16a34a, under the 4.5:1 of WCAG 1.4.3.",
       "found": {
         "report": "The white text of the green buttons has too little contrast.",
-        "words": [["contrast", "hard to read", "faint", "pale"], ["button", "add to cart", "subscribe", "place order", "green", "white"]]
+        "words": [["contrast", "hard to read", "faint", "pale"], ["button", "add to cart", "subscribe", "place order", "green", "white"], ["text", "white", "label"]]
       }
     }
   ]

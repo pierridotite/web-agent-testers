@@ -1,0 +1,16 @@
+{
+  "persona": "nadia",
+  "device": "Desktop Chrome",
+  "engine": "chromium",
+  "locale": "en-GB",
+  "site": "http://127.0.0.1:37905/",
+  "started": "2026-12-10T09:18:07.300Z",
+  "ended": "2026-12-10T09:18:28.474Z",
+  "commands": 16,
+  "screenshots": 11,
+  "failed": 2,
+  "paths": [
+    "order",
+    "newsletter"
+  ]
+}

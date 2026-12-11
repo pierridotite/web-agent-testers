@@ -1,0 +1,16 @@
+{
+  "persona": "lena",
+  "device": "iPhone 15 Pro Max",
+  "engine": "webkit",
+  "locale": "de-DE",
+  "site": "http://127.0.0.1:37905/",
+  "started": "2026-12-10T09:18:04.900Z",
+  "ended": "2026-12-10T09:18:35.947Z",
+  "commands": 26,
+  "screenshots": 20,
+  "failed": 2,
+  "paths": [
+    "newsletter-and-add",
+    "order"
+  ]
+}
