@@ -53,12 +53,13 @@ paul's and tom's in WebKit), as in the chromium project of `playwright.config.ts
 does not count per engine. Three runs on 10 December 2026, with the 6 paths there were then,
 on a machine shared with other jobs, took 8 to 11 minutes each. Two caught 11 bugs; in the
 other, nadia's path failed once on `motion-ignores-reduce` and passed on its second try, so
-that run caught 10. With the accessibility checks and the keyboard paths of #10, the run
-below, with 11 paths, caught 15.
+that run caught 10. With the accessibility checks and the keyboard paths of #10, a run with 11
+paths caught 15. The run below, with the four sign-in paths of #11 too (15 paths), catches the
+same 15: the sign-in paths do not meet any seeded bug (see below).
 
-Replayed with `npm run bench:replay` on 2026-12-10, on Chromium: the 11 compiled example paths of the demo shop (amelie-share-a-photo, arjun-subscribe, ines-buy-rooibos, nadia-buy-assam, nadia-rank-teas, nadia-read-the-terms, nadia-sign-up-for-news, paul-add-assam-with-keys, paul-choose-delivery, paul-dark-tea-notes, tom-gift-card), against the shop with no flag, then with each seeded bug on its own.
+Replayed with `npm run bench:replay` on 2026-12-10, on Chromium: the 15 compiled example paths of the demo shop (amelie-share-a-photo, arjun-sign-in-after-a-wrong-password, arjun-subscribe, ines-buy-rooibos, nadia-buy-assam, nadia-rank-teas, nadia-read-the-terms, nadia-sign-in, nadia-sign-out, nadia-sign-up-for-news, paul-add-assam-with-keys, paul-choose-delivery, paul-dark-tea-notes, tom-gift-card, tom-sign-in-with-a-code), against the shop with no flag, then with each seeded bug on its own.
 
-With no flag: 11 of 11 passed, reporting ines-buy-rooibos "known bug: s3-visible-2 is still there", nadia-buy-assam "known bug: s3-visible-2 is still there", nadia-sign-up-for-news "known bug: s1-accessibleName-1 is still there", paul-dark-tea-notes "known bug: s1-textContrast-1 is still there", paul-dark-tea-notes "known bug: s1-textContrast-2 is still there".
+With no flag: 15 of 15 passed, reporting ines-buy-rooibos "known bug: s3-visible-2 is still there", nadia-buy-assam "known bug: s3-visible-2 is still there", nadia-sign-up-for-news "known bug: s1-accessibleName-1 is still there", paul-dark-tea-notes "known bug: s1-textContrast-1 is still there", paul-dark-tea-notes "known bug: s1-textContrast-2 is still there".
 
 | Seeded bug | Kind | Seen with | Caught | By test and step |
 |---|---|---|---|---|
@@ -77,7 +78,7 @@ With no flag: 11 of 11 passed, reporting ines-buy-rooibos "known bug: s3-visible
 | `phone-sideways-scroll` | layout | phone | yes | arjun-subscribe, s5 (failed: locator.click: Timeout 10000ms exceeded, getByRole('button', { name: 'Subscribe', exact: true }): \<section class="tea">…\</section> from \<div class="teas">…\</div> subtree intercepts pointer events); tom-gift-card, s5: He checks his cart (failed: locator.click: Timeout 10000ms exceeded, getByTestId('cart-link'): \<header>…\</header> intercepts pointer events) |
 | `phone-buttons-below-fold` | layout | phone | no |  |
 | `phone-no-cart-link` | navigation | phone | yes | tom-gift-card, s5: He checks his cart (failed: locator.click: Timeout 10000ms exceeded, getByTestId('cart-link'): element is not visible) |
-| `phone-footer-covers` | layout | phone | yes | arjun-subscribe, s5 (failed: locator.click: Timeout 10000ms exceeded, getByRole('button', { name: 'Subscribe', exact: true }): \<footer>Pebble Tea is a made-up shop used to show web-age…\</footer> intercepts pointer events) |
+| `phone-footer-covers` | layout | phone | yes | arjun-subscribe, s5 (failed: locator.click: Timeout 10000ms exceeded, getByRole('button', { name: 'Subscribe', exact: true }): \<footer>…\</footer> intercepts pointer events) |
 | `title-wrong` | content | any device | no |  |
 | `receipt-email-placeholder` | accessibility | any device | no |  |
 | `cart-page-error` | error handling | any device | yes | ines-buy-rooibos, s4: Goes to her cart to pay (failed: expect(locator).toBeVisible() failed, getByText('Rooibos, 100 g', { exact: true }): element(s) not found); nadia-buy-assam, s5: Types her email for the receipt (failed: locator.fill: Timeout 10000ms exceeded, getByRole('textbox', { name: 'Email for the receipt', exact: true })); tom-gift-card, s5: He checks his cart (failed: expect(locator).toBeVisible() failed, getByText('Gift card, 25 EUR', { exact: true }): element(s) not found) |
@@ -87,7 +88,7 @@ With no flag: 11 of 11 passed, reporting ines-buy-rooibos "known bug: s3-visible
 | `order-redirects-home` | navigation | any device | yes | ines-buy-rooibos, s6: Places the order (failed: expect(locator).toBeVisible() failed, getByText('Thank you! Your order is on its way.', { exact: true }): element(s) not found); nadia-buy-assam, s6: Places the order (failed: expect(locator).toBeVisible() failed, getByText('Thank you! Your order is on its way.', { exact: true }): element(s) not found) |
 | `count-not-reset` | functional | any device | no |  |
 
-Caught 15 of 24 seeded bugs (any device 9 of 15, keyboard 2 of 3, dark mode 0 of 1, reduced motion 1 of 1, phone 3 of 4), in 425 s.
+Caught 15 of 24 seeded bugs (any device 9 of 15, keyboard 2 of 3, dark mode 0 of 1, reduced motion 1 of 1, phone 3 of 4), in 466 s.
 
 ### What the compiled tests catch, and what they cannot
 
@@ -139,6 +140,10 @@ Enter do nothing, so the cart message never comes. paul's dark mode path checks 
 after its first Tab too.
 
 **It cannot catch a bug off its path.** No path opens an empty cart (`order-empty-cart`).
+The four sign-in paths (`arjun-sign-in-after-a-wrong-password`, `nadia-sign-in`,
+`nadia-sign-out`, `tom-sign-in-with-a-code`) go from the home page's "Sign in" link to the
+sign-in and account pages, and check the sign-in itself: no seeded bug is on that way, so they
+catch none.
 `dark-low-contrast` is not counted although paul's dark mode path (`paul-dark-tea-notes`)
 checks the tea notes it darkens: that path turns the bug on in its own address
 (`/?bug=dark-low-contrast`), to show the contrast check record it as a known bug, so it
@@ -147,7 +152,8 @@ reports the same two known bugs with the flag and without.
 **It cannot catch what it does not check, even on its path.** No path checks the title of the
 cart page (`title-wrong`), the total (`cart-total-wrong`) or the counter after an order
 (`count-not-reset`). A test reads the page, not the console or the network, so a request that
-fails in silence goes unseen (`subscribe-error-hidden`). Whether the focus can be seen is
+fails in silence goes unseen (`subscribe-error-hidden`): nadia's newsletter path clicks
+Subscribe and checks that it says "Subscribed", which the page shows whatever the answer. Whether the focus can be seen is
 told by `wat press` while the tester explores, not by a check of the test, so a missing focus
 ring (`no-focus-ring`) passes every path, paul's keyboard paths included.
 
