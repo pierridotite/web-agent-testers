@@ -260,8 +260,10 @@ jobs:
 
 ### Cost
 
-<!-- The measured cost of a run goes here (issue 5): tokens and dollars per persona, the time, and the script that measured them. -->
-**Not measured yet.** It will be measured in [issue 5](https://github.com/pierridotite/web-agent-testers/issues/5).
+<!-- The measured cost of this workflow goes here once it has run: tokens and dollars, the time, from the log of the step. -->
+**Not measured for this workflow yet.** The closest measure is the plugin run with no one at
+the keyboard (`claude -p`) on the VitePress docs: three personas, 86 s, 0.48 USD, in
+[Cost and reliability](../README.md#cost-and-reliability).
 
 The run is billed to the Anthropic account of the key, by the tokens it uses; it does not
 count on a Claude plan. At the end of the run, the log of the step shows Claude Code's own
