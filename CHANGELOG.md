@@ -19,6 +19,10 @@
 - The screen list also says which fields have only a placeholder and which targets are under 24 px, and which check records them.
 - The action's summary describes the accessibility checks, and says what a failing one measured.
 - An example path: nadia signs up for the news, with the newsletter field's missing label recorded as a known bug by the name check.
+- After `wat press`, the screen says where the keyboard focus is and whether a person can see it, from the screen around the element compared with and without the focus: shown, barely shown, not shown, lost, off the screen, or under a fixed header, footer or banner. The run log keeps it.
+- A new check `wat expect|bug focused N`, the element has the keyboard focus, that compiles to `toBeFocused()`. New trace check `focused`.
+- The tester's brief says how a keyboard-only persona moves, what to report about the focus, and where to record it.
+- An example path: paul adds a tea with the keyboard only, replayed in CI on Chromium, WebKit and Firefox.
 
 ## 0.1.0 - 2026-12-11
 

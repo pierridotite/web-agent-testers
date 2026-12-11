@@ -183,6 +183,26 @@ test("a path with no tab step compiles as before: no context, no tab helper", ()
   }
 });
 
+test("a keyboard path: the focus is a check", () => {
+  const content = compileToPlaywright(
+    minimal([
+      { id: "s1", action: { kind: "goto", path: "/" } },
+      { id: "s2", action: { kind: "press", key: "Tab" } },
+      {
+        id: "s3",
+        action: { kind: "press", key: "Shift+Tab" },
+        checkpoints: [
+          { id: "o1", check: { kind: "focused", target: { role: "link", name: "Home" } } },
+          { id: "o2", check: { kind: "focused", target: { label: "Email" } }, observed: "failed" },
+        ],
+      },
+    ]),
+  ).content;
+  assert.ok(content.includes('    await page.keyboard.press("Shift+Tab");\n    await expect(page.getByRole("link", { name: "Home", exact: true })).toBeFocused(); // o1\n'));
+  assert.ok(content.includes('      await expect(page.getByLabel("Email", { exact: true })).toBeFocused({ timeout: 2000 });'));
+  assert.throws(() => compileToPlaywright(minimal([{ id: "s1", action: { kind: "goto", path: "/" }, checkpoints: [{ id: "o1", check: { kind: "focused" } }] }])), /check\.target: expected an object/);
+});
+
 test("a bad tab step is refused with the reason", () => {
   const open = { id: "s1", action: { kind: "goto", path: "/" } };
   for (const tab of [0, -1, 1.5, "2", undefined]) {

@@ -80,10 +80,11 @@ export type Action =
 
 /**
  * What a test may check. `dialog`: the last dialog the page opened said `message`, compared as
- * normalizeText does. The last five are accessibility checks a person would notice, measured
- * in the page (a11y.ts): a target of 24 x 24 px at least, a control with a name of its own, a
- * text with enough contrast, a page that still works at 200% zoom, and nothing that keeps moving
- * once the person asks for less motion (on an element, or on the whole page with no target).
+ * normalizeText does. `focused`: the element has the keyboard focus. The last five are
+ * accessibility checks a person would notice, measured in the page (a11y.ts): a target of 24 x 24
+ * px at least, a control with a name of its own, a text with enough contrast, a page that still
+ * works at 200% zoom, and nothing that keeps moving once the person asks for less motion (on an
+ * element, or on the whole page with no target).
  */
 export type Check =
   | { kind: "visible"; target: Target }
@@ -91,6 +92,7 @@ export type Check =
   | { kind: "url"; path: string }
   | { kind: "title"; text: Text }
   | { kind: "dialog"; message: Text }
+  | { kind: "focused"; target: Target }
   | { kind: "targetSize"; target: Target }
   | { kind: "accessibleName"; target: Target }
   | { kind: "textContrast"; target: Target }
@@ -382,6 +384,7 @@ export function parseCheck(value: unknown, where: string): Check {
   switch (c.kind) {
     case "visible":
     case "notVisible":
+    case "focused":
     case "targetSize":
     case "accessibleName":
     case "textContrast":

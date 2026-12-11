@@ -332,6 +332,8 @@ export function describeCheck(c: Check | undefined): string {
       return `the page title is ${quote(c.text)}`;
     case "dialog":
       return `the last dialog said ${quote(c.message)}`;
+    case "focused":
+      return `${describeTarget(c.target)} has the keyboard focus`;
     case "targetSize":
       return `${describeTarget(c.target)} is at least 24 x 24 px`;
     case "accessibleName":

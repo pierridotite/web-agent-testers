@@ -13,10 +13,11 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import { join, sep } from "node:path";
 import { createRequire } from "node:module";
 import { accessibleName, motion, targetSize, textContrast, zoomLayout, type Measure } from "./a11y.ts";
-import { drawDialog, elementNumber, frameOf, frameOffset, listElements, ring, scrollArea, unring } from "./page.js";
+import { drawDialog, elementNumber, focusInfo, frameOf, frameOffset, listElements, quietBlur, quietRefocus, ring, scrollArea, unring } from "./page.js";
 import { RunLog } from "./runlog.ts";
 import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, isMeasured, keyParts, normalizeText, type Action, type Browser, type Check, type FrameRef, type MeasuredCheck, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
 
@@ -214,6 +215,118 @@ export function cannotStart(engine: string, users: string[], error: string, host
 
 type Direction = "up" | "down" | "left" | "right";
 const DIRECTIONS: string[] = ["up", "down", "left", "right"];
+/** Where the keyboard focus is, in words, and what a person sees of it. */
+export interface FocusSeen {
+  text: string;
+  seen: "shown" | "faint" | "not shown" | "hidden" | "lost" | "unknown";
+}
+
+/**
+ * Where the focus is, and whether a person can see it. The screen around the focused element is
+ * taken with the focus and without it (taken off for a moment, without the page's listeners
+ * hearing of it), and the two are compared pixel by pixel. Whatever shows the focus (an outline,
+ * a shadow, a border, a background, a change of the box around it) changes pixels, and a ring in
+ * the colour of what is behind it does not. Comparing computed styles instead would miss a focus
+ * shown by a pseudo-element or by a parent (:focus-within), and count an outline nobody can see.
+ * It is shown when the pixels that change by a contrast of 2:1 or more add up to half a 1 px line
+ * around the element at least: the browsers' own rings pass (WebKit's is 2.8:1 on white, plainly
+ * seen, under the 3:1 of WCAG 2.4.13), and a background a shade darker does not.
+ */
+export async function focusSeen(page: any): Promise<FocusSeen> {
+  const info = await page.evaluate(focusInfo);
+  if (info.lost) return { text: "LOST: no element of the page has it", seen: "lost" };
+  if (info.hidden) return { text: `on ${info.what}, but a person cannot see it: ${info.hidden}`, seen: "hidden" };
+  const view = page.viewportSize() ?? (await page.evaluate(() => ({ width: innerWidth, height: innerHeight })));
+  const margin = 8; // an outline is often drawn a few pixels out from the element
+  const x = Math.max(0, Math.floor(info.box.x - margin));
+  const y = Math.max(0, Math.floor(info.box.y - margin));
+  const clip = { x, y, width: Math.min(view.width, Math.ceil(info.box.x + info.box.w + margin)) - x, height: Math.min(view.height, Math.ceil(info.box.y + info.box.h + margin)) - y };
+  // Animations are stopped for both shots: a focus ring that fades in or out is taken at its end
+  const shot = async (): Promise<Buffer> => page.screenshot({ clip, scale: "css", animations: "disabled", caret: "hide", timeout: 10000 });
+  const focused = await shot();
+  await page.evaluate(quietBlur);
+  let unfocused: Buffer;
+  try {
+    unfocused = await shot();
+  } finally {
+    await page.evaluate(quietRefocus);
+  }
+  const a = pngPixels(focused);
+  const b = pngPixels(unfocused);
+  let changed = 0;
+  let strong = 0;
+  let most = 1;
+  for (let i = 0; i < a.rgba.length; i += 4) {
+    if (a.rgba[i] === b.rgba[i] && a.rgba[i + 1] === b.rgba[i + 1] && a.rgba[i + 2] === b.rgba[i + 2]) continue;
+    changed++;
+    const ratio = contrast(a.rgba, b.rgba, i);
+    if (ratio >= 2) strong++;
+    most = Math.max(most, ratio);
+  }
+  const halfLine = Math.round(info.box.w + info.box.h);
+  const at = `${(Math.floor(most * 10) / 10).toFixed(1)}:1`;
+  if (changed === 0) return { text: `${info.what}, NOT SHOWN: nothing around it changes with the focus`, seen: "not shown" };
+  if (strong < halfLine) {
+    return { text: `${info.what}, barely shown: ${changed} px around it change with the focus, by ${at} at most (a focus that is easy to see changes half a line around it by 2:1 or more)`, seen: "faint" };
+  }
+  return { text: `${info.what}, shown: ${strong} px around it change with the focus, by up to ${at}`, seen: "shown" };
+}
+
+/** The contrast between the colours of pixel i in two images (WCAG's relative luminance). */
+function contrast(a: Uint8Array, b: Uint8Array, i: number): number {
+  const lum = (p: Uint8Array): number => {
+    const c = [p[i], p[i + 1], p[i + 2]].map((v) => {
+      const s = (v as number) / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * (c[0] as number) + 0.7152 * (c[1] as number) + 0.0722 * (c[2] as number);
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((m, n) => n - m) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** The pixels of a PNG as Playwright writes it (8 bits per channel, RGB or RGBA, not interlaced), as RGBA. */
+export function pngPixels(png: Buffer): { width: number; height: number; rgba: Uint8Array } {
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const [depth, type, , , interlace] = [png[24], png[25], png[26], png[27], png[28]];
+  if (depth !== 8 || (type !== 2 && type !== 6) || interlace !== 0) throw new Error("Unexpected PNG: only 8-bit RGB or RGBA, not interlaced");
+  const chunks: Buffer[] = [];
+  for (let at = 8; at < png.length; ) {
+    const length = png.readUInt32BE(at);
+    if (png.toString("ascii", at + 4, at + 8) === "IDAT") chunks.push(png.subarray(at + 8, at + 8 + length));
+    at += 12 + length;
+  }
+  const raw = inflateSync(Buffer.concat(chunks));
+  const bpp = type === 6 ? 4 : 3;
+  const stride = width * bpp;
+  const out = new Uint8Array(width * height * 4);
+  let previous = new Uint8Array(stride);
+  for (let row = 0; row < height; row++) {
+    const filter = raw[row * (stride + 1)];
+    const line = new Uint8Array(raw.subarray(row * (stride + 1) + 1, (row + 1) * (stride + 1)));
+    for (let i = 0; i < stride; i++) {
+      const left = i >= bpp ? (line[i - bpp] as number) : 0;
+      const up = previous[i] as number;
+      const corner = i >= bpp ? (previous[i - bpp] as number) : 0;
+      let add = 0;
+      if (filter === 1) add = left;
+      else if (filter === 2) add = up;
+      else if (filter === 3) add = (left + up) >> 1;
+      else if (filter === 4) {
+        const p = left + up - corner;
+        const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - corner)];
+        add = pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
+      }
+      line[i] = ((line[i] as number) + add) & 255;
+    }
+    for (let px = 0; px < width; px++) {
+      out.set([line[px * bpp] as number, line[px * bpp + 1] as number, line[px * bpp + 2] as number, bpp === 4 ? (line[px * bpp + 3] as number) : 255], (row * width + px) * 4);
+    }
+    previous = line;
+  }
+  return { width, height, rgba: out };
+}
 
 export class Recorder {
   pw: any;
@@ -748,6 +861,9 @@ export class Recorder {
           return typeof check.text === "string" && normalizeText(await this.page.title()) === normalizeText(check.text);
         case "dialog":
           return typeof check.message === "string" && this.lastDialog === normalizeText(check.message);
+        case "focused":
+          // As Playwright's toBeFocused: the element is the focused one of its document or shadow root
+          return await this.locatorFor(check.target).evaluate((el: Element) => (el.getRootNode() as Document | ShadowRoot).activeElement === el);
         default:
           // A measured check: measure() decides it, and shows what it found
           return (await this.measure(check)).problems.length === 0;
@@ -825,7 +941,8 @@ export class Recorder {
     return oracle;
   }
 
-  async screen(): Promise<Record<string, unknown>> {
+  /** The screen after a command; after a key (withFocus), where the focus is and whether it shows. */
+  async screen(withFocus = false): Promise<Record<string, unknown>> {
     await this.settle();
     await this.followClosedTab();
     this.announceTabs();
@@ -843,7 +960,9 @@ export class Recorder {
     if (step && step.action.kind !== "dialog") step.evidence = { screen: file.split("/").slice(-3).join("/") };
     // The size of the screenshot: the persona's screen, whatever the page does to innerWidth
     const { width: w, height: h } = this.page.viewportSize();
-    return { ...state, w, h, screenshot: file, url: this.page.url(), title: this.lastTitle, steps: this.steps.length, ...(await this.around()) };
+    // After the screenshot, which shows the focus as the key left it
+    const focus = withFocus ? await focusSeen(this.page).catch((e: Error): FocusSeen => ({ text: `could not be measured: ${e.message.split("\n")[0]}`, seen: "unknown" })) : undefined;
+    return { ...state, w, h, screenshot: file, url: this.page.url(), title: this.lastTitle, steps: this.steps.length, ...(await this.around()), ...(focus ? { focus } : {}) };
   }
 
   /** The file of the next screenshot. */
@@ -1017,7 +1136,7 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
       const problem = keyInsideProblem(inside, a.key);
       if (problem) throw new Error(problem);
       await rec.run({ kind: "press", key: a.key }, intent);
-      return rec.screen();
+      return rec.screen(true);
     }
     case "scroll": {
       const direction = a.direction as Direction;
@@ -1094,6 +1213,7 @@ async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<{ check
   if (what === "title") return { check: { kind: "title", text: String(a.value) } };
   if (what === "dialog") return { check: { kind: "dialog", message: normalizeText(String(a.value)) } };
   if (what === "zoom") return { check: { kind: "zoom" } };
+  if (what === "focused") return { check: { kind: "focused", target: await measuredTarget(rec, value) } };
   if (what === "motion") return { check: value ? { kind: "reducedMotion", target: await measuredTarget(rec, value) } : { kind: "reducedMotion" } };
   if (what === "contrast") return { check: { kind: "textContrast", target: await measuredTarget(rec, value) } };
   if (what === "size" || what === "name") {
@@ -1103,7 +1223,7 @@ async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<{ check
     return { check: { kind: what === "size" ? "targetSize" : "accessibleName", target } };
   }
   if (what !== "visible" && what !== "hidden") {
-    throw new Error('wat expect|bug visible|hidden N|"text" | url /path | title "text" | dialog "message" | size N | name N | contrast N|"text" | zoom | motion [N|"text"]');
+    throw new Error('wat expect|bug visible|hidden N|"text" | url /path | title "text" | dialog "message" | focused N|"text" | size N | name N | contrast N|"text" | zoom | motion [N|"text"]');
   }
   const kind = what === "visible" ? "visible" : "notVisible";
   if (/^\d+$/.test(String(a.value))) return { check: { kind, target: (await rec.targetFor(Number(a.value))).target } };

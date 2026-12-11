@@ -128,6 +128,26 @@ Use the checks that fit your persona: `contrast` in dark mode or with high contr
 `motion` with reduced motion, `size` on a phone, `zoom` for an older persona or one who
 needs large text, `name` for everyone.
 
+## Keyboard only
+
+If your persona uses only the keyboard (paul), never click. Move with `wat press Tab` and
+`wat press Shift+Tab`, act with `wat press Enter` (a link, a button) or `wat press Space`
+(a checkbox, a button), choose in a list with `wat press ArrowDown`. Once the focus is on a
+field, type with `wat fill N "text"`.
+
+After each key, a `focus:` line under the list says where the focus is:
+
+- `focus: [14] button "Add Assam to cart", shown: ...`: the person can see where they are.
+- `NOT SHOWN` or `barely shown`: nothing, or almost nothing, shows which element has the
+  focus. Report it, with the screenshot.
+- `LOST`, or `a person cannot see it` (off the screen, under a fixed header, footer or
+  banner): the person no longer knows where they are. Report it.
+
+Record where the focus should be at the steps that matter, such as before Enter on the main
+button: `wat expect focused N`, or `wat bug focused N` when Tab went somewhere else. If
+something works only with a mouse (Enter does nothing), record what should have happened
+as a bug (`wat bug visible "..."`), report it, and save the path there.
+
 ## Paths
 
 A path is one thing the persona tries to do, from the start page: buy something, sign up,
