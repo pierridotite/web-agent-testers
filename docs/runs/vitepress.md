@@ -81,7 +81,9 @@ Playwright, no model; it prints the snapshots quoted below and writes the screen
 
    The same list item also has "linea" for "línea". The text comes from
    `docs/es/guide/getting-started.md` (lines 16 and 80), which vitepress.dev is built from;
-   `docs/es/guide/routing.md` has "Estrutura de Archivo" too. Reported upstream: not yet.
+   `docs/es/guide/routing.md` has "Estrutura de Archivo" too. Reported upstream:
+   [vuejs/vitepress#5618](https://github.com/vuejs/vitepress/pull/5618), a fix for these words
+   and for finding 2.
 
 2. **Spanish punctuation.** The first button of the Spanish home page reads "Qué es
    VitePress?", without the opening "¿" that Spanish needs
@@ -91,7 +93,8 @@ Playwright, no model; it prints the snapshots quoted below and writes the screen
    mark (top left of the [Getting Started screenshot](vitepress/ines-firefox-es-getting-started.png)).
    Its characters, as the check prints them: `<U+00BF>Qu<U+00E9> es VitePress<U+FF1F>`.
    Sources: `docs/es/index.md` line 11 and `docs/es/config.ts` line 117. Reported upstream:
-   not yet (one draft with finding 1: one fix for both).
+   in the same pull request as finding 1,
+   [vuejs/vitepress#5618](https://github.com/vuejs/vitepress/pull/5618).
 
 3. **Two buttons named "Menu".** On a phone, each guide page has two buttons with the same
    name: the icon at the top right opens the site navigation, and "Menu" under the top bar
