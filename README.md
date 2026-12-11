@@ -159,7 +159,55 @@ the plugin's agent does.
 
 - One tab per tester. Pages the site opens in a new tab are reported, not followed.
 - No file upload, no drag and drop, no iframes, no sign-in through another site.
-- The cost of a run on your Claude plan has not been measured yet.
+
+</details>
+
+## Cost and reliability
+
+What a run of the plugin costs, measured on its Claude Code transcript with `wat cost`:
+
+<!-- To add a run: run wat cost on its session, commit the output as docs/runs/<app>/cost.txt, add a row. -->
+| Run | Personas | Time | Cost | Measure |
+|---|---|---|---|---|
+| [VitePress docs](docs/runs/vitepress.md) | ines, tom, lena | 86 s | 0.48 USD | [cost.txt](docs/runs/vitepress/cost.txt), [result.json](docs/runs/vitepress/plugin-output/result.json) |
+
+The skill, on claude-opus-5-5, cost 0.36 USD of it, and the three testers, on
+claude-sonnet-5-5, 0.12 USD together.
+
+How the compiled tests hold, with no model: each of the seven example paths (demo shop and
+TodoMVC) replayed on Chromium and WebKit, and the four desktop ones on Firefox too.
+
+| Replays per path and engine | Replays | Failed | Output |
+|---|---|---|---|
+| 20 | 360 | 0 | [flaky-20.txt](docs/replays/flaky-20.txt) |
+| 100 | 1,800 | 0 | [flaky-100.txt](docs/replays/flaky-100.txt) |
+
+<details>
+<summary>How it was measured</summary>
+
+**Cost.** After a run, from the folder where you ran Claude Code:
+
+```sh
+node plugins/web-agent-testers/scripts/wat.ts cost           # the newest session of this folder
+node plugins/web-agent-testers/scripts/wat.ts cost ~/.claude/projects/<project>/<session>.jsonl
+```
+
+It reads the session's transcript, where the skill runs, and each tester's transcript in
+`<session>/subagents/`. It counts each reply of the model once, adds up its input, output,
+cache read and cache write tokens per persona, and prices them at Anthropic's list prices of
+2026-12-10 (the table is in [scripts/cost.ts](plugins/web-agent-testers/scripts/cost.ts)).
+The cost is an estimate: what you pay depends on your plan. The time runs from the first line
+of the transcript to its last. The VitePress run was made headless
+(`claude -p --output-format stream-json --verbose`); the total that `wat cost` gives for it
+is the `total_cost_usd` that Claude Code printed at its end, 0.4836944 USD, and so are the
+costs per model.
+
+**Replays.** `npm run flaky` replays every example path 20 times on each engine and prints,
+per path and engine, how many replays passed; `npm run flaky -- 100` replays 100 times. The
+TodoMVC paths need its build served, as [CONTRIBUTING.md](CONTRIBUTING.md) says. CI runs it
+20 times on each push to main and by hand (the `flaky` job of
+[ci.yml](.github/workflows/ci.yml)). The outputs above were made with two workers on a 4-CPU
+machine shared with other jobs: 486 s for the 360 replays.
 
 </details>
 

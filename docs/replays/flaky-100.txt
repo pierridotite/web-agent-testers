@@ -1,0 +1,77 @@
+# 100 replays of every example path on each engine, in three commands. Outputs as printed.
+# 2 workers, on a 4-CPU machine shared with other jobs.
+
+# 9 December 2026, Chromium and WebKit, before the Firefox project and ines's path existed:
+# TODOMVC_URL=http://127.0.0.1:4406 node tests/flaky.ts 100
+
+Running 400 tests using 2 workers
+················································································
+················································································
+················································································
+················································································
+················································································
+  400 passed (6.8m)
+
+Demo shop: each path replayed 100 times per engine, in 411 s
+  arjun-subscribe  chromium 100/100  webkit 100/100
+  nadia-buy-assam  chromium 100/100  webkit 100/100  (known bug reported in 200 of 200)
+
+Running 800 tests using 2 workers
+················································································
+················································································
+················································································
+················································································
+················································································
+················································································
+················································································
+················································································
+················································································
+················································································
+  800 passed (7.5m)
+
+TodoMVC: each path replayed 100 times per engine, in 451 s
+  amelie-remove-an-item   chromium 100/100  webkit 100/100
+  arjun-clear-everything  chromium 100/100  webkit 100/100
+  nadia-drop-a-task       chromium 100/100  webkit 100/100
+  nadia-plan-the-week     chromium 100/100  webkit 100/100
+
+No replay failed.
+
+# 10 December 2026, Firefox, then ines's path on Chromium and WebKit:
+# TODOMVC_URL=http://127.0.0.1:4406 node tests/flaky.ts 100 --project firefox
+# node tests/flaky.ts 100 ines-buy-rooibos --project chromium --project webkit
+
+Running 200 tests using 2 workers
+················································································
+················································································
+········································
+  200 passed (10.1m)
+
+Demo shop: each path replayed 100 times per engine, in 607 s
+  ines-buy-rooibos  firefox 100/100  (known bug reported in 100 of 100)
+  nadia-buy-assam   firefox 100/100  (known bug reported in 100 of 100)
+
+Running 200 tests using 2 workers
+················································································
+················································································
+········································
+  200 passed (9.3m)
+
+TodoMVC: each path replayed 100 times per engine, in 560 s
+  nadia-drop-a-task    firefox 100/100
+  nadia-plan-the-week  firefox 100/100
+
+No replay failed.
+
+Running 200 tests using 2 workers
+················································································
+················································································
+········································
+  200 passed (6.5m)
+
+Demo shop: each path replayed 100 times per engine, in 389 s
+  ines-buy-rooibos  chromium 100/100  webkit 100/100  (known bug reported in 200 of 200)
+
+TodoMVC: not replayed. Serve its gh-pages build as the todomvc job of .github/workflows/ci.yml does, then set TODOMVC_URL.
+
+No replay failed.

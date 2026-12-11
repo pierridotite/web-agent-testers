@@ -17,6 +17,8 @@
  *   wat stop [--all]
  *   wat compile [--check] [trace.json ...]     traces to Playwright tests, no browser, no model
  *   wat report [run folder]                    the run as HTML pages: report/index.html, one page per persona
+ *   wat cost [session.jsonl | project folder]  tokens and estimated cost per persona, from Claude Code's
+ *                                              transcript (default: the newest session of this folder)
  *
  * Every page command takes --as <persona> (or WAT_AS) when several browsers run, and
  * --why "..." to say in plain words why the persona does it (kept in the trace).
@@ -429,6 +431,15 @@ async function main(): Promise<void> {
       try {
         const index = writeReport(words[0] ? resolve(words[0]) : OUT);
         console.log(relative(process.cwd(), index).startsWith("..") ? index : relative(process.cwd(), index));
+      } catch (e) {
+        die((e as Error).message);
+      }
+      return;
+    }
+    case "cost": {
+      const { costReport, findSession, formatCost } = await import("./cost.ts");
+      try {
+        console.log(formatCost(costReport(findSession(words[0]))));
       } catch (e) {
         die((e as Error).message);
       }
