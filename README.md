@@ -58,7 +58,7 @@ deploy, uploads the report and the screenshots, and sums them up in a comment.
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: pierridotite/web-agent-testers@v0.1.0
+- uses: pierridotite/web-agent-testers@v0.2.0
   with:
     base-url: https://preview.example.com
 ```

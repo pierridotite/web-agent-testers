@@ -1,6 +1,6 @@
 {
   "name": "web-agent-testers",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "AI testers that use your website like real people, on desktop and phone, from your own Claude Code. Every path becomes a Playwright test.",
   "license": "MIT",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-11
+
 - `wat drag N M` drags element N and drops it on element M, and the list marks the elements a page made draggable. New trace action `drag`, compiled to `dragTo`.
 - `docs/trace.md` shows every target, action and check of a trace with an example and the code it compiles to, and a test checks each example against the compiler. It also holds the text proposed to Explore-Compile-Replay for the new actions and `frame`.
 - The action replays each test on its persona's engine (the one its test names, else its device's), or on every engine of the `browsers` input, except a path recorded on a phone on Firefox.
@@ -26,7 +28,7 @@
 - `wat setup --axe` installs axe-core 4.14.1 in WAT_HOME, never in the project, and `wat axe [N]` runs it on the persona's page: the rules broken, the worst first, with the numbers of the elements. Without it, `wat axe` says how to install it.
 - A test proves the contrast check on the seeded bug `dark-low-contrast`: paul, in dark mode, measures the tea notes at 2.29:1 and records a bug; nadia, in light mode, measures the same note at 7.72:1; the compiled test reports the known bug, and "bug fixed" on the shop without the flag. The example path `paul-dark-tea-notes` replays it in CI.
 - The benchmark's baseline lists the white text of the demo shop's green buttons (3.29:1), found by the contrast check and by axe-core: reporting it is neither a find nor a false alarm.
-- `docs/benchmark.md` has the replay score with the 11 example paths: 15 of 24 seeded bugs caught, against 11 with 6 paths. The new checks catch `small-subscribe-button`, `button-text-cut` and `motion-ignores-reduce`, and paul's keyboard path catches `tab-order-wrong` and `add-needs-mouse`.
+- `docs/benchmark.md` has the replay score with the 15 example paths: 15 of 24 seeded bugs caught, against 11 with 6 paths. The new checks catch `small-subscribe-button`, `button-text-cut` and `motion-ignores-reduce`, and paul's keyboard path catches `tab-order-wrong` and `add-needs-mouse`. The four sign-in paths catch none: no seeded bug is on their way.
 - The demo shop has a sign-in page and an account page, with two made-up accounts checked in the page. One asks for a one-time code, which the demo server puts in a test mailbox (`GET /test-mailbox/latest`), never a real inbox.
 - Test accounts: `web-agent-testers/accounts.json` names the environment variable of each field, `wat fill N --account shopper.password` types it, and `wat accounts` lists the accounts and whether each variable is set. `wat` refuses a value written in the file.
 - A secret (`--account`, `--secret`) is never in what `wat` prints, the run log, the trace or the test: `wat` shows `[secret NAME]` where a page shows one, in any case, and refuses a check or a locator that would write one in the trace.

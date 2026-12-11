@@ -7,7 +7,7 @@ comment on the pull request, updated on each push.
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: pierridotite/web-agent-testers@v0.1.0
+- uses: pierridotite/web-agent-testers@v0.2.0
   with:
     base-url: https://staging.example.com
 ```
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.deployment.sha }} # the tests of the commit that was deployed
-      - uses: pierridotite/web-agent-testers@v0.1.0
+      - uses: pierridotite/web-agent-testers@v0.2.0
         with:
           base-url: ${{ github.event.deployment_status.environment_url }}
 ```
@@ -79,7 +79,7 @@ jobs:
         run: |
           (npm start > /dev/null 2>&1 &)
           for i in $(seq 60); do curl -sf http://127.0.0.1:3000 > /dev/null && break; sleep 1; done
-      - uses: pierridotite/web-agent-testers@v0.1.0
+      - uses: pierridotite/web-agent-testers@v0.2.0
         with:
           base-url: http://127.0.0.1:3000
 ```
@@ -160,7 +160,7 @@ from the environment when it replays, and its first lines say which
 ones from the repository's secrets (Settings, Secrets and variables, Actions):
 
 ```yaml
-      - uses: pierridotite/web-agent-testers@v0.1.0
+      - uses: pierridotite/web-agent-testers@v0.2.0
         with:
           base-url: https://staging.example.com
         env:

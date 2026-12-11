@@ -18,6 +18,8 @@ import { serveDemo } from "./serve-demo.ts";
 const ROOT = join(import.meta.dirname, "..");
 const TMP = mkdtempSync(join(tmpdir(), "wat-action-"));
 const ACTION = readFileSync(join(ROOT, "action.yml"), "utf8");
+// The tag the docs give for the action: the version in package.json
+const TAG = `v${(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string }).version}`;
 // The outputs each script wrote when it ran in the first test
 const written: Record<string, string[]> = {};
 let runs = 0;
@@ -226,8 +228,9 @@ test("docs/github-action.md: the inputs and outputs action.yml declares, and the
   assert.deepEqual(table("Outputs"), declared("outputs"));
 
   // Each example gives the action base-url, and only inputs it has
-  const steps = [...doc.matchAll(/^( *)- uses: pierridotite\/web-agent-testers@v0\.1\.0\n((?:\1 {2}.*\n)*)/gm)];
+  const steps = [...doc.matchAll(new RegExp(String.raw`^( *)- uses: pierridotite/web-agent-testers@${TAG.replaceAll(".", "\\.")}\n((?:\1 {2}.*\n)*)`, "gm"))];
   assert.equal(steps.length, 4, "the short example, the preview deploy, the site in the job, the parameters");
+  assert.ok(readFileSync(join(ROOT, "README.md"), "utf8").includes(`- uses: pierridotite/web-agent-testers@${TAG}\n`), `the README gives ${TAG} too`);
   for (const [, indent = "", body = ""] of steps) {
     const given = new RegExp(`^${indent} {2}with:\\n((?:${indent} {4}.*\\n)+)`, "m").exec(body)?.[1] ?? "";
     const names = [...given.matchAll(new RegExp(`^${indent} {4}([\\w-]+):`, "gm"))].map((m) => m[1] as string);
@@ -235,7 +238,7 @@ test("docs/github-action.md: the inputs and outputs action.yml declares, and the
     for (const name of names) assert.ok(declared("inputs").includes(name), `the action has no input ${name}`);
   }
   const workflows = [...doc.matchAll(/^```yaml\n([\s\S]*?)^```$/gm)].map((m) => m[1] as string).filter((block) => /^on:/m.test(block));
-  for (const workflow of workflows.filter((block) => block.includes("pierridotite/web-agent-testers@v0.1.0"))) assert.match(workflow, /^ {2}pull-requests: write\b/m, "the comment needs it");
+  for (const workflow of workflows.filter((block) => block.includes(`pierridotite/web-agent-testers@${TAG}`))) assert.match(workflow, /^ {2}pull-requests: write\b/m, "the comment needs it");
 
   // The scheduled testers: nothing runs until the user starts them, on the user's own key
   const explore = workflows.find((block) => block.includes("anthropics/claude-code-action@v1")) ?? "";
