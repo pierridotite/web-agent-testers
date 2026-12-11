@@ -179,7 +179,7 @@ the plugin's agent does.
 <details>
 <summary>Limits of this first version</summary>
 
-- No file upload, no drag and drop, no sign-in through another site.
+- No drag and drop, no sign-in through another site.
 - An iframe from another origin is noted in the screen list, not used.
 
 </details>
@@ -198,8 +198,7 @@ claude-sonnet-5-5, 0.12 USD together.
 
 How the compiled tests hold, with no model: seven example paths of the demo shop and TodoMVC,
 measured on 10 December, each replayed on Chromium and WebKit, and the four desktop ones on
-Firefox too. CI now replays the ten example paths the same way, 20 times, on each push to
-main: 520 replays.
+Firefox too. CI replays every example path the same way, 20 times, on each push to main.
 
 | Replays per path and engine | Replays | Failed | Output |
 |---|---|---|---|
