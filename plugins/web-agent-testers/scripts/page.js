@@ -216,10 +216,41 @@ export function listElements() {
   walk(document, []);
   window.__wat = kept;
   window.__watInfo = out;
+  // The boxes that scroll inside the page (a pane, a toolbar that scrolls sideways), each with the
+  // listed elements it is the nearest such box of: "wat scroll down N" scrolls that box
+  const scrolls = (box, vertical) => {
+    const room = vertical ? box.scrollHeight - box.clientHeight : box.scrollWidth - box.clientWidth;
+    return room > 1 && /auto|scroll|overlay/.test(vertical ? style(box).overflowY : style(box).overflowX);
+  };
+  const boxes = new Map();
+  kept.forEach((el, i) => {
+    if (el.ownerDocument !== document) return; // a box in an iframe scrolls inside it: not listed
+    for (const vertical of [true, false]) {
+      let box = el;
+      while (box && box !== document.body && box !== document.documentElement && !scrolls(box, vertical)) box = box.parentElement;
+      if (!box || box === document.body || box === document.documentElement) continue;
+      if (!boxes.has(box)) boxes.set(box, {});
+      const axes = boxes.get(box);
+      const axis = vertical ? 'y' : 'x';
+      axes[axis] = axes[axis] || [];
+      if (axes[axis].length < 50) axes[axis].push(i + 1);
+    }
+  });
+  const areas = [];
+  for (const [box, axes] of boxes) {
+    const r = box.getBoundingClientRect();
+    const w = Math.round(Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+    const h = Math.round(Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+    if (axes.y) areas.push({ n: axes.y[0], ns: axes.y, axis: 'y', w, h, scroll: Math.round(box.scrollTop), max: Math.round(box.scrollHeight - box.clientHeight) });
+    if (axes.x) areas.push({ n: axes.x[0], ns: axes.x, axis: 'x', w, h, scroll: Math.round(box.scrollLeft), max: Math.round(box.scrollWidth - box.clientWidth) });
+  }
+  areas.sort((a, b) => b.w * b.h - a.w * a.h || a.n - b.n);
+  window.__watAreas = areas;
   const doc = document.scrollingElement || document.documentElement;
   return {
     elements: out,
     frames,
+    areas: areas.slice(0, 6).map(({ ns, ...area }) => area),
     scroll: Math.round(doc.scrollTop),
     // How far the page scrolls, in each engine's own terms (Chromium's wider innerHeight included)
     max: Math.max(0, Math.round(doc.scrollHeight - innerHeight)),
@@ -228,6 +259,30 @@ export function listElements() {
     pageWidth: doc.scrollWidth,
     screenWidth: doc.clientWidth,
   };
+}
+
+/**
+ * Scrolls as a mouse wheel or a swipe over an element does: the nearest box around it (itself
+ * first) that can still scroll that way, else the page. By 60% of that box, at once, even where
+ * the site asks for smooth scrolling, so that the next screen and the test see the same place.
+ * The compiled test does the same (scrollArea in compile.ts).
+ */
+export function scrollArea(el, direction) {
+  const down = direction === 'down' || direction === 'right';
+  const y = direction === 'up' || direction === 'down';
+  const doc = el.ownerDocument;
+  for (let box = el; box && box !== doc.scrollingElement && box !== doc.body; box = box.parentElement) {
+    const s = doc.defaultView.getComputedStyle(box);
+    const room = y ? box.scrollHeight - box.clientHeight : box.scrollWidth - box.clientWidth;
+    const at = y ? box.scrollTop : box.scrollLeft;
+    if (!/auto|scroll|overlay/.test(y ? s.overflowY : s.overflowX) || room < 1 || (down ? at >= room - 1 : at <= 0)) continue;
+    const step = Math.round((y ? box.clientHeight : box.clientWidth) * 0.6) * (down ? 1 : -1);
+    box.scrollBy({ left: y ? 0 : step, top: y ? step : 0, behavior: 'instant' });
+    return;
+  }
+  const view = doc.defaultView;
+  const step = Math.round((y ? view.innerHeight : view.innerWidth) * 0.6) * (down ? 1 : -1);
+  view.scrollBy({ left: y ? 0 : step, top: y ? step : 0, behavior: 'instant' });
 }
 
 /** The iframe that element n is in, at a depth (0 for the outermost), as the last listElements numbered it. */

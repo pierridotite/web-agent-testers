@@ -414,7 +414,36 @@ await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.6
 await page.evaluate(() => window.scrollBy(0, -Math.round(window.innerHeight * 0.6)));
 ```
 
-It scrolls by 60% of the height of the window.
+```json
+{ "kind": "scroll", "direction": "right" }
+```
+
+```ts
+await page.evaluate(() => window.scrollBy(Math.round(window.innerWidth * 0.6), 0));
+```
+
+It scrolls by 60% of the height of the window, or of its width for `left` and `right`.
+
+With a target, it scrolls as a mouse wheel or a swipe over that element does: the nearest
+box around it (the element first) that can still scroll that way, such as a form in a pane
+or a toolbar that scrolls sideways, else the page. It scrolls by 60% of that box.
+
+```json
+{ "kind": "scroll", "direction": "down", "target": { "label": "Body" } }
+```
+
+```ts
+await scrollArea(page.getByLabel("Body", { exact: true }), "down");
+```
+
+`wat scroll down N` records it for the box element N is in. The test does not use the
+mouse wheel, which Playwright does not have on a phone in WebKit. The helper is declared
+only when a scroll has a target:
+
+```ts
+/** Scrolls as a mouse wheel or a swipe over the element does: the nearest box around it (itself first) that can still scroll that way, else the page. */
+async function scrollArea(target: Locator, direction: "up" | "down" | "left" | "right"): Promise<void> {
+```
 
 ### back
 
