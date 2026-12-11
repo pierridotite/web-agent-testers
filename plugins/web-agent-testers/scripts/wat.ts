@@ -23,6 +23,7 @@
  * Secrets: wat fill N --secret PASSWORD reads $PASSWORD here; the trace keeps the name only.
  */
 import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, openSync } from "node:fs";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
@@ -97,17 +98,28 @@ function who(flags: Record<string, string | true>): string {
   die(all.length ? `Several browsers run (${all.join(", ")}): add --as <persona>` : 'No browser runs: start one with "wat start <url> --as <persona>"');
 }
 
-async function call(as: string, cmd: string, args: Record<string, unknown> = {}, timeout = 120000): Promise<Record<string, any>> {
-  if (!existsSync(stateFile(as))) die(`No browser runs for ${as}: start it with "wat start <url> --as ${as}"`);
+/** Sends a command to the browser of a persona. Rejects, with what to do, when the browser is gone. */
+async function send(as: string, cmd: string, args: Record<string, unknown> = {}, timeout = 120000): Promise<Record<string, any>> {
   const state = JSON.parse(readFileSync(stateFile(as), "utf8")) as { port: number; keyFile: string };
+  // The browser removes its key file when it ends
+  if (!existsSync(state.keyFile)) throw new Error(`The browser of ${as} has ended: start it again with "wat start"`);
   const key = readFileSync(state.keyFile, "utf8").trim();
   const res = await fetch(`http://127.0.0.1:${state.port}/`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Wat-Key": key },
     body: JSON.stringify({ do: cmd, args }),
     signal: AbortSignal.timeout(timeout),
-  }).catch((e: Error) => die(`The browser of ${as} does not answer (${e.name}): start it again with "wat start"`));
+  }).catch((e: Error) => {
+    throw new Error(`The browser of ${as} does not answer (${e.name}): start it again with "wat start"`);
+  });
+  // 403: the browser on that port is not this session's, or no longer has this key
+  if (!res.ok) throw new Error(`The browser on port ${state.port} refused the key of ${as} (HTTP ${res.status}): start it again with "wat start"`);
   return (await res.json()) as Record<string, any>;
+}
+
+async function call(as: string, cmd: string, args: Record<string, unknown> = {}, timeout = 120000): Promise<Record<string, any>> {
+  if (!existsSync(stateFile(as))) die(`No browser runs for ${as}: start it with "wat start <url> --as ${as}"`);
+  return send(as, cmd, args, timeout).catch((e: Error) => die(e.message));
 }
 
 function freePort(): Promise<number> {
@@ -171,10 +183,13 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
   if (flags.dark) persona.theme = "dark";
   const problem = personaError(persona, await playwrightDevices());
   if (problem) die(problem);
-  if (existsSync(stateFile(as))) await call(as, "stop").catch(() => undefined);
+  // The browser this persona had, if it still answers: one that died is only forgotten
+  if (existsSync(stateFile(as))) await send(as, "stop").catch(() => undefined);
   mkdirSync(RUN, { recursive: true });
   const port = await freePort();
-  const keyFile = join(tmpdir(), `wat-${process.getuid?.() ?? "u"}-${port}.key`);
+  // A name of its own for each start: start waits for this file, so a file left on the same port
+  // by an earlier browser, or written by another session given the same port, is never taken for it
+  const keyFile = join(tmpdir(), `wat-${process.getuid?.() ?? "u"}-${port}-${randomBytes(6).toString("hex")}.key`);
   const settings = {
     url,
     persona: { id: persona.id, profile: persona.profile, goal: persona.goal, ...(persona.locale ? { locale: persona.locale } : {}) },
@@ -400,7 +415,8 @@ async function main(): Promise<void> {
     case "stop": {
       const all = flags.all ? running() : [who(flags)];
       for (const as of all) {
-        await call(as, "stop").catch(() => undefined);
+        if (!existsSync(stateFile(as))) die(`No browser runs for ${as}: start it with "wat start <url> --as ${as}"`);
+        await send(as, "stop").catch(() => undefined); // one that died is only forgotten
         rmSync(stateFile(as), { force: true });
         console.log(`stopped ${as}`);
       }
