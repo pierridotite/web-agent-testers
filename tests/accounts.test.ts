@@ -4,13 +4,14 @@
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { lstatSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, devices } from "@playwright/test";
 import { accountField, accountVariables, accountsProblems, readAccounts } from "../plugins/web-agent-testers/scripts/accounts.ts";
 import { handle } from "../plugins/web-agent-testers/scripts/browser.ts";
 import { RunLog, secretIn } from "../plugins/web-agent-testers/scripts/runlog.ts";
+import { filesUnder, forms, maskColour } from "./leaks.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
@@ -26,12 +27,6 @@ const ACCOUNTS = {
 let server: ChildProcess;
 let url = "";
 
-/** Every form a value could be written in: as typed, in capitals, and as in an address. */
-function forms(value: string): string[] {
-  const encoded = encodeURIComponent(value);
-  return [value, value.toUpperCase(), encoded, encoded.replace(/%20/g, "+")];
-}
-
 function env(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   const { REGULAR_EMAIL: _, REGULAR_PASSWORD: __, WAT_VIDEO: ___, ...rest } = process.env;
   return { ...rest, WAT_OUT: OUT, SHOP_EMAIL: EMAIL, SHOP_PASSWORD: PASSWORD, ...extra };
@@ -39,48 +34,6 @@ function env(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
 
 function wat(...args: string[]): string {
   return execFileSync(process.execPath, [WAT, ...args, "--as", "nadia"], { env: env(), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120000 });
-}
-
-function filesUnder(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    const stat = lstatSync(path);
-    return stat.isDirectory() ? filesUnder(path) : stat.isFile() ? [path] : [];
-  });
-}
-
-/** How many pixels of each screenshot have the mask's colour, and that colour at given points. */
-async function maskColour(files: string[], points: { x: number; y: number }[] = []): Promise<{ count: number; at: boolean[] }[]> {
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage();
-    const out = [];
-    for (const file of files) {
-      out.push(
-        await page.evaluate(
-          async ({ png, points }) => {
-            const image = new Image();
-            image.src = `data:image/png;base64,${png}`;
-            await image.decode();
-            const canvas = document.createElement("canvas");
-            canvas.width = image.width;
-            canvas.height = image.height;
-            const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-            context.drawImage(image, 0, 0);
-            const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
-            const pink = (i: number): boolean => (data[i] as number) > 240 && (data[i + 1] as number) < 20 && (data[i + 2] as number) > 240;
-            let count = 0;
-            for (let i = 0; i < data.length; i += 4) if (pink(i)) count++;
-            return { count, at: points.map((p) => pink((Math.round(p.y) * canvas.width + Math.round(p.x)) * 4)) };
-          },
-          { png: readFileSync(file).toString("base64"), points },
-        ),
-      );
-    }
-    return out;
-  } finally {
-    await browser.close();
-  }
 }
 
 before(async () => {

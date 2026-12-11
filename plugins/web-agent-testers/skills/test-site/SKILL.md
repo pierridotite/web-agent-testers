@@ -132,5 +132,9 @@ If the user changes a trace by hand, run `wat compile` to write its test again, 
 Suggest adding `web-agent-testers/runs/`, `web-agent-testers/run/` and
 `web-agent-testers/report/` to `.gitignore` (screenshots, run logs, browser state, and the
 report that shows those screenshots), and committing `traces/` and `tests/`, and `fixtures/`
-if a test uploads files: a test finds them in the `fixtures` folder next to its own. To share
-the report, share the whole `web-agent-testers/` folder: its pages show the screenshots of `runs/`.
+if a test uploads files: a test finds them in the `fixtures` folder next to its own.
+`web-agent-testers/signin/` holds the testers' saved sign-ins, which are credentials: its
+own `.gitignore` keeps it out of git, and only the user can read its files. A test of a path
+recorded signed in signs in itself, with the same variables: it needs no saved sign-in. To
+share the report, share the `web-agent-testers/` folder without `signin/`: its pages show
+the screenshots of `runs/`.

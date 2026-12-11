@@ -44,6 +44,24 @@ export interface Settings {
   keyFile: string;
   /** Environment variables whose values are hidden from the start: the fields of the test accounts (names only). */
   mask?: string[];
+  /** The file of a saved sign-in to start from (wat start --signed-in). */
+  signIn?: string;
+}
+
+/**
+ * A sign-in saved by `wat save-signin`, in <out>/signin/<persona>.json: the browser's state (cookies,
+ * local storage, IndexedDB), which holds credentials, and the steps of the path that signed in. A
+ * path started from it begins its trace with those steps, so its test signs in the same way at
+ * replay, with the values from the environment, and needs no saved state.
+ */
+export interface SavedSignIn {
+  /** The site it is for. */
+  origin: string;
+  savedAt: string;
+  steps: Step[];
+  params: Param[];
+  /** Playwright's storage state. */
+  state: unknown;
 }
 
 interface ElementInfo {
@@ -369,6 +387,8 @@ export class Recorder {
   secrets = new Map<string, string>();
   /** The fields of this path typed from a secret: hidden on every screenshot after. */
   typed: any[] = [];
+  /** The saved sign-in each path starts from, with --signed-in. */
+  signIn?: SavedSignIn;
 
   constructor(pw: any, settings: Settings) {
     this.pw = pw;
@@ -429,21 +449,56 @@ export class Recorder {
       contrast: this.settings.increaseContrast ? "more" : "no-preference",
       // WAT_VIDEO=1 films the tester's screen (for a demo); it changes nothing in the trace
       ...(process.env.WAT_VIDEO === "1" ? { recordVideo: { dir: join(this.settings.outDir, "runs", this.settings.persona.id, "video"), size: options.viewport } } : {}),
+      ...(this.signIn ? { storageState: this.signIn.state } : {}),
     });
     this.page = await this.context.newPage();
     this.watch(this.page);
     this.context.on("page", (page: any) => page !== this.page && this.watch(page));
     this.known = new Set([this.page]);
     this.shownTab = 1;
-    this.steps = [];
-    this.params = new Map();
+    // Signed in from a saved state: the trace starts with the steps that signed in, for the test
+    this.steps = structuredClone(this.signIn?.steps ?? []);
+    this.params = new Map(this.signIn?.params.map((p) => [p.name, p]));
     this.dialog = undefined;
     this.pending = undefined;
     this.lastDialog = undefined;
     this.lastShot = undefined;
     this.lastTitle = "";
     this.typed = [];
-    await this.run({ kind: "goto", path: this.startPath }, "Open the site");
+    await this.run({ kind: "goto", path: this.startPath }, this.signIn ? "Open the site, signed in" : "Open the site");
+  }
+
+  /** The steps of this path after the one that opened the site (the steps of a saved sign-in are not its own). */
+  ownSteps(): number {
+    return this.steps.length - (this.signIn?.steps.length ?? 0) - 1;
+  }
+
+  /** Each step was checked when recorded; a secret typed later can still be in an earlier one. */
+  checkSteps(): void {
+    for (const step of this.steps) {
+      const name = secretIn(this.secrets, { action: step.action, intent: step.intent, checkpoints: step.checkpoints });
+      if (name) throw new Error(`Step ${step.id} holds the value of ${name}, typed as a secret after it: this path cannot be saved. Record it again`);
+    }
+  }
+
+  /**
+   * Saves this browser's sign-in for the next `wat start --signed-in`: its state, and the steps of
+   * this path, which signed in. The file holds credentials: only its owner can read it, and git
+   * ignores its folder.
+   */
+  async saveSignIn(): Promise<string> {
+    if (this.ownSteps() < 1) throw new Error("Sign in first: this path has no step after opening the site");
+    this.checkSteps();
+    const state = await this.context.storageState({ indexedDB: true });
+    if (!state.cookies.length && !state.origins.length) throw new Error("This browser holds no cookie and no stored data for any site: sign in first");
+    const dir = join(this.settings.outDir, "signin");
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    writeFileSync(join(dir, ".gitignore"), "# Saved sign-ins hold credentials (cookies, tokens): never commit them\n*\n");
+    const saved: SavedSignIn = { origin: this.origin, savedAt: new Date().toISOString(), steps: this.steps, params: [...this.params.values()], state };
+    const file = join(dir, `${this.settings.persona.id}.json`);
+    rmSync(file, { force: true }); // a new file gets the rights below; an older one would keep its own
+    writeFileSync(file, JSON.stringify(saved, null, 2) + "\n", { mode: 0o600 });
+    return file;
   }
 
   watch(page: any): void {
@@ -1089,12 +1144,8 @@ export class Recorder {
   /** Writes the path recorded so far as a trace, then starts a fresh path from the start page. */
   async save(name: string, now = new Date()): Promise<string> {
     if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(name)) throw new Error("A path name is lowercase letters, digits and dashes, such as add-to-cart");
-    if (this.steps.length < 2) throw new Error("Nothing to save yet: this path has no step after opening the site");
-    // Each step was checked when recorded; a secret typed later can still be in an earlier one
-    for (const step of this.steps) {
-      const name = secretIn(this.secrets, { action: step.action, intent: step.intent, checkpoints: step.checkpoints });
-      if (name) throw new Error(`Step ${step.id} holds the value of ${name}, typed as a secret after it: this path cannot be saved. Record it again`);
-    }
+    if (this.ownSteps() < 1) throw new Error("Nothing to save yet: this path has no step after opening the site");
+    this.checkSteps();
     const context: Record<string, unknown> = { device: this.settings.device === "desktop" ? "Desktop Chrome" : this.settings.device };
     if (this.settings.browser) context.browser = this.settings.browser; // only when set: other traces stay as they were
     if (this.settings.theme) context.theme = this.settings.theme;
@@ -1290,7 +1341,9 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
       }
     }
     case "save":
-      return { ok: true, trace: await rec.save(String(a.name)) };
+      return { ok: true, trace: await rec.save(String(a.name)), signedIn: rec.signIn !== undefined };
+    case "save-signin":
+      return { ok: true, file: await rec.saveSignIn() };
     default:
       throw new Error(`Unknown command: ${cmd.do}`);
   }
@@ -1346,6 +1399,7 @@ export async function serve(pw: any, settings: Settings): Promise<void> {
     const value = process.env[name];
     if (value) log.secrets.set(name, value);
   }
+  if (settings.signIn) rec.signIn = JSON.parse(readFileSync(settings.signIn, "utf8")) as SavedSignIn;
   const key = randomBytes(16).toString("hex");
   let busy = Promise.resolve();
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {

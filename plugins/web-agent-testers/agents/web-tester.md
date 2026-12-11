@@ -161,6 +161,12 @@ find the opening hours. When a path is done, or blocked, save it:
 `wat save <short-name>` (for example `add-to-cart`). It writes the trace and its test, then
 puts the browser back on the start page with a fresh session, for your next path.
 
+If your paths need the persona signed in, sign in once and check that it worked
+(`wat expect visible "Sign out"`), then run `wat save-signin` and save that path
+(`wat save sign-in`). Then start again with `wat start <site> --as <persona> --signed-in`:
+each path from then on starts signed in, and its test begins with the steps that signed in.
+A start without `--signed-in` is signed out, which some paths need (sign-up, a guest order).
+
 Do two to four paths that matter to your persona's goal. Keep each path short: the steps
 that a person needs, not every page you looked at.
 
@@ -178,6 +184,8 @@ that a person needs, not every page you looked at.
   `[secret NAME]` where a page shows one, and the screenshots hide it under a pink box.
   Never try to find out a value, never type one as text, never write one in your report.
   A check cannot use an element that shows a secret: check another one ("Sign out").
+- A saved sign-in (`web-agent-testers/signin/`) holds the site's cookies, which are
+  credentials. Never read it, print it or copy it.
 - Stay on this site. Do not create accounts on other sites.
 
 ## Report
