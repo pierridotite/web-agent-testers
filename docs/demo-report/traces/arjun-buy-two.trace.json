@@ -1,0 +1,105 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-buy-two",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/006.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Add Sencha to cart"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Wants two bags for the free delivery: takes a Sencha",
+      "evidence": {
+        "screen": "runs/arjun/007.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Add Assam to cart"
+        }
+      },
+      "checkpoints": [],
+      "intent": "And an Assam, the second bag",
+      "evidence": {
+        "screen": "runs/arjun/008.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "cart-link"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Assam, 50 g"
+            }
+          }
+        },
+        {
+          "id": "s4-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Free delivery"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Checks the cart for the free delivery",
+      "evidence": {
+        "screen": "runs/arjun/009.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4409"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T02:40:48.282Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

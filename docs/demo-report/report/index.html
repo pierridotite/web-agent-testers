@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Test report: Pebble Tea - loose leaf tea</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f6f8; --panel: #fff; --panel-2: #eef0f3; --line: #d9dde3;
+  --text: #16191e; --muted: #555e6b; --accent: #1f5fd6;
+  --bad: #b42331; --bad-bg: #fbe9eb; --ok: #0f7a3d; --ok-bg: #e6f4ec; --warn: #8a5a00; --warn-bg: #fbf1dc;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 2px 12px rgba(16, 24, 40, .05);
+  --p1: #257de0; --p2: #f47230; --p3: #00b894; --p4: #f2a600; --p5: #ee7fac; --p6: #008a17; --p7: #6a4ce2; --p8: #ec4647; --px: #6b7686;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0e1013; --panel: #16191e; --panel-2: #1c2026; --line: #2a2f37;
+    --text: #e8ebf0; --muted: #9aa3b0; --accent: #7aa7ff;
+    --bad: #ff8a95; --bad-bg: #3a1d22; --ok: #3ecf8e; --ok-bg: #14322a; --warn: #f5a524; --warn-bg: #3a2c12;
+    --shadow: none;
+    --p1: #338ced; --p2: #e76624; --p3: #00a888; --p4: #d28e05; --p5: #e24d8b; --p6: #0aac23; --p7: #9887ef; --p8: #eb6263; --px: #8b94a1;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code { font: .88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--panel-2); border-radius: 4px; padding: 1px 4px; overflow-wrap: anywhere; }
+h1, h2, h3 { line-height: 1.25; margin: 0; }
+h1 { font-size: 1.75rem; overflow-wrap: anywhere; }
+h2 { font-size: 1.2rem; margin: 40px 0 14px; }
+h3 { font-size: 1rem; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--panel); color: var(--accent); padding: 8px 12px; border-radius: 8px; z-index: 2; }
+.skip:focus { top: 10px; }
+.top { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; }
+.logo { flex: none; }
+.top nav ul { display: flex; flex-wrap: wrap; gap: 4px 6px; list-style: none; margin: 0; padding: 0; }
+.top nav a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 14px; text-decoration: none; color: var(--text); }
+.top nav a:hover { background: var(--panel-2); }
+.top nav a[aria-current] { background: var(--panel-2); font-weight: 600; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: .85rem; }
+.eyebrow { margin: 0 0 6px; color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.lead { margin: 8px 0 0; color: var(--muted); max-width: 72ch; }
+.muted { color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 20px 0 0; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow); }
+.stat dd { margin: 0; font-size: 1.6rem; font-weight: 650; line-height: 1.2; }
+.stat dt { color: var(--muted); font-size: .85rem; }
+.stats .stat { display: flex; flex-direction: column-reverse; }
+.swatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--px); vertical-align: 1px; }
+.p1 { --c: var(--p1); } .p2 { --c: var(--p2); } .p3 { --c: var(--p3); } .p4 { --c: var(--p4); }
+.p5 { --c: var(--p5); } .p6 { --c: var(--p6); } .p7 { --c: var(--p7); } .p8 { --c: var(--p8); } .px { --c: var(--px); }
+.swatch[class*=" p"] { background: var(--c); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); display: flex; gap: 12px; }
+.card .shot { flex: none; width: 96px; }
+.card .shot.portrait { width: 56px; }
+.card h3 { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.card p { margin: 4px 0 0; font-size: .9rem; }
+.card .profile { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.shot { display: block; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.finding { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+.finding h3 { display: flex; gap: 10px; align-items: baseline; font-size: 1.05rem; }
+.rank { flex: none; display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--panel-2); font-size: .85rem; font-weight: 700; }
+.finding p { margin: 8px 0 0; }
+.details { overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.proofs { display: flex; gap: 10px; align-items: flex-start; }
+.proofs figure { margin: 0; width: 260px; }
+.proofs figure.portrait { width: 104px; }
+.proofs figcaption { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+.checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.checks li { font-size: .9rem; overflow-wrap: anywhere; }
+.badge { display: inline-block; font-size: .75rem; font-weight: 650; line-height: 1.5; padding: 0 7px; border-radius: 9px; margin-right: 6px; white-space: nowrap; }
+.badge.bad { color: var(--bad); background: var(--bad-bg); }
+.badge.ok { color: var(--ok); background: var(--ok-bg); }
+.badge.warn { color: var(--warn); background: var(--warn-bg); }
+.badge.plain { color: var(--muted); background: var(--panel-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 18px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.path { margin: 0 0 24px; }
+.path h3 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 1.05rem; }
+.path .meta { margin: 4px 0 10px; }
+.strip { display: flex; gap: 14px; overflow-x: auto; list-style: none; margin: 0; padding: 4px 2px 14px; scroll-snap-type: x proximity; }
+.frame { flex: none; width: 300px; scroll-snap-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: var(--shadow); }
+.frame.portrait { width: 196px; }
+.frame.text { width: 220px; }
+.frame .act { margin: 8px 2px 0; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+.frame .num { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: 10px; background: var(--panel-2); font-size: .75rem; }
+.frame p { margin: 4px 2px 0; font-size: .85rem; overflow-wrap: anywhere; }
+.frame .why { font-style: italic; color: var(--muted); }
+.frame .checks { margin: 6px 2px 0; }
+.frame .checks li { font-size: .82rem; }
+.frame .error { color: var(--bad); }
+.frame .noshot { display: grid; place-items: center; min-height: 80px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); font-size: .85rem; padding: 8px; text-align: center; }
+.events { list-style: none; margin: 6px 2px 0; padding: 0; font-size: .8rem; color: var(--muted); }
+.events li { overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td ul { margin: 0; padding-left: 18px; }
+td code { white-space: nowrap; overflow-wrap: normal; }
+.empty { color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin: 0 0 12px; padding: 0; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sample { flex: none; }
+.sample .line, .sitemap .line { fill: none; stroke: var(--c); stroke-linejoin: round; }
+.sample .tip, .sitemap marker path, .sitemap .tag circle { fill: var(--c); }
+.map-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.sitemap { display: block; max-width: none; }
+.sitemap .halo { fill: none; stroke: var(--panel); stroke-linejoin: round; }
+.sitemap .screen-card { fill: var(--panel-2); stroke: var(--line); }
+.sitemap .thumb { fill: none; stroke: var(--line); }
+.sitemap .noshot { fill: var(--panel); stroke: var(--line); stroke-dasharray: 3 3; }
+.sitemap text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--text); }
+.sitemap .screen-path { font-size: 12.5px; font-weight: 600; }
+.sitemap .screen-title { font-size: 11px; fill: var(--muted); }
+.sitemap .tag text, .sitemap .more { font-size: 10.5px; }
+.sitemap .more { fill: var(--muted); }
+.routes { margin: 12px 0 0; }
+.routes summary { cursor: pointer; color: var(--accent); width: max-content; max-width: 100%; }
+.routes summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.routes .table-wrap { margin-top: 10px; }
+td .sample { vertical-align: middle; margin-right: 6px; }
+.status { margin: 6px 0 0; }
+h3.sub { margin: 22px 0 0; }
+.list { margin: 8px 0 0; padding-left: 20px; }
+.list li { margin: 4px 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  main { padding: 18px 14px 40px; }
+  h1 { font-size: 1.4rem; }
+  .top { padding: 10px 14px; }
+  .finding { grid-template-columns: minmax(0, 1fr); }
+  .proofs figure { width: 200px; }
+  .proofs figure.portrait { width: 90px; }
+  .frame { width: 250px; }
+  .frame.portrait { width: 168px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts dd { margin-bottom: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the report</a>
+<header class="top">
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 96 96" width="28" height="28" aria-hidden="true" focusable="false"><rect x="1" y="1" width="94" height="94" rx="22" fill="#18181B" stroke="#3F3F46" stroke-width="2"/><rect x="18" y="24" width="60" height="44" rx="6" fill="none" stroke="#fff" stroke-width="3.2"/><line x1="18" y1="35" x2="78" y2="35" stroke="#fff" stroke-width="3.2"/><path d="M55 44 L55 66 L60.5 60.8 L64.6 70 L68.6 68.2 L64.6 59.2 L72 58.6 Z" fill="#fff" stroke="#18181B" stroke-width="2" stroke-linejoin="round"/></svg><span>Test report</span></a>
+<nav aria-label="Pages of this report"><ul><li><a href="index.html" aria-current="page">Overview</a></li><li><a href="nadia.html"><span class="swatch p1"></span>nadia</a></li><li><a href="tom.html"><span class="swatch p2"></span>tom</a></li><li><a href="arjun.html"><span class="swatch p3"></span>arjun</a></li></ul></nav>
+</header>
+<main id="main">
+<section aria-labelledby="title">
+<p class="eyebrow">Test report</p>
+<h1 id="title">Pebble Tea - loose leaf tea</h1>
+<p class="lead">http://127.0.0.1:4409/ · 10 December 2026 · 3 personas: nadia (Desktop Chrome), tom (iPhone SE), arjun (Galaxy S24)</p>
+<dl class="stats"><div class="stat"><dt>personas</dt><dd>3</dd></div><div class="stat"><dt>screens</dt><dd>3</dd></div><div class="stat"><dt>findings</dt><dd>7</dd></div><div class="stat"><dt>findings with a test</dt><dd>4</dd></div><div class="stat"><dt>paths saved as tests</dt><dd>6</dd></div><div class="stat"><dt>screenshots</dt><dd>29</dd></div></dl>
+</section>
+<section aria-labelledby="personas">
+<h2 id="personas">Personas</h2>
+<ul class="cards"><li class="card"><a class="shot" href="../runs/nadia/001.png"><img src="../runs/nadia/001.png" alt="nadia&#39;s first screen" width="1280" height="720"></a><div>
+<h3><span class="swatch p1"></span><a href="nadia.html">nadia</a></h3>
+<p>Desktop Chrome, en-GB</p>
+<p class="profile">Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.</p>
+<p class="muted">2 paths saved · 4 findings · 10 screenshots</p>
+</div></li>
+<li class="card"><a class="shot portrait" href="../runs/tom/001.png"><img src="../runs/tom/001.png" alt="tom&#39;s first screen" width="320" height="568"></a><div>
+<h3><span class="swatch p2"></span><a href="tom.html">tom</a></h3>
+<p>iPhone SE, en-GB</p>
+<p class="profile">Plumber, 46, checks websites on an old small iPhone between jobs, has little time.</p>
+<p class="muted">2 paths saved · 3 findings · 9 screenshots</p>
+</div></li>
+<li class="card"><a class="shot portrait" href="../runs/arjun/001.png"><img src="../runs/arjun/001.png" alt="arjun&#39;s first screen" width="360" height="780"></a><div>
+<h3><span class="swatch p3"></span><a href="arjun.html">arjun</a></h3>
+<p>Galaxy S24, en-IN, more contrast</p>
+<p class="profile">Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.</p>
+<p class="muted">2 paths saved · 2 findings · 10 screenshots</p>
+</div></li></ul>
+</section>
+<section aria-labelledby="map">
+<h2 id="map">Site map</h2>
+<p class="muted">Each card is a screen: a page of the site, by its address without the query. Each line is the route of one persona, in its colour and dash, with an arrow at the end of each move. Columns count the moves from the start page.</p>
+<ul class="legend" aria-label="Personas on the map"><li><svg class="sample p1" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-linecap="round"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg><span><a href="nadia.html">nadia</a> <span class="muted">Desktop Chrome, solid line</span></span></li><li><svg class="sample p2" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-dasharray="8 4" stroke-linecap="butt"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg><span><a href="tom.html">tom</a> <span class="muted">iPhone SE, dashes</span></span></li><li><svg class="sample p3" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-dasharray="0.1 4.6" stroke-linecap="round"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg><span><a href="arjun.html">arjun</a> <span class="muted">Galaxy S24, dots</span></span></li></ul>
+<div class="map-wrap" role="region" aria-label="Site map" tabindex="0">
+<svg class="sitemap" viewBox="0 0 555 178" width="555" height="178" role="img" aria-labelledby="map-title map-desc">
+<title id="map-title">Site map: 3 screens, and the routes of nadia, tom, arjun</title>
+<desc id="map-desc">Each card is a screen of the site, by its address without the query. Each line is the route of one persona, in its colour and dash, with an arrow at the end of each move. The table after the map gives each route in words.</desc>
+<defs><marker id="map-arrow-0" class="p1" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="7.5" markerHeight="7.5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.5 L10 5 L0 9.5 Z"/></marker><marker id="map-arrow-1" class="p2" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="7.5" markerHeight="7.5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.5 L10 5 L0 9.5 Z"/></marker><marker id="map-arrow-2" class="p3" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="7.5" markerHeight="7.5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.5 L10 5 L0 9.5 Z"/></marker></defs>
+<g class="move" data-from="/" data-to="/cart.html"><path class="halo" d="M246 38.5 L301.5 38.5" stroke-width="6.1"/><path class="halo" d="M246 34 L301.5 34" stroke-width="6.1"/><path class="halo" d="M246 29.5 L301.5 29.5" stroke-width="6.1"/><path class="line p1" d="M246 38.5 L301.5 38.5" stroke-width="2.4" stroke-linecap="round" marker-end="url(#map-arrow-0)" data-persona="nadia"><title>nadia: / to /cart.html</title></path><path class="line p2" d="M246 34 L301.5 34" stroke-width="2.4" stroke-dasharray="8 4" stroke-linecap="butt" marker-end="url(#map-arrow-1)" data-persona="tom"><title>tom: / to /cart.html</title></path><path class="line p3" d="M246 29.5 L301.5 29.5" stroke-width="2.4" stroke-dasharray="0.1 4.6" stroke-linecap="round" marker-end="url(#map-arrow-2)" data-persona="arjun"><title>arjun: / to /cart.html</title></path></g>
+<g class="move" data-from="/" data-to="/contact.html"><path class="halo" d="M246 34 L271.5 34 Q277.5 34 277.5 40 L277.5 114 Q277.5 120 283.5 120 L301.5 120" stroke-width="6.1"/><path class="line p2" d="M246 34 L271.5 34 Q277.5 34 277.5 40 L277.5 114 Q277.5 120 283.5 120 L301.5 120" stroke-width="2.4" stroke-dasharray="8 4" stroke-linecap="butt" marker-end="url(#map-arrow-1)" data-persona="tom"><title>tom: / to /contact.html</title></path></g>
+<g class="screen" transform="translate(14 14)" data-screen="/"><title>/: Pebble Tea - loose leaf tea. Seen by nadia, tom, arjun.</title><rect class="screen-card" width="232" height="64" rx="10"/><clipPath id="map-clip-0"><rect x="6" y="6" width="52" height="52" rx="6"/></clipPath><image href="../runs/nadia/001.png" x="6" y="6" width="52" height="52" preserveAspectRatio="xMidYMin slice" clip-path="url(#map-clip-0)"/><rect class="thumb" x="6.5" y="6.5" width="51" height="51" rx="6"/><text class="screen-path" x="68" y="23">/</text><text class="screen-title" x="68" y="39">Pebble Tea - loose leaf …</text><g class="tag p1"><circle cx="71.5" cy="51.5" r="3.5"/><text x="78" y="55">nadia</text></g><g class="tag p2"><circle cx="117.5" cy="51.5" r="3.5"/><text x="124" y="55">tom</text></g><g class="tag p3"><circle cx="151.5" cy="51.5" r="3.5"/><text x="158" y="55">arjun</text></g></g>
+<g class="screen" transform="translate(309 14)" data-screen="/cart.html"><title>/cart.html: Your cart - Pebble Tea. Seen by nadia, tom, arjun.</title><rect class="screen-card" width="232" height="64" rx="10"/><clipPath id="map-clip-1"><rect x="6" y="6" width="52" height="52" rx="6"/></clipPath><image href="../runs/nadia/004.png" x="6" y="6" width="52" height="52" preserveAspectRatio="xMidYMin slice" clip-path="url(#map-clip-1)"/><rect class="thumb" x="6.5" y="6.5" width="51" height="51" rx="6"/><text class="screen-path" x="68" y="23">/cart.html</text><text class="screen-title" x="68" y="39">Your cart - Pebble Tea</text><g class="tag p1"><circle cx="71.5" cy="51.5" r="3.5"/><text x="78" y="55">nadia</text></g><g class="tag p2"><circle cx="117.5" cy="51.5" r="3.5"/><text x="124" y="55">tom</text></g><g class="tag p3"><circle cx="151.5" cy="51.5" r="3.5"/><text x="158" y="55">arjun</text></g></g>
+<g class="screen" transform="translate(309 100)" data-screen="/contact.html"><title>/contact.html. Seen by tom.</title><rect class="screen-card" width="232" height="64" rx="10"/><clipPath id="map-clip-2"><rect x="6" y="6" width="52" height="52" rx="6"/></clipPath><image href="../runs/tom/005.png" x="6" y="6" width="52" height="52" preserveAspectRatio="xMidYMin slice" clip-path="url(#map-clip-2)"/><rect class="thumb" x="6.5" y="6.5" width="51" height="51" rx="6"/><text class="screen-path" x="68" y="23">/contact.html</text><g class="tag p2"><circle cx="71.5" cy="51.5" r="3.5"/><text x="78" y="55">tom</text></g></g>
+</svg>
+</div>
+
+<details class="routes"><summary>The routes in words</summary>
+<div class="table-wrap" role="region" aria-label="The routes in words" tabindex="0"><table>
+<thead><tr><th scope="col">Persona</th><th scope="col">Path</th><th scope="col">Screens, in order</th></tr></thead>
+<tbody><tr><td><svg class="sample p1" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-linecap="round"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg>nadia</td><td><code>buy-assam</code></td><td>/ → /cart.html</td></tr>
+<tr><td><svg class="sample p1" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-linecap="round"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg>nadia</td><td><code>newsletter</code></td><td>/</td></tr>
+<tr><td><svg class="sample p2" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-dasharray="8 4" stroke-linecap="butt"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg>tom</td><td><code>find-contact</code></td><td>/ → /contact.html</td></tr>
+<tr><td><svg class="sample p2" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-dasharray="8 4" stroke-linecap="butt"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg>tom</td><td><code>add-to-cart</code></td><td>/ → /cart.html</td></tr>
+<tr><td><svg class="sample p3" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-dasharray="0.1 4.6" stroke-linecap="round"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg>arjun</td><td><code>fast-buy</code></td><td>/ → /cart.html</td></tr>
+<tr><td><svg class="sample p3" width="46" height="12" viewBox="0 0 46 12" aria-hidden="true" focusable="false"><path class="line" d="M2 6 H37" stroke-width="2.4" stroke-dasharray="0.1 4.6" stroke-linecap="round"/><path class="tip" d="M37 1.5 L45 6 L37 10.5 Z"/></svg>arjun</td><td><code>buy-two</code></td><td>/ → /cart.html</td></tr></tbody>
+</table></div>
+</details>
+</section>
+<section aria-labelledby="findings">
+<h2 id="findings">Findings, most serious first</h2>
+<p class="muted">From <code>REPORT.md</code>, the report merged across personas.</p>
+<ol class="findings"><li class="finding" id="finding-1">
+<div>
+<h3><span class="rank" aria-hidden="true">1</span><span>The cart counter stays at &quot;Cart (0)&quot; after &quot;Add to cart&quot;</span></h3>
+<p class="details">The tea is added: the cart page lists it and counts it. But on the page where it is added, the header still says &quot;Cart (0)&quot; instead of &quot;Cart (1)&quot;. Page: http://127.0.0.1:4409/. Seen by nadia (Desktop Chrome, <code>runs/nadia/003.png</code>), tom (iPhone SE, <code>runs/tom/007.png</code>) and arjun (Galaxy S24, <code>runs/arjun/002.png</code>). Sure: all three recorded it as a bug.</p>
+<p class="meta status"><span class="badge ok">Has a test</span>Seen by <a href="nadia.html">nadia</a> (Desktop Chrome), <a href="tom.html">tom</a> (iPhone SE), <a href="arjun.html">arjun</a> (Galaxy S24)</p><p class="meta">Page: http://127.0.0.1:4409/</p>
+<ul class="checks"><li><span class="badge bad">Check that failed</span>&quot;Cart (1)&quot; is visible, in arjun's path <code>fast-buy</code>, step 2 (<code>s2-visible-1</code>)</li><li><span class="badge bad">Check that failed</span>&quot;Cart (1)&quot; is visible, in nadia's path <code>buy-assam</code>, step 3 (<code>s3-visible-2</code>)</li><li><span class="badge bad">Check that failed</span>&quot;Cart (1)&quot; is visible, in tom's path <code>add-to-cart</code>, step 2 (<code>s2-visible-1</code>)</li></ul>
+</div>
+<div class="proofs"><figure><a class="shot" href="../runs/nadia/003.png"><img src="../runs/nadia/003.png" alt="Screenshot 003.png of nadia, the proof of: The cart counter stays at &quot;Cart (0)&quot; after &quot;Add to cart&quot;" width="1280" height="720"></a><figcaption>nadia, 003.png</figcaption></figure><figure class="portrait"><a class="shot portrait" href="../runs/tom/007.png"><img src="../runs/tom/007.png" alt="Screenshot 007.png of tom, the proof of: The cart counter stays at &quot;Cart (0)&quot; after &quot;Add to cart&quot;" width="320" height="568"></a><figcaption>tom, 007.png</figcaption></figure></div>
+</li>
+<li class="finding" id="finding-2">
+<div>
+<h3><span class="rank" aria-hidden="true">2</span><span>On a phone, &quot;Add to cart&quot; changes nothing on screen</span></h3>
+<p class="details">The message that the tea is in the cart shows below the fold, and the header still says &quot;Cart (0)&quot;, so tom and arjun could not tell if the tap worked. Page: http://127.0.0.1:4409/. iPhone SE and Galaxy S24, <code>runs/tom/007.png</code> and <code>runs/arjun/002.png</code>. Sure.</p>
+<p class="meta status"><span class="badge warn">No test yet</span>Seen by <a href="tom.html">tom</a> (iPhone SE), <a href="arjun.html">arjun</a> (Galaxy S24)</p><p class="meta">Page: http://127.0.0.1:4409/</p>
+
+</div>
+<div class="proofs"><figure class="portrait"><a class="shot portrait" href="../runs/tom/007.png"><img src="../runs/tom/007.png" alt="Screenshot 007.png of tom, the proof of: On a phone, &quot;Add to cart&quot; changes nothing on screen" width="320" height="568"></a><figcaption>tom, 007.png</figcaption></figure><figure class="portrait"><a class="shot portrait" href="../runs/arjun/002.png"><img src="../runs/arjun/002.png" alt="Screenshot 002.png of arjun, the proof of: On a phone, &quot;Add to cart&quot; changes nothing on screen" width="360" height="780"></a><figcaption>arjun, 002.png</figcaption></figure></div>
+</li>
+<li class="finding" id="finding-3">
+<div>
+<h3><span class="rank" aria-hidden="true">3</span><span>No way to contact the shop</span></h3>
+<p class="details">The home page has no phone number, no address and no link to a contact page, and /contact.html answers HTTP 404 &quot;Not found&quot;, with an error in the console. Pages: http://127.0.0.1:4409/ and http://127.0.0.1:4409/contact.html. Seen by tom on iPhone SE, <code>runs/tom/004.png</code> and <code>runs/tom/005.png</code>. Sure.</p>
+<p class="meta status"><span class="badge ok">Has a test</span>Seen by <a href="tom.html">tom</a> (iPhone SE)</p><p class="meta">Page: http://127.0.0.1:4409/, http://127.0.0.1:4409/contact.html</p>
+<ul class="checks"><li><span class="badge bad">Check that failed</span>&quot;Contact&quot; is visible, in tom's path <code>find-contact</code>, step 4 (<code>s4-visible-1</code>)</li></ul>
+</div>
+<div class="proofs"><figure class="portrait"><a class="shot portrait" href="../runs/tom/004.png"><img src="../runs/tom/004.png" alt="Screenshot 004.png of tom, the proof of: No way to contact the shop" width="320" height="568"></a><figcaption>tom, 004.png</figcaption></figure><figure class="portrait"><a class="shot portrait" href="../runs/tom/005.png"><img src="../runs/tom/005.png" alt="Screenshot 005.png of tom, the proof of: No way to contact the shop" width="320" height="568"></a><figcaption>tom, 005.png</figcaption></figure></div>
+</li>
+<li class="finding" id="finding-4">
+<div>
+<h3><span class="rank" aria-hidden="true">4</span><span>The cart shows no price and no total</span></h3>
+<p class="details">It lists the teas and asks for an email, then &quot;Place order&quot;. Page: http://127.0.0.1:4409/cart.html. Seen by nadia on Desktop Chrome, <code>runs/nadia/004.png</code>. Sure.</p>
+<p class="meta status"><span class="badge ok">Has a test</span>Seen by <a href="nadia.html">nadia</a> (Desktop Chrome)</p><p class="meta">Page: http://127.0.0.1:4409/cart.html</p>
+<ul class="checks"><li><span class="badge bad">Check that failed</span>&quot;Total&quot; is visible, in nadia's path <code>buy-assam</code>, step 4 (<code>s4-visible-2</code>)</li></ul>
+</div>
+<div class="proofs"><figure><a class="shot" href="../runs/nadia/004.png"><img src="../runs/nadia/004.png" alt="Screenshot 004.png of nadia, the proof of: The cart shows no price and no total" width="1280" height="720"></a><figcaption>nadia, 004.png</figcaption></figure></div>
+</li>
+<li class="finding" id="finding-5">
+<div>
+<h3><span class="rank" aria-hidden="true">5</span><span>The cart says nothing about the free delivery</span></h3>
+<p class="details">The home page says &quot;Free delivery from two bags.&quot;, but with two bags in the cart there is no delivery line. Page: http://127.0.0.1:4409/cart.html. Seen by arjun on Galaxy S24, <code>runs/arjun/009.png</code>. Sure that the cart does not say it; the delivery may still be free.</p>
+<p class="meta status"><span class="badge ok">Has a test</span>Seen by <a href="arjun.html">arjun</a> (Galaxy S24)</p><p class="meta">Page: http://127.0.0.1:4409/cart.html</p>
+<ul class="checks"><li><span class="badge bad">Check that failed</span>&quot;Free delivery&quot; is visible, in arjun's path <code>buy-two</code>, step 4 (<code>s4-visible-2</code>)</li></ul>
+</div>
+<div class="proofs"><figure class="portrait"><a class="shot portrait" href="../runs/arjun/009.png"><img src="../runs/arjun/009.png" alt="Screenshot 009.png of arjun, the proof of: The cart says nothing about the free delivery" width="360" height="780"></a><figcaption>arjun, 009.png</figcaption></figure></div>
+</li>
+<li class="finding" id="finding-6">
+<div>
+<h3><span class="rank" aria-hidden="true">6</span><span>The newsletter field has only a placeholder</span></h3>
+<p class="details">Its only name is &quot;you@example.com&quot;, and <code>wat</code> flagged it on the home page. Once an email is typed, nothing says what the field is for, and after &quot;Subscribe&quot; only the button text changes. Page: http://127.0.0.1:4409/. Seen by nadia on Desktop Chrome (<code>runs/nadia/008.png</code>, <code>runs/nadia/009.png</code>) and tom on iPhone SE (<code>runs/tom/003.png</code>). Sure.</p>
+<p class="meta status"><span class="badge warn">No test yet</span>Seen by <a href="nadia.html">nadia</a> (Desktop Chrome), <a href="tom.html">tom</a> (iPhone SE)</p><p class="meta">Page: http://127.0.0.1:4409/</p>
+
+</div>
+<div class="proofs"><figure><a class="shot" href="../runs/nadia/008.png"><img src="../runs/nadia/008.png" alt="Screenshot 008.png of nadia, the proof of: The newsletter field has only a placeholder" width="1280" height="720"></a><figcaption>nadia, 008.png</figcaption></figure><figure><a class="shot" href="../runs/nadia/009.png"><img src="../runs/nadia/009.png" alt="Screenshot 009.png of nadia, the proof of: The newsletter field has only a placeholder" width="1280" height="720"></a><figcaption>nadia, 009.png</figcaption></figure></div>
+</li>
+<li class="finding" id="finding-7">
+<div>
+<h3><span class="rank" aria-hidden="true">7</span><span>The price does not change with the bag size</span></h3>
+<p class="details">Assam says 7 EUR with 50 g and with 100 g chosen. Page: http://127.0.0.1:4409/. Seen by nadia on Desktop Chrome, <code>runs/nadia/003.png</code>. Not sure: it may be on purpose.</p>
+<p class="meta status"><span class="badge warn">No test yet</span>Seen by <a href="nadia.html">nadia</a> (Desktop Chrome)</p><p class="meta">Page: http://127.0.0.1:4409/</p>
+
+</div>
+<div class="proofs"><figure><a class="shot" href="../runs/nadia/003.png"><img src="../runs/nadia/003.png" alt="Screenshot 003.png of nadia, the proof of: The price does not change with the bag size" width="1280" height="720"></a><figcaption>nadia, 003.png</figcaption></figure></div>
+</li></ol>
+</section>
+<section aria-labelledby="coverage">
+<h2 id="coverage">Findings and their tests</h2>
+<p>4 of 7 findings have a test. A finding has one when the tester recorded it with <code>wat bug</code> on a path that was saved: the path's test reports it as a known bug on every replay, until it is fixed. For one with no test yet, record the check that fails with <code>wat bug</code> on the step where the problem shows, then <code>wat save</code> the path.</p>
+<div class="table-wrap" role="region" aria-label="Findings and their tests" tabindex="0"><table>
+<thead><tr><th scope="col">#</th><th scope="col">Finding</th><th scope="col">Seen by</th><th scope="col">Test</th></tr></thead>
+<tbody><tr><td>1</td><td><a href="#finding-1">The cart counter stays at &quot;Cart (0)&quot; after &quot;Add to cart&quot;</a></td><td><a href="nadia.html">nadia</a>, <a href="tom.html">tom</a>, <a href="arjun.html">arjun</a></td><td><span class="badge ok">Has a test</span><ul><li><a href="../tests/arjun-fast-buy.spec.ts"><code>tests/arjun-fast-buy.spec.ts</code></a> <span class="muted">(s2-visible-1)</span></li><li><a href="../tests/nadia-buy-assam.spec.ts"><code>tests/nadia-buy-assam.spec.ts</code></a> <span class="muted">(s3-visible-2)</span></li><li><a href="../tests/tom-add-to-cart.spec.ts"><code>tests/tom-add-to-cart.spec.ts</code></a> <span class="muted">(s2-visible-1)</span></li></ul></td></tr>
+<tr><td>2</td><td><a href="#finding-2">On a phone, &quot;Add to cart&quot; changes nothing on screen</a></td><td><a href="tom.html">tom</a>, <a href="arjun.html">arjun</a></td><td><span class="badge warn">No test yet</span></td></tr>
+<tr><td>3</td><td><a href="#finding-3">No way to contact the shop</a></td><td><a href="tom.html">tom</a></td><td><span class="badge ok">Has a test</span><ul><li><a href="../tests/tom-find-contact.spec.ts"><code>tests/tom-find-contact.spec.ts</code></a> <span class="muted">(s4-visible-1)</span></li></ul></td></tr>
+<tr><td>4</td><td><a href="#finding-4">The cart shows no price and no total</a></td><td><a href="nadia.html">nadia</a></td><td><span class="badge ok">Has a test</span><ul><li><a href="../tests/nadia-buy-assam.spec.ts"><code>tests/nadia-buy-assam.spec.ts</code></a> <span class="muted">(s4-visible-2)</span></li></ul></td></tr>
+<tr><td>5</td><td><a href="#finding-5">The cart says nothing about the free delivery</a></td><td><a href="arjun.html">arjun</a></td><td><span class="badge ok">Has a test</span><ul><li><a href="../tests/arjun-buy-two.spec.ts"><code>tests/arjun-buy-two.spec.ts</code></a> <span class="muted">(s4-visible-2)</span></li></ul></td></tr>
+<tr><td>6</td><td><a href="#finding-6">The newsletter field has only a placeholder</a></td><td><a href="nadia.html">nadia</a>, <a href="tom.html">tom</a></td><td><span class="badge warn">No test yet</span></td></tr>
+<tr><td>7</td><td><a href="#finding-7">The price does not change with the bag size</a></td><td><a href="nadia.html">nadia</a></td><td><span class="badge warn">No test yet</span></td></tr></tbody>
+</table></div>
+</section>
+<section aria-labelledby="tests">
+<h2 id="tests">Paths saved as tests</h2>
+<div class="table-wrap" role="region" aria-label="Paths saved and their tests" tabindex="0"><table>
+<thead><tr><th scope="col">Persona</th><th scope="col">Path</th><th scope="col">Steps</th><th scope="col">Checks</th><th scope="col">Known bugs</th><th scope="col">Test</th></tr></thead>
+<tbody><tr><td><a href="nadia.html">nadia</a></td><td><code>buy-assam</code></td><td>6</td><td>3</td><td><ul><li>&quot;Cart (1)&quot; is visible <span class="muted">(s3-visible-2)</span></li><li>&quot;Total&quot; is visible <span class="muted">(s4-visible-2)</span></li></ul></td><td><a href="../tests/nadia-buy-assam.spec.ts"><code>tests/nadia-buy-assam.spec.ts</code></a></td></tr>
+<tr><td><a href="nadia.html">nadia</a></td><td><code>newsletter</code></td><td>3</td><td>1</td><td><span class="muted">none</span></td><td><a href="../tests/nadia-newsletter.spec.ts"><code>tests/nadia-newsletter.spec.ts</code></a></td></tr>
+<tr><td><a href="tom.html">tom</a></td><td><code>find-contact</code></td><td>5</td><td>0</td><td><ul><li>&quot;Contact&quot; is visible <span class="muted">(s4-visible-1)</span></li></ul></td><td><a href="../tests/tom-find-contact.spec.ts"><code>tests/tom-find-contact.spec.ts</code></a></td></tr>
+<tr><td><a href="tom.html">tom</a></td><td><code>add-to-cart</code></td><td>3</td><td>1</td><td><ul><li>&quot;Cart (1)&quot; is visible <span class="muted">(s2-visible-1)</span></li></ul></td><td><a href="../tests/tom-add-to-cart.spec.ts"><code>tests/tom-add-to-cart.spec.ts</code></a></td></tr>
+<tr><td><a href="arjun.html">arjun</a></td><td><code>fast-buy</code></td><td>5</td><td>2</td><td><ul><li>&quot;Cart (1)&quot; is visible <span class="muted">(s2-visible-1)</span></li></ul></td><td><a href="../tests/arjun-fast-buy.spec.ts"><code>tests/arjun-fast-buy.spec.ts</code></a></td></tr>
+<tr><td><a href="arjun.html">arjun</a></td><td><code>buy-two</code></td><td>4</td><td>1</td><td><ul><li>&quot;Free delivery&quot; is visible <span class="muted">(s4-visible-2)</span></li></ul></td><td><a href="../tests/arjun-buy-two.spec.ts"><code>tests/arjun-buy-two.spec.ts</code></a></td></tr></tbody>
+</table></div>
+</section>
+</main>
+<footer>
+<p>Written by <code>wat report</code> (web-agent-testers) from the run folder <code>demo-report</code>. Screenshots are in <code>runs/</code>, traces in <code>traces/</code>, tests in <code>tests/</code>.</p>
+</footer>
+</body>
+</html>

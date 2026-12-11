@@ -1,0 +1,16 @@
+{
+  "persona": "tom",
+  "device": "iPhone SE",
+  "engine": "webkit",
+  "locale": "en-GB",
+  "site": "http://127.0.0.1:4409/",
+  "started": "2026-12-10T02:37:46.003Z",
+  "ended": "2026-12-10T02:38:34.109Z",
+  "commands": 15,
+  "screenshots": 9,
+  "failed": 0,
+  "paths": [
+    "find-contact",
+    "add-to-cart"
+  ]
+}

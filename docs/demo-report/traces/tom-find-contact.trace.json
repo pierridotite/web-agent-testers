@@ -1,0 +1,99 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "tom-find-contact",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "tom",
+    "profile": "Plumber, 46, checks websites on an old small iPhone between jobs, has little time.",
+    "goal": "Find out what the site offers and how to get in touch, in under two minutes.",
+    "locale": "en-GB",
+    "context": {
+      "device": "iPhone SE"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/tom/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Looks for a phone number or an address at the bottom",
+      "evidence": {
+        "screen": "runs/tom/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [],
+      "intent": "Still no contact: goes to the very bottom",
+      "evidence": {
+        "screen": "runs/tom/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "scroll",
+        "direction": "down"
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Contact"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Reads the footer",
+      "evidence": {
+        "screen": "runs/tom/004.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "goto",
+        "path": "/contact.html"
+      },
+      "checkpoints": [],
+      "intent": "Tries the usual address of a contact page",
+      "evidence": {
+        "screen": "runs/tom/005.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:4409"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-10T02:38:19.674Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}
