@@ -350,6 +350,18 @@
         "report": "On a phone the confirmation of Add to cart is off the screen.",
         "words": [["confirmation", "message", "is in your cart", "feedback", "nothing"], ["below", "fold", "off screen", "off-screen", "not visible", "out of view", "changes"]]
       }
+    },
+    {
+      "id": "button-text-contrast",
+      "planted": false,
+      "kind": "accessibility",
+      "when": "any device",
+      "pages": ["/", "/cart.html"],
+      "sees": "The white text of the green buttons (Add to cart, Subscribe, Place order) has a contrast of 3.29:1 on #16a34a, under the 4.5:1 of WCAG 1.4.3.",
+      "found": {
+        "report": "The white text of the green buttons has too little contrast.",
+        "words": [["contrast", "hard to read", "faint", "pale"], ["button", "add to cart", "subscribe", "place order", "green", "white"]]
+      }
     }
   ]
 }

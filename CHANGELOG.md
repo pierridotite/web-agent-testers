@@ -24,6 +24,9 @@
 - The tester's brief says how a keyboard-only persona moves, what to report about the focus, and where to record it.
 - An example path: paul adds a tea with the keyboard only, replayed in CI on Chromium, WebKit and Firefox.
 - `wat setup --axe` installs axe-core 4.14.1 in WAT_HOME, never in the project, and `wat axe [N]` runs it on the persona's page: the rules broken, the worst first, with the numbers of the elements. Without it, `wat axe` says how to install it.
+- A test proves the contrast check on the seeded bug `dark-low-contrast`: paul, in dark mode, measures the tea notes at 2.29:1 and records a bug; nadia, in light mode, measures the same note at 7.72:1; the compiled test reports the known bug, and "bug fixed" on the shop without the flag. The example path `paul-dark-tea-notes` replays it in CI.
+- The benchmark's baseline lists the white text of the demo shop's green buttons (3.29:1), found by the contrast check and by axe-core: reporting it is neither a find nor a false alarm.
+- `docs/benchmark.md` has the replay score with the 11 example paths: 15 of 24 seeded bugs caught, against 11 with 6 paths. The new checks catch `small-subscribe-button`, `button-text-cut` and `motion-ignores-reduce`, and paul's keyboard path catches `tab-order-wrong` and `add-needs-mouse`.
 
 ## 0.1.0 - 2026-12-11
 

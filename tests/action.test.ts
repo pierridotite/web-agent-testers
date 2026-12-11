@@ -133,7 +133,7 @@ test("the engines: the persona's, unless the browsers input lists them; phone te
   assert.deepEqual(own.map((p) => [p.name, p.use.browserName, names(p, "testMatch")]), [
     ["chromium", "chromium", ["amelie-share-a-photo.spec.ts", "arjun-subscribe.spec.ts", "nadia-buy-assam.spec.ts", "nadia-rank-teas.spec.ts", "nadia-read-the-terms.spec.ts", "nadia-sign-up-for-news.spec.ts"]],
     ["firefox", "firefox", ["ines-buy-rooibos.spec.ts"]],
-    ["webkit", "webkit", ["paul-add-assam-with-keys.spec.ts", "paul-choose-delivery.spec.ts", "tom-gift-card.spec.ts"]],
+    ["webkit", "webkit", ["paul-add-assam-with-keys.spec.ts", "paul-choose-delivery.spec.ts", "paul-dark-tea-notes.spec.ts", "tom-gift-card.spec.ts"]],
   ]);
   assert.ok(own.every((p) => p.testMatch?.every((re) => !files.some((file) => re.test(`${file}.bak`)))), "a pattern matches its file only");
 
