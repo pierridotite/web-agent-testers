@@ -170,6 +170,10 @@ These are problems of `wat` or of the plugin, not of VitePress.
    the browser had already reset"; their logs show that both address checks held, on the right
    page, before the path was saved. With these text checks refused, the kept tests check
    addresses and titles more than text.
+
+   Fixed since [#42](https://github.com/pierridotite/web-agent-testers/pull/42): `expect visible`
+   and `bug visible` check the match on the tester's screen, kept as `nth` in the test, and the
+   screen list drops the zero-width space.
 2. **Two of the three testers wrote no `report.md`.** ines answered "I did not write
    `report.md` because my instructions forbid report files", lena "because the brief for this
    run says to return findings directly"; tom wrote one and said to ignore it. Their last
