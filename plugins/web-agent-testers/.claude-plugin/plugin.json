@@ -2,6 +2,7 @@
   "name": "web-agent-testers",
   "displayName": "Web Agent Testers",
   "description": "AI testers with personas use your website on desktop and phone browsers, report what goes wrong, and turn every path into a Playwright test that replays with no model",
+  "icon": ".claude-plugin/icon.png",
   "version": "0.1.0",
   "author": {
     "name": "Pierre Raffalli",
