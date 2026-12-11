@@ -4,7 +4,8 @@
  *
  * Pure: the same trace gives the same bytes (ECR law L1). Each step maps to one
  * `test.step` block, and the source map says which lines (law L3). A secret is
- * written by name and read from the environment at replay time (law L7).
+ * written by name and read from the environment at replay time (law L7). A one-time
+ * code is too: its variable holds a command, which the test runs when it types the code.
  */
 import { sourceOf } from "./a11y.ts";
 import { frameSelector, hashTrace, isParamRef, parseTrace, type Action, type Browser, type Check, type Oracle, type Target, type Text, type Trace } from "./trace.ts";
@@ -55,8 +56,11 @@ function fixtures(files: string[]): string {
   return paths.length === 1 ? (paths[0] as string) : `[${paths.join(", ")}]`;
 }
 
-/** The lines of one action. `page` is the tab the path is in: a tab step points it to another one. */
-function actionLines(action: Action): string[] {
+/**
+ * The lines of one action. `page` is the tab the path is in: a tab step points it to another one.
+ * `commands`: the params whose variable holds a command that prints the value (typeCode).
+ */
+function actionLines(action: Action, commands: Set<string>): string[] {
   switch (action.kind) {
     case "goto":
       return [`await page.goto(${q(action.path)});`];
@@ -65,6 +69,7 @@ function actionLines(action: Action): string[] {
     case "hover":
       return [`await ${locator(action.target)}.hover();`];
     case "fill":
+      if (isParamRef(action.text) && commands.has(action.text.param)) return [`await typeCode(${locator(action.target)}, ${q(action.text.param)});`];
       return [`await ${locator(action.target)}.fill(${action.text === "" ? '""' : text(action.text)});`];
     case "select":
       return [`await ${locator(action.target)}.selectOption({ label: ${text(action.option)} });`];
@@ -184,6 +189,7 @@ export function compileToPlaywright(value: unknown): CompiledTest {
   const trace = parseTrace(value);
   const origin = typeof trace.evidence?.origin === "string" ? trace.evidence.origin : undefined;
   const params = trace.params.map((p) => p.name);
+  const commands = new Set(trace.params.filter((p) => p.command === true).map((p) => p.name));
   const hasBug = trace.steps.some((s) => s.checkpoints.some((o) => o.observed === "failed"));
   const tabs = usesTabs(trace);
   const uploads = trace.steps.some((s) => s.action.kind === "upload");
@@ -192,7 +198,7 @@ export function compileToPlaywright(value: unknown): CompiledTest {
   const run = [...(params.length ? params.map((n) => `${n}=...`) : []), "BASE_URL=https://your.site", "npx playwright test <this file>"].join(" ");
   const measures = measuresOf(trace);
   // Only a path that uses tabs needs the browser context, and only the helpers a path uses need their types
-  const locators = boxes || measures.some((m) => m.element);
+  const locators = boxes || measures.some((m) => m.element) || commands.size > 0; // typeCode's field too
   const pages = tabs || dialogs || measures.some((m) => m.fn === "zoomLayout" || m.fn === "motion");
   const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext"] : []), ...(dialogs ? ["type Dialog"] : []), ...(locators ? ["type Locator"] : []), ...(pages ? ["type Page"] : [])];
 
@@ -203,6 +209,7 @@ export function compileToPlaywright(value: unknown): CompiledTest {
     `// Trace hash: sha256:${hashTrace(trace)}`,
     "// Do not edit by hand. Change the trace and compile again.",
     `// Run: ${run}`,
+    ...(commands.size ? ['import { execSync } from "node:child_process";'] : []),
     `import { ${names.join(", ")} } from "@playwright/test";`,
     ...(uploads ? ['import { dirname, join } from "node:path";'] : []),
     "",
@@ -216,6 +223,29 @@ export function compileToPlaywright(value: unknown): CompiledTest {
       "  const value = process.env[name];",
       "  if (value === undefined) throw new Error(`Set ${name} to replay this test`);",
       "  return value;",
+      "}",
+    );
+  }
+  if (commands.size) {
+    lines.push(
+      "",
+      "/**",
+      " * Types a one-time code. Once the site asks for it, the command in the variable `name` prints it",
+      " * (from a test mailbox, say). It runs again every half second, for up to 15 s, until it prints one.",
+      " */",
+      "async function typeCode(field: Locator, name: string): Promise<void> {",
+      "  await field.waitFor();",
+      "  const command = param(name);",
+      "  for (let tries = 0; tries < 30; tries++) {",
+      "    try {",
+      '      const code = execSync(command, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 10000 }).trim();',
+      "      if (code) return await field.fill(code);",
+      "    } catch {",
+      "      // no code yet: the site may still be sending it",
+      "    }",
+      "    await new Promise((resolve) => setTimeout(resolve, 500));",
+      "  }",
+      "  throw new Error(`The command in ${name} printed no code in 15 s: run it in a terminal to see why`);",
       "}",
     );
   }
@@ -341,10 +371,10 @@ export function compileToPlaywright(value: unknown): CompiledTest {
     const closes = next?.kind === "switchTab" && next.closed === true;
     if (closes) {
       lines.push("    await closesTab(page, async () => {");
-      for (const line of actionLines(step.action)) lines.push(`      ${line}`);
+      for (const line of actionLines(step.action, commands)) lines.push(`      ${line}`);
       lines.push("    });");
     } else {
-      for (const line of actionLines(step.action)) lines.push(`    ${line}`);
+      for (const line of actionLines(step.action, commands)) lines.push(`    ${line}`);
     }
     for (const oracle of step.checkpoints) lines.push(...oracleLines(oracle, "    "));
     if (!closes) for (const oracle of trace.invariants) lines.push(...oracleLines(oracle, "    "));

@@ -59,6 +59,27 @@ test("L7: a secret is written by name and read from the environment", () => {
   assert.match(content, /process\.env\[name\]/);
 });
 
+test("a one-time code is typed from a command run at replay, never stored", () => {
+  const steps = [
+    { id: "s1", action: { kind: "goto", path: "/signin" } },
+    { id: "s2", action: { kind: "fill", target: { label: "Code" }, text: { param: "CODE_COMMAND" } } },
+  ];
+  const content = compileToPlaywright(minimal(steps, { params: [{ name: "CODE_COMMAND", secret: true, command: true }] })).content;
+  assert.ok(content.includes('await typeCode(page.getByLabel("Code", { exact: true }), "CODE_COMMAND");'));
+  assert.match(content, /^import \{ execSync \} from "node:child_process";\nimport \{ test, expect, devices, type Locator \} from "@playwright\/test";$/m);
+  // The helper waits for the field (the site sends the code first), then runs the command from the environment
+  assert.match(content, /await field\.waitFor\(\);\n {2}const command = param\(name\);/);
+  assert.match(content, /execSync\(command, /);
+  // Without a command, the test is the same as before: no helper, no other import
+  const plain = compileToPlaywright(minimal(steps, { params: [{ name: "CODE_COMMAND", secret: true }] })).content;
+  assert.ok(!plain.includes("typeCode") && !plain.includes("child_process") && plain.includes('.fill(param("CODE_COMMAND"));'));
+
+  // A command is only the text of a fill: anywhere else, the test would use the command itself
+  const elsewhere = [{ id: "s1", action: { kind: "goto", path: "/" } }, { id: "s2", action: { kind: "select", target: { label: "A" }, option: { param: "CODE_COMMAND" } } }];
+  assert.throws(() => compileToPlaywright(minimal(elsewhere, { params: [{ name: "CODE_COMMAND", command: true }] })), /parameter CODE_COMMAND is a command: it can only be the text of a fill/);
+  assert.throws(() => compileToPlaywright(minimal(steps, { params: [{ name: "CODE_COMMAND", command: "yes" }] })), /command is true or false/);
+});
+
 test("a known bug is checked without stopping the path", () => {
   const content = compileToPlaywright(examples.find((t) => t.id === "nadia-buy-assam")).content;
   assert.match(content, /await knownBug\("s3-visible-2", async \(\) => \{\n\s+await expect\(page\.getByText\("Cart \(1\)", \{ exact: true \}\)\)\.toBeVisible\(\{ timeout: 2000 \}\);/);

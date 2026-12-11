@@ -16,6 +16,10 @@ npm run replay       # replays examples/tests against the demo shop, no model: o
 npm run flaky        # replays every example path 20 times per engine, counts the passes
 ```
 
+The example tests type values from the environment, as a real project's tests do: set the
+made-up ones listed in the `demo` job of `.github/workflows/ci.yml` before `npm run replay`
+(the demo shop's accounts, and the command that reads its one-time codes).
+
 On Linux, WebKit and Firefox need system libraries: `sudo npx playwright install-deps webkit firefox`
 installs them. `node plugins/web-agent-testers/scripts/wat.ts setup --check` starts the engines
 that `wat setup` installs and says what is missing. [docs/browsers.md](docs/browsers.md) says

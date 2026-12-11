@@ -783,6 +783,14 @@ await page.getByLabel("Password", { exact: true }).fill(param("SHOP_PASSWORD"));
 replay this test` when it is not set. The value is never in the trace or in the test (ECR
 law L7). A trace that uses a name it does not declare in `params` is refused.
 
+A one-time code is declared `{ "name": "SHOP_CODE_COMMAND", "secret": true, "command": true }`:
+the variable holds a command that prints the code, such as one that reads the newest message
+of a test mailbox, and the value is what it prints when the step runs. Such a param is only the
+`text` of a fill, which compiles to
+`await typeCode(page.getByLabel("Code", { exact: true }), "SHOP_CODE_COMMAND");`.
+`typeCode` waits for the field, then runs the command every half second, for up to 15 s, until
+it prints something, and types it. See [security](security.md).
+
 ## Same trace, same test
 
 - The compiler is pure: the same trace gives the same bytes (ECR law L1). It reads no file,
@@ -799,6 +807,7 @@ law L7). A trace that uses a name it does not declare in `params` is refused.
 | `tab(context, n)`, the `context` fixture, the `BrowserContext` and `Page` types | a `switchTab` or a `closeTab` |
 | `closesTab(page, step)` | a `switchTab` with `closed: true` |
 | `fixture(name)`, and `dirname` and `join` from `node:path` | an `upload` |
+| `typeCode(field, name)`, `execSync` from `node:child_process`, and the `Locator` type | a param with `"command": true` |
 
 ## Proposed to explore-compile-replay
 

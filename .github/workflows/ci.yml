@@ -51,6 +51,16 @@ jobs:
           artifact-name: replay-demo
         env:
           EMAIL: ci@example.com
+          # The made-up accounts of the demo shop (demo-site/account.js), public on purpose: the
+          # report this action uploads shows what the tests type. A real site's values go in the
+          # repository's secrets, never in this file nor in a replay whose report is uploaded
+          # (docs/security.md).
+          SHOP_EMAIL: sam+tea@example.test
+          SHOP_PASSWORD: Plum tea/42
+          REGULAR_EMAIL: robin@example.test
+          REGULAR_PASSWORD: Rooibos+7 evenings
+          # A command that prints the latest one-time code of the demo's test mailbox
+          REGULAR_CODE_COMMAND: node tests/demo-mailbox.ts
 
   todomvc:
     runs-on: ubuntu-24.04

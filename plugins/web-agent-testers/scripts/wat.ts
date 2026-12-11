@@ -46,6 +46,8 @@
  * Test accounts: web-agent-testers/accounts.json names the variable of each field, such as
  *   { "shopper": { "email": { "env": "SHOP_EMAIL" }, "password": { "env": "SHOP_PASSWORD" } } }
  * Their values are never printed, logged or written in a trace, and are hidden on the screenshots.
+ * A one-time code is a field { "env": "SHOP_CODE_COMMAND", "command": true }: the variable holds a
+ *   command that prints the code (from a test mailbox). wat runs it, and so does the test at replay.
  * A saved sign-in, web-agent-testers/signin/<persona>.json, holds the site's cookies: credentials.
  *   Only you can read it, and git ignores its folder. A path started from it begins with the steps
  *   that signed in, so its test signs in the same way, with the values from the environment.
@@ -57,7 +59,7 @@ import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ACCOUNTS_EXAMPLE, accountField, accountVariables, readAccounts, type Accounts } from "./accounts.ts";
+import { ACCOUNTS_EXAMPLE, CODE_EXAMPLE, accountField, accountVariables, readAccounts, type Accounts } from "./accounts.ts";
 import { compileToPlaywright, hashInTest } from "./compile.ts";
 import { engineOf, personaError, type Devices, type Persona } from "./personas.ts";
 import type { SavedSignIn } from "./browser.ts";
@@ -137,6 +139,8 @@ function listAccounts(): void {
         "For a site with a sign-in, write it with the names of environment variables, never values:",
         `  ${ACCOUNTS_EXAMPLE}`,
         "then set those variables in the environment wat runs in.",
+        `A one-time code is a field such as "code": ${CODE_EXAMPLE}, whose variable holds`,
+        "a command that prints the latest code, from a test mailbox such as Mailpit.",
       ].join("\n"),
     );
     return;
@@ -144,9 +148,9 @@ function listAccounts(): void {
   console.log(`Test accounts in ${file} (each field's environment variable; wat never prints a value):`);
   let unset = 0;
   for (const [account, fields] of Object.entries(list)) {
-    const shown = Object.entries(fields).map(([field, { env }]) => {
+    const shown = Object.entries(fields).map(([field, { env, command }]) => {
       if (!process.env[env]) unset++;
-      return `${field} ${env} (${process.env[env] ? "set" : "NOT SET"})`;
+      return `${field} ${env} (${command ? "a command, " : ""}${process.env[env] ? "set" : "NOT SET"})`;
     });
     console.log(`  ${account}: ${shown.join(", ")}`);
   }
@@ -174,11 +178,12 @@ function savedSignIn(as: string, url: string): { file: string; secrets: string[]
   }
   const origin = new URL(url).origin;
   if (saved.origin !== origin) die(`The saved sign-in of ${as} is for ${saved.origin}, not ${origin}: ${again}`);
-  const secrets = saved.params.filter((p) => p.secret).map((p) => p.name);
-  const unset = secrets.filter((name) => !process.env[name]);
+  const needed = saved.params.filter((p) => p.secret);
+  const unset = needed.filter((p) => !process.env[p.name]).map((p) => p.name);
   if (unset.length) die(`Set ${unset.join(", ")} in the environment first: the saved sign-in of ${as} needs every variable it was typed with (wat hides their values on the screen, and the test types them again)`);
-  if (secrets.length && process.env.WAT_VIDEO === "1") die("WAT_VIDEO=1 films the screen, and a video cannot hide a secret: start signed in without filming");
-  return { file, secrets };
+  if (needed.length && process.env.WAT_VIDEO === "1") die("WAT_VIDEO=1 films the screen, and a video cannot hide a secret: start signed in without filming");
+  // A command's variable holds the command, not a value a page could show
+  return { file, secrets: needed.filter((p) => !p.command).map((p) => p.name) };
 }
 
 function running(): string[] {
@@ -348,18 +353,37 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
   die(`The browser did not start. Its log: ${relative(process.cwd(), log)}\n${text.slice(-1500)}`);
 }
 
-/** Text typed by the tester: a literal, or a value read from the environment and kept by name. */
-function textArg(words: string[], flags: Record<string, string | true>): { text: unknown; params: unknown[]; values: Record<string, string>; account?: string } {
+/**
+ * What a field's command prints now, such as a one-time code. It runs again every half second, for
+ * up to 15 s, until it prints something: the site may still be sending the code. Its output is never shown.
+ */
+async function commandOutput(env: string, command: string): Promise<string> {
+  let status: number | null = null;
+  for (let tries = 0; tries < 30; tries++) {
+    const run = spawnSync(command, { shell: true, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 10000 });
+    status = run.status;
+    const output = run.status === 0 ? run.stdout.trim() : "";
+    if (output) return output;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  die(`The command in ${env} printed nothing for 15 s (exit status ${status}): run it in your terminal to see why`);
+}
+
+/** Text typed by the tester: a literal, or a value read from the environment (or printed by a command) and kept by name. */
+async function textArg(words: string[], flags: Record<string, string | true>): Promise<{ text: unknown; params: unknown[]; values: Record<string, string>; account?: string }> {
   if (typeof flags.account === "string") {
-    let field: { account: string; field: string; env: string };
+    let field: ReturnType<typeof accountField>;
     try {
       field = accountField(accounts(), flags.account, relative(process.cwd(), ACCOUNTS_FILE));
     } catch (e) {
       die((e as Error).message);
     }
-    const value = process.env[field.env];
-    if (!value) die(`Set ${field.env} in the environment first: it holds the ${field.field} of the test account ${field.account} (the trace keeps the name, never the value)`);
-    const param = { name: field.env, secret: true, description: `the ${field.field} of the test account ${field.account}` };
+    const set = process.env[field.env];
+    const what = `the ${field.field} of the test account ${field.account}`;
+    if (!set) die(`Set ${field.env} in the environment first: it holds ${field.command ? `a command that prints ${what}, such as the latest code in a test mailbox` : what} (the trace keeps the name, never the value)`);
+    // A code is used once: the test runs the same command again at replay, and the code is stored nowhere
+    const value = field.command ? await commandOutput(field.env, set) : set;
+    const param = { name: field.env, secret: true, ...(field.command ? { command: true } : {}), description: field.command ? `${what}, printed by the command in ${field.env}` : what };
     return { text: { param: field.env }, params: [param], values: { [field.env]: value }, account: flags.account };
   }
   for (const kind of ["secret", "param"] as const) {
@@ -422,7 +446,7 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
     case "uncheck":
       return show(await call(as, cmd, { n: Number(n), why }));
     case "fill":
-      return show(await call(as, "fill", { n: Number(n), why, ...textArg(words.slice(1), flags) }));
+      return show(await call(as, "fill", { n: Number(n), why, ...(await textArg(words.slice(1), flags)) }));
     case "select":
       if (!words[1]) die('wat select N "option text"');
       return show(await call(as, "select", { n: Number(n), option: words[1], why }));
@@ -452,7 +476,7 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
     case "dialog": {
       const answer = words[0];
       if (answer !== "accept" && answer !== "dismiss") die('wat dialog accept ["text to type in a prompt"] | dismiss');
-      const typed = words.length > 1 || typeof flags.secret === "string" || typeof flags.param === "string" ? textArg(words.slice(1), flags) : {};
+      const typed = words.length > 1 || typeof flags.secret === "string" || typeof flags.param === "string" || typeof flags.account === "string" ? await textArg(words.slice(1), flags) : {};
       return show(await call(as, "dialog", { answer, why, ...typed }));
     }
     case "goto":

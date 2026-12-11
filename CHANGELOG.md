@@ -33,6 +33,10 @@
 - Screenshots hide secrets under Playwright's mask: the fields typed from one, and every element or field that shows one. `WAT_VIDEO=1` refuses to type a secret, as a video cannot hide it.
 - `wat start` refuses an address with a user name or password in it, which it would print and log.
 - `wat save-signin` keeps a persona's sign-in (Playwright's storage state and the steps that signed in) in `web-agent-testers/signin/<persona>.json`, readable by its owner only, in a folder with a `.gitignore` of `*`. `wat start --signed-in` starts from it; a path started that way begins with the steps that signed in, so its test signs in again with the values from the environment.
+- One-time codes: an account field `{ "env": "SHOP_CODE_COMMAND", "command": true }` names a variable that holds a command printing the latest code, from a test mailbox such as Mailpit. `wat fill N --account shopper.code` runs it, and the compiled test runs it again at replay, once the site asks for the code: no code is stored. In the trace, such a param has `"command": true`.
+- `wat` types a secret on the site under test only, not on another site a page links to.
+- The demo shop's code command, `tests/demo-mailbox.ts`, and three new example paths: a sign-in saved then reused to sign out (nadia), a sign-in with a one-time code (tom, on WebKit), a wrong password then the right one (arjun). CI replays them with the demo's made-up accounts in the environment.
+- `docs/security.md`: what the testers may type, where secrets and sign-ins are kept, what is hidden and what is not, such as the HTML report the GitHub Action uploads, which shows what each test typed.
 
 ## 0.1.0 - 2026-12-11
 

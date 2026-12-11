@@ -13,7 +13,7 @@
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-orange)
 [![Paper](https://img.shields.io/badge/paper-Explore--Compile--Replay-18181B)](https://doi.org/10.5281/zenodo.24565285)
 
-**[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Contributing](CONTRIBUTING.md)**
+**[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
 
 <a href="https://www.linkedin.com/in/pierre-raffalli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/linkedin-follow-dark.svg"><img src="assets/linkedin-follow-light.svg" alt="Follow Pierre Raffalli on LinkedIn" width="160" height="54"></picture></a>
 
@@ -153,9 +153,12 @@ and a numbered list of what is on the screen. A secret is typed with `--secret P
 a test account's field with `--account shopper.password`: the trace and the test keep the
 name, never the value, and the screenshots hide it. `wat save-signin` keeps a persona's
 sign-in for `wat start --signed-in`, in a file only you can read and git ignores; a path
-started from it begins with the steps that signed in, so its test signs in too.
-`wat compile --check` fails when a test no longer matches its trace. Every target, action
-and check a trace can hold, with the code it compiles to: [docs/trace.md](docs/trace.md).
+started from it begins with the steps that signed in, so its test signs in too. A one-time
+code comes from a command you give, such as one that reads a test mailbox, run again by the
+test at replay. What the testers may type, where secrets are kept and what is hidden:
+[docs/security.md](docs/security.md). `wat compile --check` fails when a test no longer
+matches its trace. Every target, action and check a trace can hold, with the code it
+compiles to: [docs/trace.md](docs/trace.md).
 
 </details>
 

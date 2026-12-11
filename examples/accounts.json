@@ -1,0 +1,11 @@
+{
+  "shopper": {
+    "email": { "env": "SHOP_EMAIL" },
+    "password": { "env": "SHOP_PASSWORD" }
+  },
+  "regular": {
+    "email": { "env": "REGULAR_EMAIL" },
+    "password": { "env": "REGULAR_PASSWORD" },
+    "code": { "env": "REGULAR_CODE_COMMAND", "command": true }
+  }
+}

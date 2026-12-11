@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { serveDemo } from "../tests/serve-demo.ts";
+import { DEMO_ACCOUNTS, serveDemo } from "../tests/serve-demo.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const CLI = join(ROOT, "node_modules/@playwright/test/cli.js");
@@ -121,6 +121,7 @@ async function replay(bugs: string[], port: number, work: string): Promise<Outco
   const report = join(work, `report-${bugs.join("+") || "no-flag"}.json`);
   try {
     const env = {
+      ...DEMO_ACCOUNTS,
       ...process.env,
       BASE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
       EMAIL: process.env.EMAIL ?? "bench@example.com",

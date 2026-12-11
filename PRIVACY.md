@@ -17,6 +17,9 @@ web-agent-testers collects no data. There is no server, no analytics and no acco
 - `wat save-signin` writes the browser's cookies and storage for the site under test to
   `web-agent-testers/signin/<persona>.json`, a file only your user can read, in a folder
   git ignores. It stays on your machine; delete the folder to forget the sign-ins.
+- A one-time code command (an account field with `"command": true`) runs on your machine
+  when a tester types the code, and wherever the compiled test replays. What it prints is
+  typed, never shown or stored.
 - Replaying the compiled tests calls no model.
 - `wat cost` reads Claude Code's transcript of a session on your machine, prints token counts
   and a cost, and sends nothing.
