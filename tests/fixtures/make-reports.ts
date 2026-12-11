@@ -34,7 +34,7 @@ const PATHS = ["arjun-subscribe", "nadia-buy-assam"];
 
 /** Replays the two paths on a copy of the shop with the action's config, and returns the JSON report. */
 async function replay(site: string, browsers: string): Promise<string> {
-  const server = await serveDemo(port, site);
+  const server = await serveDemo(port, { root: site });
   const output = mkdtempSync(join(work, "out-"));
   try {
     const cli = join(ROOT, "node_modules/@playwright/test/cli.js");

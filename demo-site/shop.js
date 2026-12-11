@@ -1,6 +1,7 @@
 // Seeded bugs for the benchmark: bench/bugs.json says what each one does and how a tester
 // would notice it. None is on by default. ?bug=<id>[,<id>] on any page switches them on for
-// the visit (kept in sessionStorage); ?bug= with no id switches them off.
+// the visit (kept in sessionStorage); ?bug= with no id switches them off. The demo server
+// started with --bug switches them on for every page it serves, with nothing in the address.
 const bug = (() => {
   const seeded = [
     "wrong-size", "double-add", "rooibos-adds-assam", "add-needs-mouse", "tab-order-wrong",
@@ -12,8 +13,9 @@ const bug = (() => {
   ];
   const asked = new URLSearchParams(location.search).get("bug");
   if (asked !== null) sessionStorage.setItem("bug", asked);
+  const served = document.querySelector('meta[name="seeded-bugs"]');
   const on = new Set();
-  for (const id of (sessionStorage.getItem("bug") || "").split(",").map((s) => s.trim()).filter(Boolean)) {
+  for (const id of `${served ? served.content : ""},${sessionStorage.getItem("bug") || ""}`.split(",").map((s) => s.trim()).filter(Boolean)) {
     if (seeded.includes(id)) on.add(id);
     else console.warn(`Unknown seeded bug "${id}", ignored: bench/bugs.json lists them`);
   }

@@ -14,6 +14,7 @@
     "demo": "node tests/serve-demo.ts 4173",
     "replay": "playwright test",
     "flaky": "node tests/flaky.ts",
+    "bench:replay": "node bench/replay.ts",
     "check": "npm run typecheck && npm test && node plugins/web-agent-testers/scripts/wat.ts compile --check examples/traces/*.trace.json examples/todomvc/traces/*.trace.json examples/vitepress/traces/*.trace.json"
   },
   "devDependencies": {
