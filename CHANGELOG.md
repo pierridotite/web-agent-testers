@@ -28,6 +28,10 @@
 - The benchmark's baseline lists the white text of the demo shop's green buttons (3.29:1), found by the contrast check and by axe-core: reporting it is neither a find nor a false alarm.
 - `docs/benchmark.md` has the replay score with the 11 example paths: 15 of 24 seeded bugs caught, against 11 with 6 paths. The new checks catch `small-subscribe-button`, `button-text-cut` and `motion-ignores-reduce`, and paul's keyboard path catches `tab-order-wrong` and `add-needs-mouse`.
 - The demo shop has a sign-in page and an account page, with two made-up accounts checked in the page. One asks for a one-time code, which the demo server puts in a test mailbox (`GET /test-mailbox/latest`), never a real inbox.
+- Test accounts: `web-agent-testers/accounts.json` names the environment variable of each field, `wat fill N --account shopper.password` types it, and `wat accounts` lists the accounts and whether each variable is set. `wat` refuses a value written in the file.
+- A secret (`--account`, `--secret`) is never in what `wat` prints, the run log, the trace or the test: `wat` shows `[secret NAME]` where a page shows one, in any case, and refuses a check or a locator that would write one in the trace.
+- Screenshots hide secrets under Playwright's mask: the fields typed from one, and every element or field that shows one. `WAT_VIDEO=1` refuses to type a secret, as a video cannot hide it.
+- `wat start` refuses an address with a user name or password in it, which it would print and log.
 
 ## 0.1.0 - 2026-12-11
 

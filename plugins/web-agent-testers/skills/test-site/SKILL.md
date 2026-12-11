@@ -27,6 +27,13 @@ Only test a site the user owns or is allowed to test. A local address
 orders or payments, say that testers will fill forms on it, and propose a staging or
 local address instead. Never let testers pay or enter real personal data.
 
+If the site needs a sign-in, run `wat accounts`. Test accounts are declared in
+`web-agent-testers/accounts.json`, which names the environment variable of each field,
+never a value. If there is none, show the user the format that `wat accounts` prints, and
+ask them to write the file and to set the variables in the environment Claude Code runs in
+(for example exported in the shell before starting it). Never ask for a password in the
+chat. Use test accounts only, never a real person's.
+
 ## 2. Check the browsers once
 
 Run `wat personas`. It checks every persona: if it reports one as bad, leave that one out
@@ -82,7 +89,7 @@ Each tester writes `web-agent-testers/runs/<persona>/report.md`, one trace per p
 `wat` also keeps a run log in `web-agent-testers/runs/<persona>/`, next to the screenshots:
 `log.jsonl` has one line per command (time, command, element, page, screenshot, trace step,
 what went wrong), and `run.json` sums it up (device, engine, start and end time, numbers of
-commands, screenshots and failed commands, paths saved). A secret is logged by its name only.
+commands, screenshots and failed commands, paths saved). A secret is logged by its name only, and hidden on the screenshots.
 Starting a persona again in the same folder adds to its run log and screenshots.
 
 ## 5. Merge the reports
@@ -116,7 +123,8 @@ BASE_URL=<url> npx playwright test web-agent-testers/tests
 A test fails when the site no longer behaves as the persona saw it. A check recorded as a
 bug does not fail the test: it shows as a "known bug" annotation while the bug is there,
 and as "bug fixed" once it is gone. Values the tester typed from the environment
-(`--param`, `--secret`) must be set again at replay, for example `EMAIL=... npx playwright test`.
+(`--param`, `--secret`, `--account`) must be set again at replay, for example
+`EMAIL=... npx playwright test`. In CI, give them as the CI's secrets.
 
 If the user changes a trace by hand, run `wat compile` to write its test again, and
 `wat compile --check` in CI to make sure tests and traces agree.

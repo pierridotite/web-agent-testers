@@ -29,7 +29,8 @@
  * A new `wat start` for the same persona in the same folder resumes the run: a new `start` line
  * in the log, the earlier counts kept in the summary, screenshots numbered after the earlier ones.
  * The value of a secret is never written: wherever the page shows it (address, title, text, an
- * error), it is replaced by [secret NAME].
+ * error), in any case, it is replaced by [secret NAME]. The browser server hides the same values
+ * from what `wat` prints, with `redact`, and keeps them out of the trace, with `secretIn`.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
@@ -121,13 +122,19 @@ export class RunLog {
     }
   }
 
-  async entry(rec: Seen, cmd: { do: string; args?: Record<string, unknown> }, out: Record<string, unknown>): Promise<Record<string, unknown>> {
-    const at = new Date().toISOString();
-    const { values, params, ...args } = cmd.args ?? {};
+  /** Keeps the secret values a command carries (a fill with --secret or --account), to hide them from then on. */
+  learn(args: Record<string, unknown> | undefined): void {
+    const { values, params } = args ?? {};
     for (const p of (Array.isArray(params) ? params : []) as { name: string; secret?: boolean }[]) {
       const value = (values as Record<string, unknown> | undefined)?.[p.name];
       if (p.secret && typeof value === "string" && value) this.secrets.set(p.name, value);
     }
+  }
+
+  async entry(rec: Seen, cmd: { do: string; args?: Record<string, unknown> }, out: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const at = new Date().toISOString();
+    const { values: _, params: __, ...args } = cmd.args ?? {};
+    this.learn(cmd.args);
     const ok = typeof out.error !== "string";
     const entry: Record<string, unknown> = { at, n: this.summary.commands + 1, command: cmd.do, args };
     if (rec.used) entry.target = `[${rec.used.n}] ${rec.used.kind === "text" ? "text" : rec.used.role || rec.used.kind} "${rec.used.name || rec.used.text}"`;
@@ -161,17 +168,35 @@ export class RunLog {
   redact(value: unknown): unknown {
     if (typeof value === "string") {
       let text = value;
-      for (const [name, secret] of this.secrets) {
-        for (const form of new Set([secret, encodeURIComponent(secret), encodeURIComponent(secret).replace(/%20/g, "+")])) {
-          text = text.split(form).join(`[secret ${name}]`);
-        }
-      }
+      for (const [name, secret] of this.secrets) text = text.replace(secretPattern(secret, "gi"), `[secret ${name}]`);
       return text;
     }
     if (Array.isArray(value)) return value.map((v) => this.redact(v));
     if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.redact(v)]));
     return value;
   }
+}
+
+/** A secret in a text: as typed, and as written in an address (%20 or + for a space), in any case. */
+function secretPattern(secret: string, flags: string): RegExp {
+  const encoded = encodeURIComponent(secret);
+  const forms = [...new Set([secret, encoded, encoded.replace(/%20/g, "+")])].sort((a, b) => b.length - a.length);
+  return new RegExp(forms.map((form) => form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), flags);
+}
+
+/** The name of a secret whose value is in a text of `value` (as `redact` finds them), or undefined. */
+export function secretIn(secrets: Map<string, string>, value: unknown): string | undefined {
+  const texts: string[] = [];
+  const collect = (v: unknown): void => {
+    if (typeof v === "string") texts.push(v);
+    else if (v !== null && typeof v === "object") Object.values(v).forEach(collect);
+  };
+  collect(value);
+  for (const [name, secret] of secrets) {
+    const pattern = secretPattern(secret, "i");
+    if (texts.some((text) => pattern.test(text))) return name;
+  }
+  return undefined;
 }
 
 /** The counts of what the screen list flagged, as `wat` prints them. */

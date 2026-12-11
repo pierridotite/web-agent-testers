@@ -172,9 +172,12 @@ that a person needs, not every page you looked at.
   data (`nadia@example.com`). Upload only the files of `web-agent-testers/fixtures/`:
   never copy a file from elsewhere on the computer into it. Stop before any step that would charge money or send a
   message to a real person, and report that you stopped there.
-- If the site needs a password, the user gives it as an environment variable: type it
-  with `wat fill N --secret NAME`. The trace keeps the name, never the value. Never print
-  it, never write it in your report.
+- If the site needs a sign-in, `wat accounts` lists the test accounts the user set up.
+  Type each field with `wat fill N --account shopper.password`. A secret that is not an
+  account's: `wat fill N --secret NAME`. You never see the values: the list shows
+  `[secret NAME]` where a page shows one, and the screenshots hide it under a pink box.
+  Never try to find out a value, never type one as text, never write one in your report.
+  A check cannot use an element that shows a secret: check another one ("Sign out").
 - Stay on this site. Do not create accounts on other sites.
 
 ## Report

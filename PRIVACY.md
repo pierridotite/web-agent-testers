@@ -11,8 +11,9 @@ web-agent-testers collects no data. There is no server, no analytics and no acco
 - `wat setup` downloads Playwright from npm, once, into `~/.web-agent-testers`, and its
   browsers from Playwright's servers into Playwright's own folder, `~/.cache/ms-playwright`
   on Linux ([other systems](docs/browsers.md#setting-up)).
-- A value typed with `--secret NAME` is read from your environment. Traces, tests and run
-  logs keep the name only.
+- A value typed with `--secret NAME` or `--account NAME.FIELD` is read from your
+  environment. Traces, tests and run logs keep the name only, what `wat` prints shows
+  `[secret NAME]` instead, and screenshots hide it.
 - Replaying the compiled tests calls no model.
 - `wat cost` reads Claude Code's transcript of a session on your machine, prints token counts
   and a cost, and sends nothing.
