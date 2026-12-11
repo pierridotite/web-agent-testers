@@ -13,12 +13,16 @@ npx playwright install chromium webkit firefox
 npm run check        # type check, unit tests, recorder tests, links, traces match their tests
 npm run replay       # replays examples/tests against the demo shop, no model: on Chromium and
                      # WebKit, and the desktop paths on Firefox
+npm run flaky        # replays every example path 20 times per engine, counts the passes
 ```
 
 On Linux, WebKit and Firefox need system libraries: `sudo npx playwright install-deps webkit firefox`
 installs them. `node plugins/web-agent-testers/scripts/wat.ts setup --check` starts the engines
 that `wat setup` installs and says what is missing. [docs/browsers.md](docs/browsers.md) says
 what differs between the engines, and how to replay on one: `npm run replay -- --project webkit`.
+
+`npm run flaky -- 100` replays 100 times. It includes the TodoMVC paths when `TODOMVC_URL`
+gives the address of its gh-pages build, served as the `todomvc` job of the CI does.
 
 ## Rules of the code
 
