@@ -17,6 +17,7 @@ import { inflateSync } from "node:zlib";
 import { join, sep } from "node:path";
 import { createRequire } from "node:module";
 import { accessibleName, motion, targetSize, textContrast, zoomLayout, type Measure } from "./a11y.ts";
+import type { AxeRule } from "./axe.ts";
 import { drawDialog, elementNumber, focusInfo, frameOf, frameOffset, listElements, quietBlur, quietRefocus, ring, scrollArea, unring } from "./page.js";
 import { RunLog } from "./runlog.ts";
 import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, isMeasured, keyParts, normalizeText, type Action, type Browser, type Check, type FrameRef, type MeasuredCheck, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
@@ -941,6 +942,40 @@ export class Recorder {
     return oracle;
   }
 
+  /**
+   * Runs axe-core (the file `wat setup --axe` installed) on the page, or in element n of the list,
+   * and names each element it reports by its number in the list. The page itself is not changed,
+   * but for the axe object axe-core leaves on its window. Iframes are left out: axe-core would
+   * need to be in each of them.
+   */
+  async axe(file: string, n: number): Promise<{ version: string; scope: string; rules: AxeRule[] }> {
+    if (n && !(await this.page.evaluate(listElementInfo, n))) throw new Error(`There is no element ${n} on the screen any more: run "wat look" and use a number from the new list`);
+    await this.page.evaluate(readFileSync(file, "utf8"));
+    return this.page.evaluate(async (n: number) => {
+      const w = window as any;
+      if (!w.axe) throw new Error("axe-core did not load on this page");
+      const kept: Element[] = w.__wat ?? [];
+      const info: { n: number; kind: string; role: string; name: string }[] = w.__watInfo ?? [];
+      const listed = (i: number): string => {
+        const e = info[i];
+        return e ? `[${e.n}] ${e.kind === "text" ? "text" : e.role} "${e.name}"` : "";
+      };
+      const result = await w.axe.run(n ? kept[n - 1] : document, { resultTypes: ["violations"], iframes: false });
+      const rules = (result.violations as any[]).map((v) => ({
+        id: String(v.id),
+        impact: String(v.impact ?? "minor"),
+        help: String(v.help),
+        url: String(v.helpUrl),
+        elements: (v.nodes as any[]).map((node) => {
+          const selector = Array.isArray(node.target) && typeof node.target[0] === "string" ? node.target[0] : "";
+          const i = selector ? kept.indexOf(document.querySelector(selector) as Element) : -1;
+          return i >= 0 ? { n: i + 1, what: listed(i) } : { n: 0, what: String(node.html).replace(/\s+/g, " ").slice(0, 80) };
+        }),
+      }));
+      return { version: String(w.axe.version), scope: n ? `in ${listed(n - 1)}` : "on the whole page", rules };
+    }, n);
+  }
+
   /** The screen after a command; after a key (withFocus), where the focus is and whether it shows. */
   async screen(withFocus = false): Promise<Record<string, unknown>> {
     await this.settle();
@@ -1082,6 +1117,11 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "start": // the first screen, after wat start opened the site: a look the run log tells apart
     case "look":
       return rec.screen();
+    case "axe": {
+      const n = a.n === undefined || a.n === "" ? 0 : Number(a.n);
+      if (!Number.isInteger(n) || n < 0) throw new Error("wat axe [element number from the list]");
+      return rec.axe(String(a.file), n);
+    }
     case "click":
       await rec.run({ kind: "click", target: await rec.clickTarget(Number(a.n)) }, intent);
       return rec.screen();

@@ -21,6 +21,7 @@
  *   answered       for wat dialog: the dialog answered (type, message), the answer, the text typed
  *                  in a prompt, and the step it recorded
  *   focus          after a key: where the focus is and whether a person can see it, as wat printed it
+ *   axe            for wat axe: the rules of axe-core broken, as "impact: rule (number of elements)"
  *
  * run.json: a summary rewritten after every command: persona, device, engine, locale, site,
  * started, ended, and the numbers of commands, screenshots and failed commands, and the paths saved.
@@ -148,6 +149,7 @@ export class RunLog {
       Object.assign(entry, { path: args.name, trace: fromOut(out.trace), test: fromOut(test) });
     }
     if (Array.isArray(out.events) && out.events.length) entry.events = out.events;
+    if (Array.isArray(out.rules)) entry.axe = (out.rules as { id: string; impact: string; elements: unknown[] }[]).map((r) => `${r.impact}: ${r.id} (${r.elements.length})`);
     if (out.focus && typeof (out.focus as { text?: unknown }).text === "string") entry.focus = (out.focus as { text: string }).text;
     if (Array.isArray(out.elements)) entry.flags = flags(out.elements, out.sideways === true);
     if (out.dialog) entry.dialog = out.dialog;
