@@ -93,6 +93,12 @@ paths, wrong totals, controls with no name, fields with only a placeholder, targ
 personas come with the plugin, three on desktop (Chrome, Safari, Firefox) and four on
 phones, with their language, dark mode, reduced motion or high contrast.
 
+Five accessibility checks are measured on the page, not guessed: a target under 24 x 24
+px, a control with no name or only a placeholder, text contrast in light or dark mode, the
+page at 200% zoom, and what still moves with reduced motion on. A tester records one like
+any other check: it rings what it measured on a screenshot, and the test measures it again
+at each replay, as in [nadia's newsletter path](examples/tests/nadia-sign-up-for-news.spec.ts).
+
 <details>
 <summary>The seven personas</summary>
 

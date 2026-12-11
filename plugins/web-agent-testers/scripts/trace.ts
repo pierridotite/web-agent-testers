@@ -78,13 +78,32 @@ export type Action =
   | { kind: "closeTab" }
   | { kind: "dialog"; answer: "accept" | "dismiss"; text?: Text };
 
-/** What a check may say. `dialog`: the last dialog the page opened said `message`, compared as normalizeText does. */
+/**
+ * What a test may check. `dialog`: the last dialog the page opened said `message`, compared as
+ * normalizeText does. The last five are accessibility checks a person would notice, measured
+ * in the page (a11y.ts): a target of 24 x 24 px at least, a control with a name of its own, a
+ * text with enough contrast, a page that still works at 200% zoom, and nothing that keeps moving
+ * once the person asks for less motion (on an element, or on the whole page with no target).
+ */
 export type Check =
   | { kind: "visible"; target: Target }
   | { kind: "notVisible"; target: Target }
   | { kind: "url"; path: string }
   | { kind: "title"; text: Text }
-  | { kind: "dialog"; message: Text };
+  | { kind: "dialog"; message: Text }
+  | { kind: "targetSize"; target: Target }
+  | { kind: "accessibleName"; target: Target }
+  | { kind: "textContrast"; target: Target }
+  | { kind: "zoom" }
+  | { kind: "reducedMotion"; target?: Target };
+
+/** The kinds of check that are measured in the page rather than asked of Playwright. */
+export const MEASURED = ["targetSize", "accessibleName", "textContrast", "zoom", "reducedMotion"] as const;
+export type MeasuredCheck = Extract<Check, { kind: (typeof MEASURED)[number] }>;
+
+export function isMeasured(check: Check): check is MeasuredCheck {
+  return (MEASURED as readonly string[]).includes(check.kind);
+}
 
 /**
  * A text as Playwright compares it in a locator or an assertion: zero-width spaces and soft
@@ -363,6 +382,9 @@ export function parseCheck(value: unknown, where: string): Check {
   switch (c.kind) {
     case "visible":
     case "notVisible":
+    case "targetSize":
+    case "accessibleName":
+    case "textContrast":
       only(c, ["kind", "target"], where);
       parseTarget(c.target, `${where}.target`);
       break;
@@ -377,6 +399,14 @@ export function parseCheck(value: unknown, where: string): Check {
     case "dialog":
       only(c, ["kind", "message"], where);
       text(c.message, `${where}.message`);
+      break;
+    case "zoom":
+      only(c, ["kind"], where);
+      break;
+    case "reducedMotion":
+      // With no target, the whole page
+      only(c, ["kind", "target"], where);
+      if (c.target !== undefined) parseTarget(c.target, `${where}.target`);
       break;
     default:
       fail(where, `unknown check "${String(c.kind)}"`);

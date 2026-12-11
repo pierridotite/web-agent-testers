@@ -637,6 +637,87 @@ await expect.poll(() => lastDialog(page)).toBe("Delete this order?");
 What the last dialog the page opened said, once answered, with spaces and line breaks as
 single spaces, as Playwright compares texts.
 
+### Accessibility checks
+
+These five checks are measured in the page, not asked of Playwright. The compiled test carries
+a copy of each measure it uses (from `scripts/a11y.ts`) and polls it until it finds no
+problem. A failure lists the problems found, in words.
+
+### targetSize
+
+```json
+{ "kind": "targetSize", "target": { "role": "button", "name": "Subscribe" } }
+```
+
+```ts
+await expect.poll(() => problems(page.getByRole("button", { name: "Subscribe", exact: true }), targetSize)).toEqual([]);
+```
+
+The element is at least 24 by 24 CSS px, as drawn (WCAG 2.5.8). A link inside a sentence is
+left out, as WCAG does.
+
+### accessibleName
+
+```json
+{ "kind": "accessibleName", "target": { "role": "textbox", "name": "you@example.com" } }
+```
+
+```ts
+await expect.poll(() => problems(page.getByRole("textbox", { name: "you@example.com", exact: true }), accessibleName)).toEqual([]);
+```
+
+The element has a name a screen reader says (WCAG 4.1.2). A field whose only name is its
+placeholder fails: the placeholder goes away as soon as the person types.
+
+### textContrast
+
+```json
+{ "kind": "textContrast", "target": { "text": "Green, fresh, grassy. 8 EUR" } }
+```
+
+```ts
+await expect.poll(() => problems(page.getByText("Green, fresh, grassy. 8 EUR", { exact: true }), textContrast)).toEqual([]);
+```
+
+The text has a contrast of at least 4.5:1 with what is drawn behind it, or 3:1 for large
+text (WCAG 1.4.3).
+
+### zoom
+
+```json
+{ "kind": "zoom" }
+```
+
+```ts
+await expect.poll(() => problemsAtZoom(page)).toEqual([]);
+```
+
+The page is laid out in a viewport half as wide and half as high, as a browser zoomed to 200%
+lays it out (WCAG 1.4.4 and 1.4.10). It must not scroll sideways, and no text or control may
+be cut off or drawn over another text. The viewport is put back after.
+
+### reducedMotion
+
+```json
+{ "kind": "reducedMotion" }
+```
+
+```ts
+await expect.poll(() => problemsWithReducedMotion(page)).toEqual([]);
+```
+
+With `prefers-reduced-motion: reduce`, nothing on the page moves: no CSS animation or
+transition, no script animation, no video and no smooth scrolling. A change of opacity or
+colour is not motion. With a `target`, only that element is measured:
+
+```json
+{ "kind": "reducedMotion", "target": { "testId": "banner" } }
+```
+
+```ts
+await expect.poll(() => problemsWithReducedMotion(page, page.getByTestId("banner"))).toEqual([]);
+```
+
 ## Known bugs and invariants
 
 An oracle is a check with an id. Its line ends with the id, so that a failure points back

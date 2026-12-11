@@ -347,3 +347,50 @@ export function drawDialog(args) {
   behind.src = args.behind;
   return behind.decode().catch(() => undefined);
 }
+
+/** How far an element's document is from the top of the screen: 0, 0 in the page, the place of its iframes in one. */
+export function frameOffset(el) {
+  let x = 0;
+  let y = 0;
+  for (let view = el.ownerDocument.defaultView; view && view.frameElement; view = view.parent) {
+    const f = view.frameElement;
+    const r = f.getBoundingClientRect();
+    const s = f.ownerDocument.defaultView.getComputedStyle(f);
+    x += r.left + f.clientLeft + parseFloat(s.paddingLeft);
+    y += r.top + f.clientTop + parseFloat(s.paddingTop);
+  }
+  return { x, y };
+}
+
+/**
+ * Rings boxes of the screen for a screenshot, in a layer over the page that nothing can cover
+ * (a popover, where the browser has them) and that clicks go through. unring removes it, so
+ * that the next screenshots are clean. args: [boxes in CSS px of the viewport, colour].
+ */
+export function ring(args) {
+  const [boxes, colour] = args;
+  const layer = document.createElement('div');
+  layer.id = '__wat-ring';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.cssText =
+    'position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;' +
+    'background:transparent;overflow:visible;pointer-events:none;z-index:2147483647';
+  for (const b of boxes) {
+    const mark = document.createElement('div');
+    // A halo of white around the colour, so that the ring shows on a dark page and on a light one
+    mark.style.cssText =
+      `position:absolute;left:${b.x - 5}px;top:${b.y - 5}px;width:${b.w + 10}px;height:${b.h + 10}px;box-sizing:border-box;` +
+      `border:3px solid ${colour};border-radius:6px;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff`;
+    layer.append(mark);
+  }
+  document.documentElement.append(layer);
+  if (typeof layer.showPopover === 'function') {
+    layer.popover = 'manual';
+    layer.showPopover();
+  }
+}
+
+export function unring() {
+  const layer = document.getElementById('__wat-ring');
+  if (layer) layer.remove();
+}

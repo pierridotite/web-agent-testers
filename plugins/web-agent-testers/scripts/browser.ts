@@ -15,9 +15,18 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { createRequire } from "node:module";
-import { drawDialog, elementNumber, frameOf, listElements, scrollArea } from "./page.js";
+import { accessibleName, motion, targetSize, textContrast, zoomLayout, type Measure } from "./a11y.ts";
+import { drawDialog, elementNumber, frameOf, frameOffset, listElements, ring, scrollArea, unring } from "./page.js";
 import { RunLog } from "./runlog.ts";
-import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, keyParts, normalizeText, type Action, type Browser, type Check, type FrameRef, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
+import { ADAPTER_ID, KEY_HELP, TRACE_SCHEMA, fixtureFile, frameSelector, isKey, isMeasured, keyParts, normalizeText, type Action, type Browser, type Check, type FrameRef, type MeasuredCheck, type Oracle, type Param, type Step, type Target, type Text, type Trace } from "./trace.ts";
+
+/** What an accessibility check measured on the page, and the screenshot that rings it. */
+export interface Measured extends Measure {
+  screenshot: string;
+}
+
+/** The colours of a ring: green when the check holds, red when it does not, amber when it cannot be measured. */
+const RING = { holds: "#16a34a", fails: "#dc2626", unmeasured: "#d97706" };
 
 export interface Settings {
   url: string;
@@ -410,8 +419,12 @@ export class Recorder {
     return refs;
   }
 
-  /** The most readable locator that finds exactly element n, checked on the live page. */
-  async targetFor(n: number): Promise<{ target: Target; info: ElementInfo }> {
+  /**
+   * The most readable locator that finds exactly element n, checked on the live page. A field
+   * whose only name is its placeholder is found by its placeholder, as a person sees it; for a
+   * check (`forCheck`), by its role and name first, which still finds it once a label is added.
+   */
+  async targetFor(n: number, forCheck = false): Promise<{ target: Target; info: ElementInfo }> {
     const info = (await this.page.evaluate(listElementInfo, n)) as ElementInfo | null;
     const handle = await this.page.evaluateHandle(elementNumber, n);
     if (!info || !(await handle.evaluate((el: unknown) => el !== null))) {
@@ -422,7 +435,7 @@ export class Recorder {
     const frame = info.frames.length ? { frame: await this.framesFor(n, info) } : {};
     const candidates: Target[] = [];
     if (info.testId) candidates.push({ testId: info.testId });
-    if (info.placeholderOnly) candidates.push({ placeholder: info.placeholder }); // its name is only the placeholder
+    if (info.placeholderOnly && !forCheck) candidates.push({ placeholder: info.placeholder }); // its name is only the placeholder
     if (info.role && info.name) candidates.push({ role: info.role, name: info.name });
     if (info.label) candidates.push({ label: info.label });
     if (info.placeholder) candidates.push({ placeholder: info.placeholder });
@@ -735,15 +748,71 @@ export class Recorder {
           return typeof check.text === "string" && normalizeText(await this.page.title()) === normalizeText(check.text);
         case "dialog":
           return typeof check.message === "string" && this.lastDialog === normalizeText(check.message);
+        default:
+          // A measured check: measure() decides it, and shows what it found
+          return (await this.measure(check)).problems.length === 0;
       }
     } catch {
       return false;
     }
   }
 
-  /** Adds a check to the last step: `held` must be true now, a bug (`failed`) must be false now. */
-  async expect(check: Check, observed: "held" | "failed"): Promise<Oracle> {
-    const ok = await this.holds(check);
+  /**
+   * Measures an accessibility check on the page now (a11y.ts), the way its compiled test will:
+   * zoom in a viewport half the size, motion with reduced motion asked for. Then rings what it
+   * measured on a screenshot, taken in that state, and puts the page back as it was.
+   */
+  async measure(check: MeasuredCheck): Promise<Measured> {
+    const size = this.page.viewportSize();
+    const reduce = check.kind === "reducedMotion" && !this.settings.reduceMotion;
+    if (check.kind === "zoom") {
+      if (!size) throw new Error("This browser has no viewport size to zoom");
+      await this.page.setViewportSize({ width: Math.round(size.width / 2), height: Math.round(size.height / 2) });
+    }
+    if (reduce) await this.page.emulateMedia({ reducedMotion: "reduce" });
+    try {
+      let element: any = null;
+      let result: Measure;
+      if (check.kind === "zoom") {
+        result = await this.page.evaluate(zoomLayout);
+        result.measured = `at 200% zoom, the ${size.width} x ${size.height} px screen laid out as ${result.measured}`;
+      } else {
+        const target = check.target;
+        element = await (target ? this.locatorFor(target) : this.page.locator("html")).elementHandle({ timeout: 5000 });
+        if (check.kind === "reducedMotion") result = await element.evaluate(motion, !target);
+        else result = await element.evaluate({ targetSize, accessibleName, textContrast }[check.kind]);
+      }
+      const colour = result.unmeasured ? RING.unmeasured : result.problems.length ? RING.fails : RING.holds;
+      const offset = element ? await element.evaluate(frameOffset) : { x: 0, y: 0 };
+      const boxes = result.boxes.slice(0, 40).map((b) => ({ ...b, x: b.x + offset.x, y: b.y + offset.y }));
+      return { ...result, screenshot: await this.ringed(boxes, colour) };
+    } finally {
+      if (check.kind === "zoom" && size) await this.page.setViewportSize(size);
+      if (reduce) await this.page.emulateMedia({ reducedMotion: "no-preference" });
+    }
+  }
+
+  /** A screenshot with boxes ringed, numbered after the others. The ring is gone before the next one. */
+  async ringed(boxes: Measure["boxes"], colour: string): Promise<string> {
+    const dir = join(this.settings.outDir, "runs", this.settings.persona.id);
+    mkdirSync(dir, { recursive: true });
+    this.shot += 1;
+    const file = join(dir, `${String(this.shot).padStart(3, "0")}.png`);
+    await this.page.evaluate(ring, [boxes, colour]);
+    try {
+      await this.page.screenshot({ path: file, scale: "css", timeout: 30000 });
+    } finally {
+      await this.page.evaluate(unring);
+    }
+    return file;
+  }
+
+  /**
+   * Adds a check to the last step: `held` must be true now, a bug (`failed`) must be false now.
+   * A measured check gives what it measured instead of being run again.
+   */
+  async expect(check: Check, observed: "held" | "failed", measured?: Measure): Promise<Oracle> {
+    const ok = measured ? measured.problems.length === 0 : await this.holds(check);
     if (check.kind === "dialog" && observed === "held" && !ok) {
       throw new Error(this.lastDialog === undefined ? 'No dialog has been answered in this path: "expect dialog" checks what the last one said, once answered' : `This check is false: the last dialog said "${this.lastDialog}"`);
     }
@@ -996,8 +1065,17 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
     case "expect":
     case "bug": {
       const { check, note } = await checkFrom(rec, a);
-      const oracle = await rec.expect(check, cmd.do === "bug" ? "failed" : "held");
-      return { ok: true, oracle, ...(note ? { note } : {}) };
+      const observed = cmd.do === "bug" ? "failed" : "held";
+      if (!isMeasured(check)) return { ok: true, oracle: await rec.expect(check, observed), ...(note ? { note } : {}) };
+      // What a measured check found, and its screenshot, are shown and logged even when it is not recorded
+      const m = await rec.measure(check);
+      const shown = { measured: m.measured, problems: m.problems, screenshot: m.screenshot };
+      if (m.unmeasured) return { error: `Not measured: ${m.unmeasured}. This check cannot be recorded: look at the screenshot, and report it in words if it is hard to read`, ...shown };
+      try {
+        return { ok: true, oracle: await rec.expect(check, observed, m), ...shown };
+      } catch (e) {
+        return { error: (e as Error).message, ...shown };
+      }
     }
     case "save":
       return { ok: true, trace: await rec.save(String(a.name)) };
@@ -1008,17 +1086,40 @@ export async function handle(rec: Recorder, cmd: Command): Promise<Record<string
 
 async function checkFrom(rec: Recorder, a: Record<string, any>): Promise<{ check: Check; note?: string }> {
   const what = String(a.what);
+  const value = String(a.value ?? "").trim();
   if (what === "url") {
     const url = new URL(String(a.value), rec.page.url());
     return { check: { kind: "url", path: url.pathname + url.search + url.hash } };
   }
   if (what === "title") return { check: { kind: "title", text: String(a.value) } };
   if (what === "dialog") return { check: { kind: "dialog", message: normalizeText(String(a.value)) } };
-  if (what !== "visible" && what !== "hidden") throw new Error("wat expect|bug visible|hidden <number or text> | url <path> | title <text> | dialog <message>");
+  if (what === "zoom") return { check: { kind: "zoom" } };
+  if (what === "motion") return { check: value ? { kind: "reducedMotion", target: await measuredTarget(rec, value) } : { kind: "reducedMotion" } };
+  if (what === "contrast") return { check: { kind: "textContrast", target: await measuredTarget(rec, value) } };
+  if (what === "size" || what === "name") {
+    if (!/^\d+$/.test(value)) throw new Error(`wat expect|bug ${what} <number of a link, a button or a field in the list>`);
+    const { target, info } = await rec.targetFor(Number(value), true);
+    if (info.kind === "text") throw new Error(`Element ${value} is a text: the ${what} check is for a control (a link, a button, a field)`);
+    return { check: { kind: what === "size" ? "targetSize" : "accessibleName", target } };
+  }
+  if (what !== "visible" && what !== "hidden") {
+    throw new Error('wat expect|bug visible|hidden N|"text" | url /path | title "text" | dialog "message" | size N | name N | contrast N|"text" | zoom | motion [N|"text"]');
+  }
   const kind = what === "visible" ? "visible" : "notVisible";
   if (/^\d+$/.test(String(a.value))) return { check: { kind, target: (await rec.targetFor(Number(a.value))).target } };
   const { target, note } = await rec.textTarget(String(a.value), kind === "visible");
   return { check: { kind, target }, note };
+}
+
+/** The element a measured check is about: a number of the list, or a text that is once on the page. */
+async function measuredTarget(rec: Recorder, value: string): Promise<Target> {
+  if (/^\d+$/.test(value)) return (await rec.targetFor(Number(value), true)).target;
+  if (!value) throw new Error('Give the number of an element in the list, or a text of the page in quotes, such as "Free delivery"');
+  const { target } = await rec.textTarget(value, false);
+  const count: number = await rec.locatorFor(target).count();
+  if (count === 0) throw new Error(`There is no text "${value}" on the page: give a number from the list`);
+  if (count > 1) throw new Error(`The text "${value}" is on the page ${count} times: give the number of the one to measure`);
+  return target;
 }
 
 export async function serve(pw: any, settings: Settings): Promise<void> {

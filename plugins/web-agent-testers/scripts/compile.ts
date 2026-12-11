@@ -6,6 +6,7 @@
  * `test.step` block, and the source map says which lines (law L3). A secret is
  * written by name and read from the environment at replay time (law L7).
  */
+import { sourceOf } from "./a11y.ts";
 import { frameSelector, hashTrace, isParamRef, parseTrace, type Action, type Browser, type Check, type Oracle, type Target, type Text, type Trace } from "./trace.ts";
 
 export interface SourceRange {
@@ -107,10 +108,22 @@ function usesDialogs(trace: Trace): boolean {
   return trace.steps.some((s) => s.action.kind === "dialog") || oracles.some((o) => o.check.kind === "dialog");
 }
 
-/** One assertion. `options` (such as a shorter timeout for a known bug) goes last in the matcher's arguments. */
+/**
+ * One assertion. `options` (such as a shorter timeout for a known bug) goes last in the matcher's
+ * arguments, or to expect.poll for a measured check: it measures again until the check holds.
+ */
 function checkLine(check: Check, options?: string): string {
   const last = (args: string): string => [args, options].filter(Boolean).join(", ");
+  const poll = options ? `, ${options}` : "";
   switch (check.kind) {
+    case "targetSize":
+    case "accessibleName":
+    case "textContrast":
+      return `await expect.poll(() => problems(${locator(check.target)}, ${check.kind})${poll}).toEqual([]);`;
+    case "zoom":
+      return `await expect.poll(() => problemsAtZoom(page)${poll}).toEqual([]);`;
+    case "reducedMotion":
+      return `await expect.poll(() => problemsWithReducedMotion(page${check.target ? `, ${locator(check.target)}` : ""})${poll}).toEqual([]);`;
     case "visible":
       return `await expect(${locator(check.target)}).toBeVisible(${last("")});`;
     case "notVisible":
@@ -175,8 +188,11 @@ export function compileToPlaywright(value: unknown): CompiledTest {
   const dialogs = usesDialogs(trace);
   const boxes = scrollsBoxes(trace);
   const run = [...(params.length ? params.map((n) => `${n}=...`) : []), "BASE_URL=https://your.site", "npx playwright test <this file>"].join(" ");
+  const measures = measuresOf(trace);
   // Only a path that uses tabs needs the browser context, and only the helpers a path uses need their types
-  const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext"] : []), ...(dialogs ? ["type Dialog"] : []), ...(boxes ? ["type Locator"] : []), ...(tabs || dialogs ? ["type Page"] : [])];
+  const locators = boxes || measures.some((m) => m.element);
+  const pages = tabs || dialogs || measures.some((m) => m.fn === "zoomLayout" || m.fn === "motion");
+  const names = ["test", "expect", "devices", ...(tabs ? ["type BrowserContext"] : []), ...(dialogs ? ["type Dialog"] : []), ...(locators ? ["type Locator"] : []), ...(pages ? ["type Page"] : [])];
 
   const lines: string[] = [
     "// Compiled by web-agent-testers from an Explore-Compile-Replay trace.",
@@ -310,6 +326,7 @@ export function compileToPlaywright(value: unknown): CompiledTest {
       "}",
     );
   }
+  lines.push(...measureHelpers(measures));
   lines.push("", `test(${q(oneLine(`${trace.persona.id}: ${trace.persona.goal}`))}, async ({ ${tabs ? "page, context" : "page"} }) => {`);
 
   const sourceMap: SourceRange[] = [];
@@ -333,6 +350,20 @@ export function compileToPlaywright(value: unknown): CompiledTest {
     sourceMap.push({ stepId: step.id, startLine, endLine: lines.length });
   }
   lines.push("});", "");
+  if (measures.length) {
+    // The functions run in the page come last, so that the path reads first
+    const used = MEASURE_ORDER.filter((name) => measures.some((m) => m.fn === name));
+    lines.splice(
+      lines.length - 1,
+      0,
+      "",
+      "// The measures of the accessibility checks above, run in the page. They are copied from",
+      "// web-agent-testers (scripts/a11y.ts), so that this test needs nothing but Playwright.",
+      "",
+      sourceOf("Measure"),
+      ...used.flatMap((name) => ["", sourceOf(name)]),
+    );
+  }
 
   return {
     target: "playwright",
@@ -341,6 +372,75 @@ export function compileToPlaywright(value: unknown): CompiledTest {
     traceHash: hashTrace(trace),
     sourceMap,
   };
+}
+
+/** The functions of a11y.ts a compiled test may carry, in the order it carries them. */
+const MEASURE_ORDER = ["targetSize", "accessibleName", "textContrast", "zoomLayout", "motion"] as const;
+
+interface UsedMeasure {
+  fn: (typeof MEASURE_ORDER)[number];
+  /** Measured on an element (a locator), not on the whole page. */
+  element: boolean;
+}
+
+/** The measured checks of a trace, from its steps and its invariants. */
+function measuresOf(trace: Trace): UsedMeasure[] {
+  const out: UsedMeasure[] = [];
+  for (const { check: c } of [...trace.steps.flatMap((s) => s.checkpoints), ...trace.invariants]) {
+    if (c.kind === "targetSize" || c.kind === "accessibleName" || c.kind === "textContrast") out.push({ fn: c.kind, element: true });
+    else if (c.kind === "zoom") out.push({ fn: "zoomLayout", element: false });
+    else if (c.kind === "reducedMotion") out.push({ fn: "motion", element: c.target !== undefined });
+  }
+  return out;
+}
+
+/** The helpers the measured checks of a test call, each written once and only when used. */
+function measureHelpers(measures: UsedMeasure[]): string[] {
+  const lines: string[] = [];
+  if (measures.some((m) => m.fn === "targetSize" || m.fn === "accessibleName" || m.fn === "textContrast")) {
+    lines.push(
+      "",
+      "/** The problems an accessibility measure finds on an element now: none when its check holds. */",
+      "async function problems(element: Locator, measure: (el: Element) => Measure): Promise<string[]> {",
+      "  // Said as a problem rather than waited for, so that expect.poll measures again until the element is there",
+      '  if ((await element.count()) === 0) return ["the element is not on the page"];',
+      "  return (await element.evaluate(measure)).problems;",
+      "}",
+    );
+  }
+  if (measures.some((m) => m.fn === "zoomLayout")) {
+    lines.push(
+      "",
+      "/** The layout problems at 200% zoom: the page in a viewport half as wide and half as high, as a browser zoomed to 200% lays it out. */",
+      "async function problemsAtZoom(page: Page): Promise<string[]> {",
+      "  const size = page.viewportSize();",
+      '  if (!size) throw new Error("The zoom check needs a viewport: the device of this test gives one");',
+      "  await page.setViewportSize({ width: Math.round(size.width / 2), height: Math.round(size.height / 2) });",
+      "  try {",
+      "    return (await page.evaluate(zoomLayout)).problems;",
+      "  } finally {",
+      "    await page.setViewportSize(size);",
+      "  }",
+      "}",
+    );
+  }
+  if (measures.some((m) => m.fn === "motion")) {
+    lines.push(
+      "",
+      "/** What still moves once the person asks for less motion: on the element, or on the whole page. */",
+      "async function problemsWithReducedMotion(page: Page, element?: Locator): Promise<string[]> {",
+      '  if (element && (await element.count()) === 0) return ["the element is not on the page"];',
+      '  const asked = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);',
+      '  if (!asked) await page.emulateMedia({ reducedMotion: "reduce" });',
+      "  try {",
+      '    return (await (element ?? page.locator("html")).evaluate(motion, !element)).problems;',
+      "  } finally {",
+      '    if (!asked) await page.emulateMedia({ reducedMotion: "no-preference" });',
+      "  }",
+      "}",
+    );
+  }
+  return lines;
 }
 
 /** The trace hash a compiled test was made from, or undefined if the file was not compiled by us. */

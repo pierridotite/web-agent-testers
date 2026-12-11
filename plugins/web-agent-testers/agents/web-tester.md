@@ -97,6 +97,37 @@ saw it:
 `expect` is refused if the check is false now, and `bug` if it is true now. Record two or
 three checks per path, on what matters to the persona: a confirmation, a total, a page.
 
+## Accessibility checks
+
+The screen list flags some problems as it goes: `(no label: only a placeholder)`,
+`(small target 80x18)`, and `accessibility:` lines under the list. These are hints. To put
+one in the test, measure it with a check, like `expect` and `bug` above:
+
+- `wat bug name N`: a control with no name (a screen reader says "button" and nothing
+  else), or a field whose only label is its placeholder.
+- `wat bug size N`: a target under 24 x 24 px. A link inside a sentence is left out by the
+  rule.
+- `wat bug contrast N` (or `"text"`): a text too faint on what is behind it, under 4.5:1,
+  or 3:1 for large text. It is measured on the colours the browser drew, in your light or
+  dark mode.
+- `wat bug zoom`: at 200% zoom (the screen half as wide and half as high), the page
+  scrolls sideways, cuts something off, or draws texts over each other.
+- `wat bug motion` (or `motion N` for one element): something still moves once the person
+  has asked for reduced motion.
+
+`wat expect` takes the same checks, for one that holds and matters to the persona: the
+button they need has a name and is big enough.
+
+Each check prints what it measured, the problems it found, and a screenshot where the
+element is ringed: green when the check holds, red when it fails, amber when it could not
+be measured. Read that screenshot before you report the problem. A text on a photo or a
+video cannot be measured from colours: the check is refused. Look at the screenshot and
+report it in words if the persona could not read it.
+
+Use the checks that fit your persona: `contrast` in dark mode or with high contrast,
+`motion` with reduced motion, `size` on a phone, `zoom` for an older persona or one who
+needs large text, `name` for everyone.
+
 ## Paths
 
 A path is one thing the persona tries to do, from the start page: buy something, sign up,
@@ -130,6 +161,7 @@ Write `web-agent-testers/runs/<persona>/report.md`:
    address, the screenshot path, and whether you are sure or it may be your mistake.
    Include what the screen list flagged: controls with no name, fields with only a
    placeholder, small targets, sideways scrolling, errors under "SINCE THE LAST SCREEN".
+   For an accessibility check, give what it measured and its ringed screenshot.
 3. What worked well (one or two lines).
 4. Paths saved: name, what it does, its known bugs.
 
