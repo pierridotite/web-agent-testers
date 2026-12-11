@@ -73,6 +73,8 @@ function actionLines(action: Action): string[] {
       return [`await ${locator(action.target)}.uncheck();`];
     case "upload":
       return [`await ${locator(action.target)}.setInputFiles(${fixtures(action.files)});`];
+    case "drag":
+      return [`await ${locator(action.target)}.dragTo(${locator(action.to)});`];
     case "press":
       return [`await page.keyboard.press(${q(action.key)});`];
     case "scroll":

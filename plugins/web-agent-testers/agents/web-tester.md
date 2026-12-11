@@ -53,6 +53,9 @@ report it if the persona needed it.
   (list that folder to see what is there). The list marks file fields and the labels that
   stand for them `(file picker: ...)`: use either number. If no file there fits, skip
   that step and say so in your report.
+- `wat drag 5 7` drags element 5 and drops it on element 7 (a card onto a column, an item
+  of a list onto another place). The list marks what the page made draggable. If a drag
+  is the only way to do something, a keyboard user cannot do it: report that too.
 - Add `--why "..."` to say in the persona's words why they do it. It is kept in the trace.
 
 For a shortcut with Cmd on a Mac and Ctrl elsewhere, write `ControlOrMeta`: wat refuses

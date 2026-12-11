@@ -12,6 +12,7 @@
  *                                              (ControlOrMeta: Cmd on a Mac, Ctrl elsewhere)
  *   wat tab N | close                          go to tab N (one the site opened), close the tab you are in
  *   wat upload N <file> [<file> ...]           give a file field files of web-agent-testers/fixtures/
+ *   wat drag N M                               drag element N and drop it on element M
  *   wat expect visible|hidden N|"text" | url /path | title "text"   a check that holds now
  *   wat bug    visible|hidden N|"text" | url /path | title "text"   a check that should hold and does not
  *   wat save <path-name>                       write the path as a trace and its Playwright test
@@ -156,6 +157,7 @@ function show(state: Record<string, any>): void {
     if (e.small) line += ` (small target ${e.w}x${e.h})`;
     if (e.placeholderOnly) line += " (no label: only a placeholder)";
     if (e.file) line += ` (file picker: "wat upload ${e.n} <file>"${e.file === "several" ? ", several files allowed" : ""})`;
+    if (e.draggable) line += ` (draggable: "wat drag ${e.n} <number to drop it on>")`;
     if (e.frames?.length) line += ` (in frame ${e.frames.map((f: { title: string }) => (f.title ? `"${f.title}"` : "with no title")).join(" > ")})`;
     lines.push(line);
   }
@@ -282,6 +284,9 @@ async function page(cmd: string, words: string[], flags: Record<string, string |
     case "upload":
       if (!/^\d+$/.test(n ?? "") || words.length < 2) die(`wat upload <element number> <file> [<file> ...], with files of ${relative(process.cwd(), join(OUT, "fixtures")) || "."} (made-up files only)`);
       return show(await call(as, "upload", { n: Number(n), files: words.slice(1), why }));
+    case "drag":
+      if (!/^\d+$/.test(n ?? "") || !/^\d+$/.test(words[1] ?? "")) die("wat drag <element to drag> <element to drop it on>, both numbers from the list");
+      return show(await call(as, "drag", { n: Number(n), to: Number(words[1]), why }));
     case "goto":
       if (!words[0]) die("wat goto /path");
       return show(await call(as, "goto", { path: words[0], why }));
@@ -463,6 +468,7 @@ async function main(): Promise<void> {
     case "tab":
     case "close":
     case "upload":
+    case "drag":
     case "goto":
     case "expect":
     case "bug":

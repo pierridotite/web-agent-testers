@@ -188,6 +188,8 @@ export function listElements() {
         small: control && (r.width < 24 || r.height < 24) && !inProse(el),
         placeholderOnly: field && !labelOf(el) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !!el.getAttribute('placeholder'),
         file: !picker ? '' : picker.multiple ? 'several' : 'one',
+        // Only a page that asks for it: links and images can be dragged by default, to no use
+        draggable: el.getAttribute('draggable') === 'true',
         frames: path,
         x: Math.round(r.left),
         y: Math.round(r.top),

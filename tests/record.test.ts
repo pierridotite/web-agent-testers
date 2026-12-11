@@ -377,3 +377,28 @@ test("a file field hidden behind a styled label gets a fixture, and the compiled
   assert.ok(spec.includes('await page.getByText("Choose a photo", { exact: true }).setInputFiles(fixture("my cup.png"));'));
   assertReplays("lena-share-a-photo");
 });
+
+test("an element is dragged onto another with HTML drag and drop, and the compiled test drags it too", () => {
+  // paul's device is Desktop Safari: recorded on WebKit, replayed on both engines
+  const first = watAs("paul", "start", `${url}rank.html`);
+  assert.match(first, /\[5\] text "Assam" \(draggable: "wat drag 5 <number to drop it on>"\)/);
+  assert.doesNotMatch(first, /\[1\] link "Pebble Tea" \(draggable/, "a link can be dragged by default, but the page does not ask for it");
+  assert.throws(() => watAs("paul", "drag", "5", "5"), /Drop the element on another one/);
+  assert.throws(() => watAs("paul", "drag", "5"), /wat drag <element to drag> <element to drop it on>/);
+  // Assam takes the place of Rooibos; Rooibos and Sencha move up by one
+  assert.match(watAs("paul", "drag", "5", "7"), /\[5\] text "Sencha".*\n\[6\] text "Rooibos".*\n\[7\] text "Assam"/);
+  // The run log names the element dragged, and the arguments say where it went
+  const log = readFileSync(join(OUT, "runs", "paul", "log.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  const drag = log.filter((e) => e.command === "drag" && e.ok)[0];
+  assert.deepEqual([drag.target, drag.args], ['[5] text "Assam"', { n: 5, to: 7 }]);
+  watAs("paul", "drag", "8", "5");
+  watAs("paul", "click", "9");
+  watAs("paul", "expect", "visible", "Your ranking is saved: 1. Earl Grey, 2. Sencha, 3. Rooibos, 4. Assam.");
+  watAs("paul", "save", "rank-teas");
+
+  const trace = JSON.parse(readFileSync(join(OUT, "traces", "paul-rank-teas.trace.json"), "utf8"));
+  assert.deepEqual(trace.steps[1].action, { kind: "drag", target: { text: "Assam" }, to: { text: "Rooibos" } });
+  const spec = readFileSync(join(OUT, "tests", "paul-rank-teas.spec.ts"), "utf8");
+  assert.ok(spec.includes('await page.getByText("Earl Grey", { exact: true }).dragTo(page.getByText("Sencha", { exact: true }));'));
+  assertReplays("paul-rank-teas");
+});
