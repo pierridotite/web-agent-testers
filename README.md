@@ -16,8 +16,12 @@
 **[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
 
 <a href="https://www.linkedin.com/in/pierre-raffalli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/linkedin-follow-dark.svg"><img src="assets/linkedin-follow-light.svg" alt="Follow Pierre Raffalli on LinkedIn" width="160" height="54"></picture></a>
+<a href="https://doi.org/10.5281/zenodo.24565285"><img src="https://img.shields.io/badge/Read_the_paper-Zenodo-18181B?style=for-the-badge" alt="Read the ECR paper"></a>
 
 </div>
+
+> [!TIP]
+> **Testing a phone app?** [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) runs persona testers on Android and iOS; Android paths replay as Maestro flows.
 
 <p align="center"><a href="assets/launch-video.mp4"><img src="assets/launch-video.gif" alt="Launch video, 19 seconds. Real screen recordings of three testers using TodoMVC at the same time, sped up between findings: nadia on Desktop Chrome, amelie on a Pixel 7 in French, arjun on a Galaxy S24. Each element is ringed in green just before the tester uses it, and the camera zooms in on each finding when it is found. Then an excerpt of the Playwright test compiled from nadia's path and the replay: 4 passed in 1.3 s, with no model. It ends on the repository address." width="100%"></a><br>
 <sub>Real recordings of the <a href="docs/runs/todomvc-react.md">TodoMVC run</a>. <a href="assets/launch-video.mp4">Video (MP4)</a></sub></p>
@@ -140,8 +144,27 @@ into a standard test with no model in the loop. [mobile-agent-testers](https://g
 compiles them to Maestro flows for phone apps; this plugin compiles them to Playwright tests
 for the web. ECR has its own repository and a paper.
 
-<p align="center"><a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ecr-cta-dark.svg"><img src="assets/ecr-cta-light.svg" alt="Open Explore-Compile-Replay on GitHub: the spec and the paper behind every replay" width="640" height="96"></picture></a><br>
-<a href="https://github.com/pierridotite/explore-compile-replay"><b>Open Explore-Compile-Replay</b></a> · <a href="https://doi.org/10.5281/zenodo.24565285">Read the paper</a> · <a href="https://github.com/pierridotite/explore-compile-replay#paper">Cite it (BibTeX)</a></p>
+<p align="center">
+<a href="https://doi.org/10.5281/zenodo.24565285"><img src="https://img.shields.io/badge/Read_the_paper-Zenodo-18181B?style=for-the-badge" alt="Read the ECR paper on Zenodo"></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><img src="https://img.shields.io/badge/ECR_repository-GitHub-1F883D?style=for-the-badge&amp;logo=github" alt="Explore the ECR repository on GitHub"></a>
+</p>
+
+<details>
+<summary>Cite the paper (BibTeX)</summary>
+
+```bibtex
+@misc{raffalli2026ecr,
+  title     = {Explore, Compile, Replay: Turning Persona-Driven Agent Explorations into Deterministic Tests},
+  author    = {Raffalli, Pierre},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24565285},
+  url       = {https://doi.org/10.5281/zenodo.24565285},
+  note      = {Preprint}
+}
+```
+
+</details>
 
 <details>
 <summary>How the testers drive the browser</summary>
@@ -271,3 +294,7 @@ Thanks to everyone who has contributed. Want to help? [Start here](CONTRIBUTING.
 <a href="https://github.com/pierridotite/web-agent-testers/graphs/contributors"><img src="https://contrib.rocks/image?repo=pierridotite/web-agent-testers" alt="Contributors" /></a>
 
 Made by Pierre Raffalli · [LinkedIn](https://www.linkedin.com/in/pierre-raffalli/) · [GitHub](https://github.com/pierridotite) · MIT license
+
+## Star history
+
+<a href="https://star-history.com/#pierridotite/web-agent-testers&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=pierridotite/web-agent-testers&type=Date&theme=dark"><img src="https://api.star-history.com/svg?repos=pierridotite/web-agent-testers&type=Date" alt="Star History Chart"></picture></a>
