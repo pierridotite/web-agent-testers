@@ -271,3 +271,7 @@ Thanks to everyone who has contributed. Want to help? [Start here](CONTRIBUTING.
 <a href="https://github.com/pierridotite/web-agent-testers/graphs/contributors"><img src="https://contrib.rocks/image?repo=pierridotite/web-agent-testers" alt="Contributors" /></a>
 
 Made by Pierre Raffalli · [LinkedIn](https://www.linkedin.com/in/pierre-raffalli/) · [GitHub](https://github.com/pierridotite) · MIT license
+
+## Star history
+
+<a href="https://star-history.com/#pierridotite/web-agent-testers&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=pierridotite/web-agent-testers&type=Date&theme=dark"><img src="https://api.star-history.com/svg?repos=pierridotite/web-agent-testers&type=Date" alt="Star History Chart"></picture></a>
