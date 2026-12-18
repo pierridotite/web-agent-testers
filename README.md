@@ -227,6 +227,11 @@ the plugin's agent does.
 
 </details>
 
+**Tested your own site?** [Add it to this list](https://github.com/pierridotite/web-agent-testers/issues/new?template=show-your-site.yml):
+the site, the personas and browsers, what the testers found, and a public link (your run,
+or the issue you opened in the site's repository). Sites with a bug reported upstream come
+first.
+
 ## Cost and reliability
 
 What a run of the plugin costs, measured on its Claude Code transcript with `wat cost`:

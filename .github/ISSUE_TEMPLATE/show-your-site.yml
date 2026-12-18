@@ -1,0 +1,47 @@
+name: Show your site
+description: Tested a website with web-agent-testers? Get it listed in the README with the bugs it found.
+title: "[Show] "
+labels: ["showcase"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing. This issue is public, and so is the line in the README.
+        Post only what you are allowed to show. Leave out tokens, passwords, private data and unreleased pages.
+        Test only sites you own or are allowed to test. A security bug goes to the site's maintainers in private, never here.
+  - type: input
+    id: site
+    attributes:
+      label: Site
+      description: Name and a public link (the site, or its repository).
+      placeholder: "VitePress docs, https://github.com/vuejs/vitepress"
+    validations:
+      required: true
+  - type: input
+    id: personas
+    attributes:
+      label: Personas and browsers
+      placeholder: "3: ines in Firefox (Spanish), tom on an iPhone SE, lena on an iPhone 15 Pro Max"
+    validations:
+      required: true
+  - type: textarea
+    id: found
+    attributes:
+      label: What the testers found
+      description: How many issues, how many held when checked by hand, the best catch. One screenshot is welcome.
+    validations:
+      required: true
+  - type: input
+    id: proof
+    attributes:
+      label: Public link
+      description: Your run, or the issue or pull request you opened in the site's repository. Sites with a bug reported upstream are listed first.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Permission
+      options:
+        - label: I am allowed to test this site, and everything above can be public.
+          required: true
