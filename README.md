@@ -17,8 +17,8 @@
 
 <sub>Part of the agent testers built on ECR: [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) · **web-agent-testers** · [Explore-Compile-Replay](https://github.com/pierridotite/explore-compile-replay) · [home page](https://pierridotite.github.io/explore-compile-replay/)</sub>
 
-<a href="https://www.linkedin.com/in/pierre-raffalli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/linkedin-follow-dark.svg"><img src="assets/linkedin-follow-light.svg" alt="Follow Pierre Raffalli on LinkedIn" width="160" height="54"></picture></a>
-<a href="https://doi.org/10.5281/zenodo.24565285"><img src="https://img.shields.io/badge/Read_the_paper-Zenodo-18181B?style=for-the-badge" alt="Read the ECR paper"></a>
+<a href="https://www.linkedin.com/in/pierre-raffalli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/linkedin-follow-dark.svg"><img src="assets/linkedin-follow-light.svg" alt="Follow Pierre Raffalli on LinkedIn" width="250" height="40"></picture></a>
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/paper-button-dark.svg"><img src="assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
 
 </div>
 
@@ -147,8 +147,8 @@ compiles them to Maestro flows for phone apps; this plugin compiles them to Play
 for the web. ECR has its own repository and a paper.
 
 <p align="center">
-<a href="https://doi.org/10.5281/zenodo.24565285"><img src="https://img.shields.io/badge/Read_the_paper-Zenodo-18181B?style=for-the-badge" alt="Read the ECR paper on Zenodo"></a>
-<a href="https://github.com/pierridotite/explore-compile-replay"><img src="https://img.shields.io/badge/ECR_repository-GitHub-1F883D?style=for-the-badge&amp;logo=github" alt="Explore the ECR repository on GitHub"></a>
+<a href="https://doi.org/10.5281/zenodo.24565285"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/paper-button-dark.svg"><img src="assets/paper-button-light.svg" alt="Read the ECR paper on Zenodo" width="250" height="40"></picture></a>
+<a href="https://github.com/pierridotite/explore-compile-replay"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/ecr-repo-button-dark.svg"><img src="assets/ecr-repo-button-light.svg" alt="Open the ECR repository on GitHub" width="250" height="40"></picture></a>
 </p>
 
 <details>
