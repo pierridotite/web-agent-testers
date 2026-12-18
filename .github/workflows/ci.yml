@@ -157,10 +157,10 @@ jobs:
       - run: npm ci
       - name: Build and serve Excalidraw (pinned commit)
         run: bash examples/excalidraw/serve.sh "$RUNNER_TEMP/excalidraw"
-      - name: Replay the six Excalidraw paths on Chromium (no model)
+      - name: Replay the six Excalidraw paths on Chromium, WebKit and Firefox (no model)
         uses: ./
         with:
           base-url: http://127.0.0.1:8105
           tests: examples/excalidraw/tests
-          browsers: chromium
+          browsers: chromium, webkit, firefox
           artifact-name: replay-excalidraw

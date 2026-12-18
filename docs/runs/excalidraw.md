@@ -59,7 +59,7 @@ Six paths, six Playwright tests in [`examples/excalidraw/tests/`](../../examples
 compiled from the traces in [`examples/excalidraw/traces/`](../../examples/excalidraw/traces/).
 The problems the testers measured are written in them as known bugs: the path goes on, and
 the test says when one is fixed. Replayed 20 times each on Chromium with no model: 120 of
-120 passed. CI builds the app at the same commit and replays them on every push.
+120 passed. CI builds the app at the same commit and replays them on every push, on Chromium and WebKit, and the desktop ones on Firefox.
 
 | | |
 |---|---|
