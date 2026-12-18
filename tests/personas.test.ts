@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { devices } from "@playwright/test";
-import { engineOf, personaError, personaProblems } from "../plugins/web-agent-testers/scripts/personas.ts";
+import { engineOf, personaError, personaProblems } from "../cli/src/personas.ts";
 
-const bundled = JSON.parse(readFileSync("plugins/web-agent-testers/personas.json", "utf8")) as { id: string; device: string }[];
+const bundled = JSON.parse(readFileSync("cli/personas.json", "utf8")) as { id: string; device: string }[];
 const ok = { id: "x", profile: "A visitor", goal: "Use the site", device: "Desktop Chrome" };
 
 test("the personas that come with the plugin are fine", () => {
@@ -46,4 +46,23 @@ test("Firefox needs a desktop device, with or without Playwright's device list",
     assert.equal(personaProblems({ ...ok, device: name, browser: "firefox" }).length, device.isMobile ? 1 : 0, name);
   }
   assert.equal(personaError({ ...ok, device: "iPhone 99" }), undefined, "devices are not looked up without the list");
+});
+
+test("web-agent-testers/personas.json in the project replaces the shipped personas", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { personasFile } = await import("../cli/src/personas.ts");
+  const out = join(mkdtempSync(join(tmpdir(), "wat-personas-")), "web-agent-testers");
+  const before = process.env.WAT_OUT;
+  process.env.WAT_OUT = out;
+  try {
+    assert.match(personasFile(), /cli[\\/]personas\.json$/);
+    mkdirSync(out);
+    writeFileSync(join(out, "personas.json"), "[]");
+    assert.equal(personasFile(), join(out, "personas.json"));
+  } finally {
+    if (before === undefined) delete process.env.WAT_OUT;
+    else process.env.WAT_OUT = before;
+  }
 });

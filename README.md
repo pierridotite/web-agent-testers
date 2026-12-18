@@ -13,7 +13,7 @@
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-orange)
 [![Paper](https://img.shields.io/badge/paper-Explore--Compile--Replay-18181B)](https://doi.org/10.5281/zenodo.24565285)
 
-**[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
+**[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](cli/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
 
 <sub>Part of the agent testers built on ECR: [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) · **web-agent-testers** · [Explore-Compile-Replay](https://github.com/pierridotite/explore-compile-replay) · [home page](https://pierridotite.github.io/explore-compile-replay/)</sub>
 
@@ -64,7 +64,7 @@ deploy, uploads the report and the screenshots, and sums them up in a comment.
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: pierridotite/web-agent-testers@v0.2.0
+- uses: pierridotite/web-agent-testers@v0.2.1
   with:
     base-url: https://preview.example.com
 ```
@@ -122,7 +122,8 @@ testers can also list its rules with `wat axe`.
 | lena | iPhone 15 Pro Max | German, reduced motion |
 | arjun | Galaxy S24 | impatient, high contrast |
 
-Add your own in [`personas.json`](plugins/web-agent-testers/personas.json). Any
+Add your own: copy [`personas.json`](cli/personas.json) to `web-agent-testers/personas.json` in
+your project and change it; `wat` uses that file when it is there. Any
 [Playwright device](https://playwright.dev/docs/emulation#devices) works, in its own engine:
 iPhone and Safari personas run on WebKit, Safari's engine, not Safari itself, and ines on
 Playwright's build of Firefox ([what differs, and what a phone persona does not
@@ -266,14 +267,14 @@ Firefox too. CI replays every example path the same way, 20 times, on each push 
 **Cost.** After a run, from the folder where you ran Claude Code:
 
 ```sh
-node plugins/web-agent-testers/scripts/wat.ts cost           # the newest session of this folder
-node plugins/web-agent-testers/scripts/wat.ts cost ~/.claude/projects/<project>/<session>.jsonl
+node cli/src/wat.ts cost           # the newest session of this folder
+node cli/src/wat.ts cost ~/.claude/projects/<project>/<session>.jsonl
 ```
 
 It reads the session's transcript, where the skill runs, and each tester's transcript in
 `<session>/subagents/`. It counts each reply of the model once, adds up its input, output,
 cache read and cache write tokens per persona, and prices them at Anthropic's list prices of
-2026-12-10 (the table is in [scripts/cost.ts](plugins/web-agent-testers/scripts/cost.ts)).
+2026-12-10 (the table is in [cli/src/cost.ts](cli/src/cost.ts)).
 The cost is an estimate: what you pay depends on your plan. The time runs from the first line
 of the transcript to its last. The VitePress run was made headless
 (`claude -p --output-format stream-json --verbose`); the total that `wat cost` gives for it

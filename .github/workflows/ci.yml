@@ -22,6 +22,18 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit firefox
       - run: npm run check
+      # The plugin runs the CLI from npm: build the package, install it as npx would, and run it
+      - name: Package the CLI and run it installed
+        run: |
+          npm run build:cli
+          npm pack ./cli --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/installed" && cd "$RUNNER_TEMP/installed"
+          npm init -y > /dev/null
+          npm install "$RUNNER_TEMP"/web-agent-testers-*.tgz
+          npx web-agent-testers help | head -3
+          npx web-agent-testers personas
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/installed/node_modules/.bin/web-agent-testers" compile --check examples/traces/*.trace.json examples/todomvc/traces/*.trace.json
 
   # The example paths replay through this repository's own action, as in a user's workflow:
   # each job sums up its replay in a comment on the pull request. Every path replays on Chromium

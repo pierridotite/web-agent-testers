@@ -8,13 +8,13 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, devices } from "@playwright/test";
-import { accountField, accountVariables, accountsProblems, readAccounts } from "../plugins/web-agent-testers/scripts/accounts.ts";
-import { handle } from "../plugins/web-agent-testers/scripts/browser.ts";
-import { RunLog, secretIn } from "../plugins/web-agent-testers/scripts/runlog.ts";
+import { accountField, accountVariables, accountsProblems, readAccounts } from "../cli/src/accounts.ts";
+import { handle } from "../cli/src/browser.ts";
+import { RunLog, secretIn } from "../cli/src/runlog.ts";
 import { filesUnder, forms, maskColour } from "./leaks.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const OUT = mkdtempSync(join(tmpdir(), "wat-accounts-"));
 const RUNS = join(OUT, "runs", "nadia");
 // Sam's made-up account in demo-site/account.js. The password needs encoding in an address.

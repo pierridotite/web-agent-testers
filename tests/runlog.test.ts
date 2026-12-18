@@ -6,10 +6,10 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { lstatSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { RunLog } from "../plugins/web-agent-testers/scripts/runlog.ts";
+import { RunLog } from "../cli/src/runlog.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const OUT = mkdtempSync(join(tmpdir(), "wat-runlog-"));
 const RUNS = join(OUT, "runs", "nadia");
 // Made up, with a space and a slash so that an address would have to encode it

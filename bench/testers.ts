@@ -216,6 +216,12 @@ async function main(): Promise<void> {
   const pluginDir = join(out, ".plugin");
   rmSync(pluginDir, { recursive: true, force: true });
   cpSync(join(ROOT, "plugins/web-agent-testers"), pluginDir, { recursive: true });
+  // The bench runs this checkout's command line, not the version the plugin pins on npm
+  const local = `node ${JSON.stringify(join(ROOT, "cli/src/wat.ts"))}`;
+  for (const file of ["skills/test-site/SKILL.md", "agents/web-tester.md"]) {
+    const path = join(pluginDir, file);
+    writeFileSync(path, readFileSync(path, "utf8").replace(/npx --yes web-agent-testers@\d+\.\d+\.\d+/g, local));
+  }
   // wat finds Playwright here, as it would in a project that has it
   const env = { ...process.env, WAT_PLAYWRIGHT: createRequire(join(ROOT, "package.json")).resolve("playwright") };
   const date = new Date().toISOString().slice(0, 10);

@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { compileToPlaywright, type CompiledTest } from "../plugins/web-agent-testers/scripts/compile.ts";
-import { isParamRef, parseCheck } from "../plugins/web-agent-testers/scripts/trace.ts";
+import { compileToPlaywright, type CompiledTest } from "../cli/src/compile.ts";
+import { isParamRef, parseCheck } from "../cli/src/trace.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const PAGE = readFileSync(join(ROOT, "docs/trace.md"), "utf8");
@@ -35,7 +35,7 @@ function blocksOf(markdown: string): Block[] {
 
 /** The kinds a union type of trace.ts lists, so that a new kind fails this test until the page shows it. */
 function kindsOf(type: string): string[] {
-  const source = readFileSync(join(ROOT, "plugins/web-agent-testers/scripts/trace.ts"), "utf8");
+  const source = readFileSync(join(ROOT, "cli/src/trace.ts"), "utf8");
   const union = new RegExp(`^export type ${type} =\\n([\\s\\S]*?)\\n\\n`, "m").exec(source)?.[1] ?? "";
   return [...union.matchAll(/kind: "(\w+)"/g)].map((m) => m[1] as string);
 }

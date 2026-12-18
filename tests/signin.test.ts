@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { filesUnder, forms, maskColour } from "./leaks.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const OUT = mkdtempSync(join(tmpdir(), "wat-proof-"));
 // Outside the output folder: every code the command printed, to look for it in what wat wrote,
 // and a mark that the command failed once, as when the site has not sent the code yet

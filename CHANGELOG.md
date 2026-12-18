@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The command line is an npm package, `web-agent-testers` (source in `cli/`, built to JavaScript, no dependencies, published from GitHub Actions with provenance). The plugin now holds only its skill, its agent and a README, and runs the command line with `npx --yes web-agent-testers@<exact version>`, so that it can be listed in the Claude plugin directory.
+- `web-agent-testers/personas.json` in your project, when it is there, replaces the shipped personas.
+- The scripts moved from `plugins/web-agent-testers/scripts/` to `cli/src/`, and `personas.json` to `cli/`.
 - `npm run bench:testers -- <bug ids>` runs the plugin with no human on the demo shop with each seeded bug on, with the personas `bench/bugs.json` names for it, and scores the merged report: found or missed, false alarms, time and cost. A sample of 6 bugs is in `docs/benchmark.md`.
 - The baseline words of `bench/bugs.json` are narrower: a finding about the Subscribe button's label, a faint focus ring or a button that changes its text no longer counts as a known issue of the shop.
 

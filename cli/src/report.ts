@@ -15,10 +15,10 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rea
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileToPlaywright } from "./compile.ts";
+import { personasFile } from "./personas.ts";
 import { buildMap, layoutMap, lineSample, lineStyle, mapSvg, type SiteMap } from "./sitemap.ts";
 import type { Action, Check, Target, Text } from "./trace.ts";
 
-const PLUGIN = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PERSONA_ID = /^[a-z0-9-]+$/;
 const SCREENSHOT = /^\d+\.png$/;
 
@@ -298,7 +298,7 @@ interface KnownPersona {
 }
 
 function knownPersonas(): KnownPersona[] {
-  const list = readJson(join(PLUGIN, "personas.json"));
+  const list = readJson(personasFile());
   return Array.isArray(list) ? (list.filter((p) => isObject(p) && typeof p.id === "string") as unknown as KnownPersona[]) : [];
 }
 

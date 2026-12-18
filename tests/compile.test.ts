@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { devices } from "@playwright/test";
-import { sourceOf } from "../plugins/web-agent-testers/scripts/a11y.ts";
-import { compileToPlaywright, deviceEngine, hashInTest } from "../plugins/web-agent-testers/scripts/compile.ts";
-import { frameSelector, hashTrace, isKey, keyParts, parseTrace } from "../plugins/web-agent-testers/scripts/trace.ts";
+import { sourceOf } from "../cli/src/a11y.ts";
+import { compileToPlaywright, deviceEngine, hashInTest } from "../cli/src/compile.ts";
+import { frameSelector, hashTrace, isKey, keyParts, parseTrace } from "../cli/src/trace.ts";
 
 const examples = readdirSync("examples/traces").map((f) => JSON.parse(readFileSync(`examples/traces/${f}`, "utf8")));
 

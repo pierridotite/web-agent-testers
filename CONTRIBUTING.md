@@ -21,7 +21,7 @@ made-up ones listed in the `demo` job of `.github/workflows/ci.yml` before `npm 
 (the demo shop's accounts, and the command that reads its one-time codes).
 
 On Linux, WebKit and Firefox need system libraries: `sudo npx playwright install-deps webkit firefox`
-installs them. `node plugins/web-agent-testers/scripts/wat.ts setup --check` starts the engines
+installs them. `node cli/src/wat.ts setup --check` starts the engines
 that `wat setup` installs and says what is missing. [docs/browsers.md](docs/browsers.md) says
 what differs between the engines, and how to replay on one: `npm run replay -- --project webkit`.
 
@@ -31,14 +31,14 @@ gives the address of its gh-pages build, served as the `todomvc` job of the CI d
 ## Rules of the code
 
 - The compiler is pure: the same trace gives the same bytes. Change `examples/traces/` and
-  run `node plugins/web-agent-testers/scripts/wat.ts compile examples/traces/*.trace.json`.
+  run `node cli/src/wat.ts compile examples/traces/*.trace.json`.
 - Keep the plugin free of dependencies other than Playwright.
 - The trace format is ECR's `ecr.trace/0`, with the vocabulary in
   [docs/trace.md](docs/trace.md). A new action or check is a format change: add it to that
   page with the code it compiles to (`tests/docs.test.ts` fails until it is there), and
   describe it in the pull request so it can be proposed to
   [explore-compile-replay](https://github.com/pierridotite/explore-compile-replay) too.
-- Personas live in `plugins/web-agent-testers/personas.json`. A new one needs a reason a
+- Personas live in `cli/personas.json`. A new one needs a reason a
   real person would use the site differently (device, browser, language, setting, habit).
   `wat personas` checks them.
 - A claim in the README or in `docs/runs/` needs proof in the repo: a trace, a test, a

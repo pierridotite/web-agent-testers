@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readRun, writeReport } from "../plugins/web-agent-testers/scripts/report.ts";
-import { buildMap, CARD_H, CARD_W, layoutMap, screenKey, type SiteMap } from "../plugins/web-agent-testers/scripts/sitemap.ts";
+import { readRun, writeReport } from "../cli/src/report.ts";
+import { buildMap, CARD_H, CARD_W, layoutMap, screenKey, type SiteMap } from "../cli/src/sitemap.ts";
 
 const FIXTURE = join(import.meta.dirname, "fixtures", "run");
 

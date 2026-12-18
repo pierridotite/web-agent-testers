@@ -7,10 +7,10 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AXE_VERSION, axeLines, type AxeRule } from "../plugins/web-agent-testers/scripts/axe.ts";
+import { AXE_VERSION, axeLines, type AxeRule } from "../cli/src/axe.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const OUT = mkdtempSync(join(tmpdir(), "wat-axe-"));
 const EMPTY_HOME = mkdtempSync(join(tmpdir(), "wat-axe-home-"));
 const FAKE_HOME = mkdtempSync(join(tmpdir(), "wat-axe-fake-"));

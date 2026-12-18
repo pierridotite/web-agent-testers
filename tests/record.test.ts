@@ -7,11 +7,11 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, webkit } from "@playwright/test";
-import { Recorder, loadPlaywright } from "../plugins/web-agent-testers/scripts/browser.ts";
-import { listElements } from "../plugins/web-agent-testers/scripts/page.js";
+import { Recorder, loadPlaywright } from "../cli/src/browser.ts";
+import { listElements } from "../cli/src/page.js";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const CLI = join(ROOT, "node_modules/@playwright/test/cli.js");
 const OUT = mkdtempSync(join(tmpdir(), "wat-test-"));
 // The shop runs in its own process: execFileSync blocks this one while a command runs.

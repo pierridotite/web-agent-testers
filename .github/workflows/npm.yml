@@ -1,0 +1,54 @@
+name: npm
+
+# Publishes the CLI (cli/) to npm when its version is not there yet. The Claude Code plugin
+# runs it with npx at the exact version of cli/package.json, so a new version must be on npm
+# before the plugin names it. Provenance links each version to the commit and run that built it.
+on:
+  push:
+    branches: [main]
+    paths: [cli/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Is this version on npm yet
+        id: check
+        run: |
+          version=$(node -p 'require("./cli/package.json").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "web-agent-testers@$version" version > /dev/null 2>&1; then
+            echo "web-agent-testers@$version is already on npm" >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.publish == 'true'
+        run: npm ci
+      - if: steps.check.outputs.publish == 'true'
+        run: npm run check:cli
+      - name: Publish
+        if: steps.check.outputs.publish == 'true'
+        working-directory: cli
+        # NPM_TOKEN for the first version; once the package exists, npm's trusted publishing
+        # for this workflow can replace it (then delete the secret)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm publish --provenance --access public
+          echo "Published web-agent-testers@${{ steps.check.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"

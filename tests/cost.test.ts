@@ -6,9 +6,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { costReport, findSession, formatCost, priceOf, tokensOf } from "../plugins/web-agent-testers/scripts/cost.ts";
+import { costReport, findSession, formatCost, priceOf, tokensOf } from "../cli/src/cost.ts";
 
-const WAT = join(import.meta.dirname, "..", "plugins", "web-agent-testers", "scripts", "wat.ts");
+const WAT = join(import.meta.dirname, "..", "cli", "src", "wat.ts");
 const T0 = Date.parse("2026-01-05T10:00:00.000Z");
 const at = (s: number) => new Date(T0 + s * 1000).toISOString();
 

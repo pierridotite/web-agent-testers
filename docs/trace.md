@@ -8,7 +8,7 @@ format (`ecr.trace/0`) with this plugin's vocabulary (adapter `web-playwright`).
 model.
 
 This page lists every target, action and check a trace can hold: its JSON, an example, and
-the code the compiler writes for it. [`trace.ts`](../plugins/web-agent-testers/scripts/trace.ts)
+the code the compiler writes for it. [`trace.ts`](../cli/src/trace.ts)
 refuses anything else, and says where and why. [`tests/docs.test.ts`](../tests/docs.test.ts)
 compiles every example of this page and checks that it gives the code shown under it.
 

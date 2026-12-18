@@ -8,10 +8,10 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compileToPlaywright } from "../plugins/web-agent-testers/scripts/compile.ts";
+import { compileToPlaywright } from "../cli/src/compile.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const CLI = join(ROOT, "node_modules/@playwright/test/cli.js");
 const OUT = mkdtempSync(join(tmpdir(), "wat-contrast-"));
 let server: ChildProcess;

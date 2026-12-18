@@ -15,7 +15,7 @@ import { chromium, devices, type Browser, type Page } from "@playwright/test";
 import { serveDemo } from "./serve-demo.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const OUT = mkdtempSync(join(tmpdir(), "wat-bugs-"));
 
 interface Bug {
@@ -204,7 +204,7 @@ async function shows(id: string, flag: boolean, setting: Setting): Promise<boole
 }
 
 test("the catalogue lists 20 bugs or more, each with what a tester needs to find it", () => {
-  const personas = new Set((JSON.parse(readFileSync(join(ROOT, "plugins/web-agent-testers/personas.json"), "utf8")) as { id: string }[]).map((p) => p.id));
+  const personas = new Set((JSON.parse(readFileSync(join(ROOT, "cli/personas.json"), "utf8")) as { id: string }[]).map((p) => p.id));
   assert.ok(catalogue.bugs.length >= 20, `${catalogue.bugs.length} bugs`);
   const ids = new Set<string>();
   for (const bug of [...catalogue.bugs, ...catalogue.baseline]) {

@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const WAT = join(import.meta.dirname, "../plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(import.meta.dirname, "../cli/src/wat.ts");
 const OUT = mkdtempSync(join(tmpdir(), "wat-report-log-"));
 let server: ChildProcess;
 let url = "";

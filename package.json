@@ -1,6 +1,6 @@
 {
   "name": "web-agent-testers",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "AI testers that use your website like real people, on desktop and phone, from your own Claude Code. Every path becomes a Playwright test.",
   "license": "MIT",
@@ -16,7 +16,9 @@
     "flaky": "node tests/flaky.ts",
     "bench:replay": "node bench/replay.ts",
     "bench:testers": "node bench/testers.ts",
-    "check": "npm run typecheck && npm test && node plugins/web-agent-testers/scripts/wat.ts compile --check examples/traces/*.trace.json examples/todomvc/traces/*.trace.json examples/vitepress/traces/*.trace.json examples/excalidraw/traces/*.trace.json"
+    "check": "npm run typecheck && npm test && node cli/src/wat.ts compile --check examples/traces/*.trace.json examples/todomvc/traces/*.trace.json examples/vitepress/traces/*.trace.json examples/excalidraw/traces/*.trace.json",
+    "build:cli": "tsc -p cli/tsconfig.json",
+    "check:cli": "npm run build:cli && node --test tests/plugin.test.ts && node cli/dist/wat.js compile --check examples/traces/*.trace.json"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

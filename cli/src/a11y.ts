@@ -563,10 +563,17 @@ export async function motion(el: Element, wholePage: boolean): Promise<Measure> 
  * test carries it. Read from the file, so that the test gets the typed, commented code.
  */
 export function sourceOf(name: "Measure" | "targetSize" | "accessibleName" | "textContrast" | "zoomLayout" | "motion"): string {
-  const text = readFileSync(fileURLToPath(import.meta.url), "utf8");
+  // The typed source: next to this file when run from the repository, in ../src when run compiled from npm
+  const text = readFileSync(typedSource(import.meta.url, "a11y.ts"), "utf8");
   const start = text.search(new RegExp(`^export (?:async function|function|interface) ${name}\\b`, "m"));
   const comment = text.lastIndexOf("\n/**", start) + 1;
   const end = text.indexOf("\n}\n", start) + 2;
   if (start < 0 || comment <= 0 || end < start) throw new Error(`a11y.ts has no declaration ${name}`);
   return text.slice(comment, end).replace(/^export /m, "");
+}
+
+/** The TypeScript source of a module of the CLI, whether it runs from src (repository) or dist (npm). */
+export function typedSource(moduleUrl: string, file: string): string {
+  const here = fileURLToPath(moduleUrl);
+  return here.endsWith(".ts") ? here : fileURLToPath(new URL(`../src/${file}`, moduleUrl));
 }

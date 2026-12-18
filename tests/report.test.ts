@@ -7,10 +7,10 @@ import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
-import { describeCheck, writeReport } from "../plugins/web-agent-testers/scripts/report.ts";
+import { describeCheck, writeReport } from "../cli/src/report.ts";
 
 const FIXTURE = join(import.meta.dirname, "fixtures", "run");
-const WAT = join(import.meta.dirname, "../plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(import.meta.dirname, "../cli/src/wat.ts");
 const PERSONAS = ["nadia", "tom", "arjun"];
 
 /** A copy of the fixture run, changed by `change`, so that the report is written outside the repository. */

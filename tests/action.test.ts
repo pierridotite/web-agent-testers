@@ -12,7 +12,7 @@ import { basename, delimiter, join } from "node:path";
 import { devices } from "@playwright/test";
 import { deviceOf, engineOf, isPhone, parseBrowsers, PLAYWRIGHT_VERSION, projectsFor, specFiles } from "../action/setup.ts";
 import { summarize } from "../action/summary.ts";
-import { compileToPlaywright } from "../plugins/web-agent-testers/scripts/compile.ts";
+import { compileToPlaywright } from "../cli/src/compile.ts";
 import { serveDemo } from "./serve-demo.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -251,7 +251,7 @@ test("docs/github-action.md: the inputs and outputs action.yml declares, and the
   assert.equal(sample.replace(/^> ?/gm, "").trim(), summarize(report, { tests: "examples/tests", baseUrl: "http://127.0.0.1:4173" }).markdown.trim());
 
   // The Playwright the action installs is the plugin's, and the page names it
-  const wat = readFileSync(join(ROOT, "plugins/web-agent-testers/scripts/wat.ts"), "utf8");
+  const wat = readFileSync(join(ROOT, "cli/src/wat.ts"), "utf8");
   assert.ok(wat.includes(`const PLAYWRIGHT_VERSION = "${PLAYWRIGHT_VERSION}";`), "action/setup.ts and wat.ts install the same Playwright");
   const prose = doc.replace(/\s+/g, " ");
   assert.ok(prose.includes(`installs version ${PLAYWRIGHT_VERSION}, the one the plugin uses`));

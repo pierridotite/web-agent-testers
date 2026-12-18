@@ -12,7 +12,7 @@ one Playwright test per path you took.
 The command you use (below written `wat`):
 
 ```
-node "${CLAUDE_PLUGIN_ROOT}/scripts/wat.ts" <command> --as <persona>
+npx --yes web-agent-testers@0.2.1 <command> --as <persona>
 ```
 
 Always write the full command, always with `--as <your persona id>`: other testers run

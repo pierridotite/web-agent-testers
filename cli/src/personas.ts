@@ -2,8 +2,20 @@
  * The personas a tester can play (personas.json), and the checks that refuse a bad one with
  * what to fix, before a browser starts.
  */
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { deviceEngine } from "./compile.ts";
 import { isBrowser, type Browser } from "./trace.ts";
+
+/**
+ * The personas file: web-agent-testers/personas.json in the project when there is one (the
+ * user's own personas), else the one shipped with the command line.
+ */
+export function personasFile(): string {
+  const own = resolve(process.env.WAT_OUT ?? "web-agent-testers", "personas.json");
+  return existsSync(own) ? own : fileURLToPath(new URL("../personas.json", import.meta.url));
+}
 
 export interface Persona {
   id: string;

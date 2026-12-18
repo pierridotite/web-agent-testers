@@ -60,13 +60,13 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ACCOUNTS_EXAMPLE, CODE_EXAMPLE, accountField, accountVariables, readAccounts, type Accounts } from "./accounts.ts";
+import { typedSource } from "./a11y.ts";
 import { compileToPlaywright, hashInTest } from "./compile.ts";
-import { engineOf, personaError, type Devices, type Persona } from "./personas.ts";
+import { engineOf, personaError, personasFile, type Devices, type Persona } from "./personas.ts";
 import type { SavedSignIn } from "./browser.ts";
 import type { Browser } from "./trace.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const PLUGIN = resolve(HERE, "..");
 const HOME = process.env.WAT_HOME ?? join(homedir(), ".web-agent-testers");
 const OUT = resolve(process.env.WAT_OUT ?? "web-agent-testers");
 const RUN = join(OUT, "run");
@@ -98,8 +98,8 @@ function parse(argv: string[]): { words: string[]; flags: Record<string, string 
 }
 
 function personas(): Persona[] {
-  const list = JSON.parse(readFileSync(join(PLUGIN, "personas.json"), "utf8")) as unknown;
-  if (!Array.isArray(list)) die(`${join(PLUGIN, "personas.json")} is a list of personas: [{ "id": ..., "device": ... }]`);
+  const list = JSON.parse(readFileSync(personasFile(), "utf8")) as unknown;
+  if (!Array.isArray(list)) die(`${personasFile()} is a list of personas: [{ "id": ..., "device": ... }]`);
   return list as Persona[];
 }
 
@@ -327,7 +327,7 @@ async function start(words: string[], flags: Record<string, string | true>): Pro
     ...(signIn ? { signIn: signIn.file } : {}),
   };
   const log = join(RUN, `${as}.log`);
-  const child = spawn(process.execPath, [join(HERE, "wat.ts"), "serve", JSON.stringify(settings)], {
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve", JSON.stringify(settings)], {
     detached: true,
     stdio: ["ignore", openSync(log, "w"), openSync(log, "a")],
     env: process.env,
@@ -645,7 +645,7 @@ async function main(): Promise<void> {
           console.log(`${p.id.padEnd(8)} ${p.device.padEnd(18)} ${engineOf(p).padEnd(8)} ${p.locale ?? ""}  ${p.profile}\n${" ".repeat(9)}goal: ${p.goal}`);
         }
       }
-      if (bad) die(`${bad} persona(s) to fix in ${join(PLUGIN, "personas.json")}; the others can be used`);
+      if (bad) die(`${bad} persona(s) to fix in ${personasFile()}; the others can be used`);
       return;
     }
     case "accounts":
@@ -706,7 +706,7 @@ async function main(): Promise<void> {
     case "save-signin":
       return page(cmd, words, flags);
     default: {
-      const doc = readFileSync(fileURLToPath(import.meta.url), "utf8").split("*/")[0] ?? "";
+      const doc = readFileSync(typedSource(import.meta.url, "wat.ts"), "utf8").split("*/")[0] ?? "";
       console.log(doc.replace(/^#!.*\n\/\*\*\n/, "").replace(/^ \* ?/gm, ""));
       if (cmd && cmd !== "help") process.exit(2);
     }

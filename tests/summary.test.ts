@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { compileToPlaywright } from "../plugins/web-agent-testers/scripts/compile.ts";
+import { compileToPlaywright } from "../cli/src/compile.ts";
 import { describeLocator, knownBugsIn, plainReason, summarize } from "../action/summary.ts";
 
 const report = (name: string) => JSON.parse(readFileSync(`tests/fixtures/${name}.json`, "utf8"));

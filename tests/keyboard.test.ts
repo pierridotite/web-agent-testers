@@ -8,10 +8,10 @@ import { existsSync, mkdtempSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, firefox, webkit, type Page } from "@playwright/test";
-import { focusSeen } from "../plugins/web-agent-testers/scripts/browser.ts";
+import { focusSeen } from "../cli/src/browser.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const CLI = join(ROOT, "node_modules/@playwright/test/cli.js");
 const OUT = mkdtempSync(join(tmpdir(), "wat-keyboard-"));
 let server: ChildProcess;

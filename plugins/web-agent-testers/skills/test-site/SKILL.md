@@ -13,10 +13,15 @@ start the testers, then merge what they found.
 The command every tester uses is:
 
 ```
-node "${CLAUDE_PLUGIN_ROOT}/scripts/wat.ts" <command>
+npx --yes web-agent-testers@0.2.1 <command>
 ```
 
 Below it is written `wat`. Always write the full command above when you run it.
+
+It runs the `web-agent-testers` package from npm, at this exact version: the first call
+downloads it (it has no dependencies), later calls use npm's cache. Its source is the `cli`
+folder of https://github.com/pierridotite/web-agent-testers. It needs Node 22.18 or later.
+If the user wants to read the package before it runs, give them that link.
 
 ## 1. The site
 
@@ -88,7 +93,7 @@ so that they run at the same time. Give each one exactly this, filled in:
 Site: <url>
 Persona: <id>
 What the user wants checked: <the user's words, or "the main path of the site">
-The wat command: node "${CLAUDE_PLUGIN_ROOT}/scripts/wat.ts"
+The wat command: npx --yes web-agent-testers@0.2.1
 ```
 
 Each tester writes `web-agent-testers/runs/<persona>/report.md`, one trace per path in
@@ -122,18 +127,19 @@ Then give the user a short summary: the three most important problems, the path 
 
 ## 6. Replay with no model
 
-The tests are plain Playwright tests. In the user's project:
+The tests are plain Playwright tests. In the user's project, with the Playwright version
+that `wat` uses:
 
 ```
-npm install -D @playwright/test && npx playwright install
-BASE_URL=<url> npx playwright test web-agent-testers/tests
+npm install -D @playwright/test@1.63.0 && npx playwright@1.63.0 install
+BASE_URL=<url> npx playwright@1.63.0 test web-agent-testers/tests
 ```
 
 A test fails when the site no longer behaves as the persona saw it. A check recorded as a
 bug does not fail the test: it shows as a "known bug" annotation while the bug is there,
 and as "bug fixed" once it is gone. Values the tester typed from the environment
 (`--param`, `--secret`, `--account`) must be set again at replay, for example
-`EMAIL=... npx playwright test`; a code field's variable holds its command there too. In
+`EMAIL=... npx playwright@1.63.0 test`; a code field's variable holds its command there too. In
 CI, give them as the CI's secrets. Playwright's HTML report and trace show what a test
 types: for tests that type secrets, keep them private, or replay with `--trace off` and the
 `list` reporter.

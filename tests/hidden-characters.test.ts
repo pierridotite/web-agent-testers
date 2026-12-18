@@ -15,7 +15,7 @@ import { serveDemo } from "./serve-demo.ts";
 
 const run = promisify(execFile);
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const CLI = join(ROOT, "node_modules/@playwright/test/cli.js");
 const OUT = mkdtempSync(join(tmpdir(), "wat-texts-"));
 let server: Server;

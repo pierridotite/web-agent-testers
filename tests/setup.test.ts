@@ -5,10 +5,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cannotStart, type Host } from "../plugins/web-agent-testers/scripts/browser.ts";
+import { cannotStart, type Host } from "../cli/src/browser.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const SAFARI = ["paul: Desktop Safari", "tom: iPhone SE", "lena: iPhone 15 Pro Max"];
 const linux: Host = { platform: "linux", node: "/usr/bin/node", cli: "/home/me/.web-agent-testers/node_modules/playwright/cli.js", root: false };
 const INSTALL_DEPS = 'sudo "/usr/bin/node" "/home/me/.web-agent-testers/node_modules/playwright/cli.js" install-deps webkit';

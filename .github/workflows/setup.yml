@@ -28,7 +28,7 @@ jobs:
         shell: bash
         # On Linux, WebKit or Firefox may miss system libraries: the next step runs the command wat printed
         continue-on-error: ${{ runner.os == 'Linux' }}
-        run: node plugins/web-agent-testers/scripts/wat.ts setup 2>&1 | tee "$RUNNER_TEMP/setup.log"
+        run: node cli/src/wat.ts setup 2>&1 | tee "$RUNNER_TEMP/setup.log"
         env:
           WAT_HOME: ${{ runner.temp }}/wat-home
       - name: Run the install-deps command that wat printed
@@ -39,6 +39,6 @@ jobs:
           cat "$RUNNER_TEMP/install-deps.sh"
           bash -e "$RUNNER_TEMP/install-deps.sh"
       - name: wat setup --check (the three engines start)
-        run: node plugins/web-agent-testers/scripts/wat.ts setup --check
+        run: node cli/src/wat.ts setup --check
         env:
           WAT_HOME: ${{ runner.temp }}/wat-home

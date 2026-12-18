@@ -11,7 +11,7 @@ import { join, resolve, sep } from "node:path";
 import { filesUnder, forms, maskColour } from "./leaks.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const OUT = mkdtempSync(join(tmpdir(), "wat-signin-"));
 const SAVED = join(OUT, "signin", "nadia.json");
 // Sam's made-up account in demo-site/account.js, typed with --secret. There is no accounts.json

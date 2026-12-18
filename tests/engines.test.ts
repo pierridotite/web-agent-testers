@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { chromium, devices, webkit, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { fillProblem, keyInsideProblem, takes } from "../plugins/web-agent-testers/scripts/browser.ts";
-import { listElements } from "../plugins/web-agent-testers/scripts/page.js";
+import { fillProblem, keyInsideProblem, takes } from "../cli/src/browser.ts";
+import { listElements } from "../cli/src/page.js";
 import { serveDemo } from "./serve-demo.ts";
 
 const DESKTOP = { viewport: { width: 1280, height: 720 } };

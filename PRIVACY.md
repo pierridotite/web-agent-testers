@@ -2,8 +2,9 @@
 
 web-agent-testers collects no data. There is no server, no analytics and no account.
 
-- The plugin is a skill, an agent and a script that run in your own Claude Code, on your
-  machine. The testers are Claude Code agents: what they read (screenshots, page text)
+- The plugin is a skill and an agent that run in your own Claude Code, on your machine.
+  They run the `web-agent-testers` command line, which npx downloads from npm at the exact
+  version the plugin names (its source is the `cli` folder of this repository). The testers are Claude Code agents: what they read (screenshots, page text)
   goes to Anthropic under your own Claude login and Anthropic's terms, like anything else
   you do in Claude Code.
 - The browsers run headless on your machine. Screenshots, run logs, traces, tests and

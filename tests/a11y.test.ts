@@ -8,12 +8,12 @@ import { existsSync, mkdtempSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, firefox, webkit, type Page } from "@playwright/test";
-import { accessibleName, motion, sourceOf, targetSize, textContrast, zoomLayout, type Measure } from "../plugins/web-agent-testers/scripts/a11y.ts";
-import { Recorder, loadPlaywright } from "../plugins/web-agent-testers/scripts/browser.ts";
-import { readRun, writeReport } from "../plugins/web-agent-testers/scripts/report.ts";
+import { accessibleName, motion, sourceOf, targetSize, textContrast, zoomLayout, type Measure } from "../cli/src/a11y.ts";
+import { Recorder, loadPlaywright } from "../cli/src/browser.ts";
+import { readRun, writeReport } from "../cli/src/report.ts";
 
 const ROOT = join(import.meta.dirname, "..");
-const WAT = join(ROOT, "plugins/web-agent-testers/scripts/wat.ts");
+const WAT = join(ROOT, "cli/src/wat.ts");
 const CLI = join(ROOT, "node_modules/@playwright/test/cli.js");
 const OUT = mkdtempSync(join(tmpdir(), "wat-a11y-"));
 let server: ChildProcess;
