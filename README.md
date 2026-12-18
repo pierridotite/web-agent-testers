@@ -15,6 +15,8 @@
 
 **[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
 
+<sub>Part of the agent testers built on ECR: [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) · **web-agent-testers** · [Explore-Compile-Replay](https://github.com/pierridotite/explore-compile-replay) · [home page](https://pierridotite.github.io/explore-compile-replay/)</sub>
+
 <a href="https://www.linkedin.com/in/pierre-raffalli/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/linkedin-follow-dark.svg"><img src="assets/linkedin-follow-light.svg" alt="Follow Pierre Raffalli on LinkedIn" width="160" height="54"></picture></a>
 <a href="https://doi.org/10.5281/zenodo.24565285"><img src="https://img.shields.io/badge/Read_the_paper-Zenodo-18181B?style=for-the-badge" alt="Read the ECR paper"></a>
 
