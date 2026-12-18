@@ -1,0 +1,101 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-help-keyboard-shortcuts",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/008.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Help ?"
+        }
+      },
+      "checkpoints": [],
+      "intent": "find keyboard shortcuts",
+      "evidence": {
+        "screen": "runs/nadia/009.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Help",
+          "nth": 1
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Keyboard shortcuts"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/010.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "Escape"
+      },
+      "checkpoints": [
+        {
+          "id": "s4-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Keyboard shortcuts"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/011.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8105"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-18T19:28:27.769Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

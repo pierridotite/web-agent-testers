@@ -1,0 +1,129 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-library-fr",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "main-menu-trigger"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "testId": "main-menu-trigger"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "ouvrir le menu principal pour changer la langue",
+      "evidence": {
+        "screen": "runs/amelie/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "select",
+        "target": {
+          "role": "combobox",
+          "name": "Choisir une langue"
+        },
+        "option": "Français"
+      },
+      "checkpoints": [],
+      "intent": "choisir le français",
+      "evidence": {
+        "screen": "runs/amelie/005.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "Escape"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/006.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Bibliothèque"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "tab",
+              "nth": 0
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s5-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Aucun élément n'a encore été ajouté ..."
+            }
+          }
+        }
+      ],
+      "intent": "ouvrir la bibliothèque",
+      "evidence": {
+        "screen": "runs/amelie/007.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8105"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-18T19:28:24.742Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

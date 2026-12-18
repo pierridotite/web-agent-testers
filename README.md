@@ -198,6 +198,13 @@ report, three held when checked again by hand and three were false alarms
 ([docs/runs/vitepress.md](docs/runs/vitepress.md)). Their four paths replay in CI against
 the same build.
 
+On [Excalidraw](https://github.com/excalidraw/excalidraw), built from its repository at a
+pinned commit, three personas found that on a phone in French the shape buttons still say
+"Diamond" and the "Generate" heading stays in English, in every language. Both are fixed in
+[excalidraw/excalidraw#13112](https://github.com/excalidraw/excalidraw/pull/13112), opened
+from this run. Their six paths replayed 120 of 120 times with no model, and replay in CI
+against the same build ([docs/runs/excalidraw.md](docs/runs/excalidraw.md)).
+
 On [TodoMVC](https://github.com/tastejs/todomvc) (React), the to-do app web frameworks use
 to compare themselves, three personas recorded four paths and found that the checkbox of
 every to-do has no accessible name, that "Clear completed" is 19 px high, and that on a

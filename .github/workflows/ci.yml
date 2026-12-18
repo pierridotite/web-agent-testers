@@ -140,3 +140,27 @@ jobs:
           tests: examples/vitepress/tests
           browsers: chromium, webkit, firefox
           artifact-name: replay-vitepress
+
+  excalidraw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # With npm ci: the action uses the project's own @playwright/test
+      - run: npm ci
+      - name: Build and serve Excalidraw (pinned commit)
+        run: bash examples/excalidraw/serve.sh "$RUNNER_TEMP/excalidraw"
+      - name: Replay the six Excalidraw paths on Chromium (no model)
+        uses: ./
+        with:
+          base-url: http://127.0.0.1:8105
+          tests: examples/excalidraw/tests
+          browsers: chromium
+          artifact-name: replay-excalidraw

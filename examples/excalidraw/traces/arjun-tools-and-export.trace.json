@@ -1,0 +1,155 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-tools-and-export",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "testId": "main-menu-trigger"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "toolbar-rectangle"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "testId": "toolbar-rectangle",
+              "nth": 1
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/arjun/004.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "toolbar-text"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "testId": "toolbar-text"
+            }
+          }
+        }
+      ],
+      "intent": "text tool",
+      "evidence": {
+        "screen": "runs/arjun/006.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "main-menu-trigger"
+        }
+      },
+      "checkpoints": [],
+      "intent": "open the menu",
+      "evidence": {
+        "screen": "runs/arjun/008.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "image-export-button"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "radio",
+              "nth": 2
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "export image",
+      "evidence": {
+        "screen": "runs/arjun/009.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [],
+      "intent": "close",
+      "evidence": {
+        "screen": "runs/arjun/013.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8105"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-18T19:28:25.141Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

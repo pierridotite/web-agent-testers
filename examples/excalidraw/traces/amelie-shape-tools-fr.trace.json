@@ -1,0 +1,127 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-shape-tools-fr",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/009.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "toolbar-rectangle"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Diamond"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "choisir l'outil rectangle",
+      "evidence": {
+        "screen": "runs/amelie/010.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "dropdown-menu-button"
+        }
+      },
+      "checkpoints": [],
+      "intent": "voir les autres outils",
+      "evidence": {
+        "screen": "runs/amelie/011.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "Escape"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/012.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Trait",
+          "nth": 1
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "testId": "strokeWidth-thin"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s5-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Largeur du contour"
+            }
+          }
+        }
+      ],
+      "intent": "ouvrir les propriétés de forme",
+      "evidence": {
+        "screen": "runs/amelie/013.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8105"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-18T19:28:50.903Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

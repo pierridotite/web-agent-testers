@@ -1,0 +1,134 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-menu-dark-background",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "testId": "main-menu-trigger"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "main-menu-trigger"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Preferences"
+            }
+          }
+        }
+      ],
+      "intent": "open the main menu",
+      "evidence": {
+        "screen": "runs/nadia/003.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "radio",
+          "name": "Dark mode - Shift+Alt+D"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Canvas background"
+            }
+          }
+        }
+      ],
+      "intent": "dark mode",
+      "evidence": {
+        "screen": "runs/nadia/005.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "color-top-pick-#f5faff"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Canvas background"
+            }
+          }
+        },
+        {
+          "id": "s4-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "testId": "color-top-pick-#f5faff"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "try a different canvas background",
+      "evidence": {
+        "screen": "runs/nadia/006.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8105"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-18T19:28:17.319Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-clear-canvas",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/016.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "main-menu-trigger"
+        }
+      },
+      "checkpoints": [],
+      "intent": "open menu to clear canvas",
+      "evidence": {
+        "screen": "runs/arjun/017.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "collab-button"
+        }
+      },
+      "checkpoints": [],
+      "intent": "reset the canvas",
+      "evidence": {
+        "screen": "runs/arjun/018.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Close"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/019.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "main-menu-trigger"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/020.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "testId": "clear-canvas-button"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s6-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Confirm"
+            }
+          }
+        }
+      ],
+      "intent": "clear the canvas",
+      "evidence": {
+        "screen": "runs/arjun/021.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Confirm"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s7-notVisible-1",
+          "check": {
+            "kind": "notVisible",
+            "target": {
+              "text": "Clear canvas"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/arjun/024.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8105"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-18T19:28:44.592Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}
