@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome. Big pieces of work are tracked as issues labelled
+Issues and pull requests are welcome. [docs/scope.md](docs/scope.md) says what the project does not do; report a vulnerability privately ([SECURITY.md](SECURITY.md)). Big pieces of work are tracked as issues labelled
 `roadmap`, grouped in milestones and listed in the
 [roadmap to 1.0](https://github.com/pierridotite/web-agent-testers/issues/13): pick one,
 say so in the issue, and open draft pull requests early.
