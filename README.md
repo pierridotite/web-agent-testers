@@ -260,6 +260,8 @@ Firefox too. CI replays every example path the same way, 20 times, on each push 
 | 20 | 360 | 0 | [flaky-20.txt](docs/replays/flaky-20.txt) |
 | 100 | 1,800 | 0 | [flaky-100.txt](docs/replays/flaky-100.txt) |
 
+Every CI run since 9 December, side by side: about 39,000 replays of these paths with no model, 1 failed (a Firefox replay that passed on the next 59), and 3 jobs stopped before any test because the runner could not install the browsers. One run of the testers has had its cost measured; agent runs have not been repeated yet. [The reliability ledger](docs/reliability.md).
+
 <details>
 <summary>How it was measured</summary>
 
