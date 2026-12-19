@@ -13,7 +13,7 @@
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-orange)
 [![Paper](https://img.shields.io/badge/paper-Explore--Compile--Replay-18181B)](https://doi.org/10.5281/zenodo.24565285)
 
-**[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
+**[Docs](docs/index.md)** · **[Real run](docs/runs/todomvc-react.md)** · **[Example test](examples/todomvc/tests/nadia-plan-the-week.spec.ts)** · **[Personas](plugins/web-agent-testers/personas.json)** · **[Privacy](PRIVACY.md)** · **[Security](docs/security.md)** · **[Contributing](CONTRIBUTING.md)**
 
 <sub>Part of the agent testers built on ECR: [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) · **web-agent-testers** · [Explore-Compile-Replay](https://github.com/pierridotite/explore-compile-replay) · [home page](https://pierridotite.github.io/explore-compile-replay/)</sub>
 
@@ -131,6 +131,10 @@ persona on another engine; Firefox runs desktop devices only. `wat personas` che
 persona and shows its engine.
 
 </details>
+
+## How it works
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg"><img src="assets/how-it-works-light.svg" alt="Three steps. Explore, with a model, on your machine: a URL goes to the test-site skill in your Claude Code, which starts one web-tester agent per persona, here nadia on Desktop Chrome, tom on an iPhone SE and arjun on a Galaxy S24, each with its own browser that it drives through wat. Compile, with no model: each path becomes an ECR trace, such as nadia-buy-assam.trace.json, and the compiler turns it into a Playwright test, nadia-buy-assam.spec.ts. Replay, in CI with no model: npx playwright test replays the tests; checks pass or fail, and known bugs are reported, not failed." width="420"></picture></p>
 
 ## Every path becomes a test
 
@@ -299,7 +303,8 @@ machine shared with other jobs: 486 s for the 360 replays.
 ## Contributing
 
 Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). `npm run check`
-runs everything offline, `npm run replay` replays the demo paths.
+runs everything offline, `npm run replay` replays the demo paths. The [docs](docs/index.md)
+are markdown pages in `docs/`, also built into a site with Jekyll.
 
 ## Credits
 
