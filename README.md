@@ -207,7 +207,8 @@ against the same build ([docs/runs/excalidraw.md](docs/runs/excalidraw.md)).
 
 On the [reveal.js](https://github.com/hakimel/reveal.js) demo deck, served as it is from its
 repository at a pinned commit, three personas found that on a phone a link to a slide opens the
-first slide and the address loses its slide. Their ten paths replayed 200 of 200 times with no
+first slide and the address loses its slide, now reported with a fix in
+[hakimel/reveal.js#3986](https://github.com/hakimel/reveal.js/pull/3986). Their ten paths replayed 200 of 200 times with no
 model, and replay in CI ([docs/runs/reveal.md](docs/runs/reveal.md)).
 
 On [TodoMVC](https://github.com/tastejs/todomvc) (React), the to-do app web frameworks use

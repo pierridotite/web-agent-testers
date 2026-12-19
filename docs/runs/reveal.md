@@ -27,7 +27,7 @@ another site were not reachable from the test network.
 
 | | Problem, as reported | Persona | Verdict |
 |---|---|---|---|
-| 1 | A link to a slide lands on the wrong slide on a phone | arjun | true, and worse than reported: see below |
+| 1 | A link to a slide lands on the wrong slide on a phone | arjun | true, and worse than reported: reported upstream with a fix |
 | 2 | No on-screen arrows on a phone | amelie | by design: below 435 px the deck turns into a page that scrolls |
 | 3 | After switching to the White theme, the text is dark on a dark page | arjun | only on a phone, and the theme links are a hack of the demo deck itself |
 | 4 | The search box has only a placeholder, the logo link has no name once its image fails | nadia, arjun | not checked again by hand |
@@ -39,7 +39,9 @@ another site were not reachable from the test network.
    scroll view while it starts, and that writes the first slide to the address before the
    address is read. `demo.html#/3` opens slide 1 and the address becomes `demo.html`
    ([screenshot of `demo.html#/transitions`](reveal/pixel7-link-to-a-slide-opens-slide-1.png)); the same link opens slide 3
-   on a desktop. Changing the address after the deck has loaded works. Landing one slide early
+   on a desktop. Changing the address after the deck has loaded works. Reported as
+   [hakimel/reveal.js#3985](https://github.com/hakimel/reveal.js/issues/3985), with a fix and a
+   test in [#3986](https://github.com/hakimel/reveal.js/pull/3986), opened from this run. Landing one slide early
    on slides past the middle of the deck is a different problem, already reported upstream as
    [#3815](https://github.com/hakimel/reveal.js/issues/3815).
 
