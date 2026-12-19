@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="770" viewBox="0 0 420 770" role="img">
+  <title>How it works. Explore, with a model, on your machine: a URL goes to the test-site skill in your Claude Code, which starts one web-tester agent per persona, here nadia on Desktop Chrome, tom on an iPhone SE and arjun on a Galaxy S24, each with its own browser that it drives through wat. Compile, with no model: each path becomes an ECR trace, such as nadia-buy-assam.trace.json, and the compiler turns it into a Playwright test, nadia-buy-assam.spec.ts. Replay, in CI with no model: npx playwright test replays the tests; checks pass or fail, and known bugs are reported, not failed.</title>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #f0f6fc; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+    .name { font-size: 18px; font-weight: 600; }
+    .note { font-size: 14px; fill: #9198a1; }
+    .small { font-size: 13px; fill: #9198a1; }
+    .stage { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; }
+    .model { fill: #f0883e; }
+    .no-model { fill: #3fb950; }
+    .frame { fill: #0d1117; stroke: #3d444d; }
+    .band { fill: #151b23; }
+    .box { fill: #0d1117; stroke: #3d444d; }
+    .window { fill: #151b23; }
+    .bar { fill: #262c36; }
+    .dot { fill: #656c76; }
+    .outline { fill: none; stroke: #3d444d; }
+    .line { fill: none; stroke: #848d97; stroke-width: 1.6; }
+    .head { fill: #848d97; }
+    .ok { fill: #192f28; stroke: #238636; }
+    .ok-icon { fill: #238636; }
+    .ok-text { fill: #3fb950; }
+    .bug { fill: #2e2a1f; stroke: #9e6a03; }
+    .bug-icon { fill: #9e6a03; }
+    .bug-text { fill: #d29922; }
+    .mark { fill: none; stroke: #ffffff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .mark-dot { fill: #ffffff; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <!-- One tester: the agent card, the arrow through wat, and its browser window. -->
+    <g id="tester">
+      <rect class="box" x="12" y="202" width="126" height="138" rx="8"/>
+      <path class="line" d="M75 254 V270" marker-end="url(#arrow)"/>
+      <rect class="window" x="17" y="274" width="116" height="56" rx="6"/>
+      <path class="bar" d="M17 280 a6 6 0 0 1 6 -6 H127 a6 6 0 0 1 6 6 V286 H17 Z"/>
+      <circle class="dot" cx="25" cy="280" r="2.2"/>
+      <circle class="dot" cx="32" cy="280" r="2.2"/>
+      <circle class="dot" cx="39" cy="280" r="2.2"/>
+      <rect class="outline" x="17" y="274" width="116" height="56" rx="6"/>
+    </g>
+  </defs>
+
+  <rect class="frame" x="0.5" y="0.5" width="419" height="769" rx="12"/>
+
+  <!-- Explore: the only part that uses a model. -->
+  <rect class="band" x="6" y="6" width="408" height="356" rx="8"/>
+  <text x="18" y="28"><tspan class="stage model">EXPLORE</tspan><tspan class="small" dx="8">with a model, on your machine</tspan></text>
+
+  <rect class="box" x="105" y="42" width="210" height="36" rx="18"/>
+  <text class="mono" x="210" y="65" text-anchor="middle" font-size="14">http://localhost:3000</text>
+  <path class="line" d="M210 78 V96" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="95" y="100" width="230" height="56" rx="8"/>
+  <text class="name" x="210" y="124" text-anchor="middle"><tspan class="mono">test-site</tspan> skill</text>
+  <text class="note" x="210" y="146" text-anchor="middle">in your Claude Code</text>
+
+  <path class="line" d="M210 156 V184 M75 184 H345"/>
+  <text class="small" x="218" y="175">one per persona</text>
+  <path class="line" d="M75 184 V198" marker-end="url(#arrow)"/>
+  <path class="line" d="M210 184 V198" marker-end="url(#arrow)"/>
+  <path class="line" d="M345 184 V198" marker-end="url(#arrow)"/>
+
+  <use href="#tester"/>
+  <use href="#tester" x="135"/>
+  <use href="#tester" x="270"/>
+
+  <text class="small mono" x="75" y="222" text-anchor="middle">web-tester</text>
+  <text class="name" x="75" y="246" text-anchor="middle">nadia</text>
+  <text class="small mono" x="83" y="266">wat</text>
+  <text x="75" y="313" text-anchor="middle" font-size="13">Desktop Chrome</text>
+
+  <text class="small mono" x="210" y="222" text-anchor="middle">web-tester</text>
+  <text class="name" x="210" y="246" text-anchor="middle">tom</text>
+  <text class="small mono" x="218" y="266">wat</text>
+  <text x="210" y="313" text-anchor="middle" font-size="13">iPhone SE</text>
+
+  <text class="small mono" x="345" y="222" text-anchor="middle">web-tester</text>
+  <text class="name" x="345" y="246" text-anchor="middle">arjun</text>
+  <text class="small mono" x="353" y="266">wat</text>
+  <text x="345" y="313" text-anchor="middle" font-size="13">Galaxy S24</text>
+
+  <path class="line" d="M75 340 V354 M210 340 V354 M345 340 V354 M75 354 H345"/>
+
+  <!-- Compile: plain code, no model. -->
+  <rect class="band" x="6" y="368" width="408" height="204" rx="8"/>
+  <text x="18" y="390"><tspan class="stage no-model">COMPILE</tspan><tspan class="small" dx="8">no model</tspan></text>
+
+  <path class="line" d="M210 354 V416" marker-end="url(#arrow)"/>
+  <text class="small" x="218" y="410">each path</text>
+
+  <rect class="box" x="95" y="420" width="230" height="56" rx="8"/>
+  <text class="name" x="210" y="444" text-anchor="middle">ECR trace</text>
+  <text class="small mono" x="210" y="466" text-anchor="middle">nadia-buy-assam.trace.json</text>
+
+  <path class="line" d="M210 476 V504" marker-end="url(#arrow)"/>
+  <text class="small" x="218" y="495">compiler</text>
+
+  <rect class="box" x="95" y="508" width="230" height="56" rx="8"/>
+  <text class="name" x="210" y="532" text-anchor="middle">Playwright test</text>
+  <text class="small mono" x="210" y="554" text-anchor="middle">nadia-buy-assam.spec.ts</text>
+
+  <!-- Replay: in CI, no model. -->
+  <rect class="band" x="6" y="578" width="408" height="186" rx="8"/>
+  <text x="18" y="600"><tspan class="stage no-model">REPLAY</tspan><tspan class="small" dx="8">no model, in CI</tspan></text>
+
+  <path class="line" d="M210 564 V614" marker-end="url(#arrow)"/>
+
+  <rect class="box" x="95" y="618" width="230" height="56" rx="8"/>
+  <text class="name" x="210" y="642" text-anchor="middle">CI replays the tests</text>
+  <text class="small mono" x="210" y="664" text-anchor="middle">npx playwright test</text>
+
+  <path class="line" d="M210 674 V686 M108 686 H312"/>
+  <path class="line" d="M108 686 V700" marker-end="url(#arrow)"/>
+  <path class="line" d="M312 686 V700" marker-end="url(#arrow)"/>
+
+  <rect class="ok" x="12" y="704" width="192" height="54" rx="10"/>
+  <circle class="ok-icon" cx="36" cy="731" r="11"/>
+  <path class="mark" d="M31 731.5 l3.5 3.5 l6.5 -7.5"/>
+  <text class="ok-text" x="56" y="726" font-size="16" font-weight="600">checks</text>
+  <text class="ok-text" x="56" y="746" font-size="14">pass or fail</text>
+
+  <rect class="bug" x="216" y="704" width="192" height="54" rx="10"/>
+  <circle class="bug-icon" cx="240" cy="731" r="11"/>
+  <path class="mark" d="M240 725 V733"/>
+  <circle class="mark-dot" cx="240" cy="737.4" r="1.5"/>
+  <text class="bug-text" x="260" y="726" font-size="16" font-weight="600">known bugs</text>
+  <text class="bug-text" x="260" y="746" font-size="14">reported, not failed</text>
+</svg>

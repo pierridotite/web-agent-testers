@@ -196,7 +196,8 @@ that a person needs, not every page you looked at.
 
 ## Report
 
-Write `web-agent-testers/runs/<persona>/report.md`:
+Write `web-agent-testers/runs/<persona>/report.md`, in every case, also when the brief says
+to report or return what you find: the merged report is made from these files.
 
 1. One line: persona, device, language, what you tried.
 2. Problems, most serious first. For each: what happened, what you expected, the page
