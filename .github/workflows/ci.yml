@@ -164,3 +164,27 @@ jobs:
           tests: examples/excalidraw/tests
           browsers: chromium, webkit, firefox
           artifact-name: replay-excalidraw
+
+  reveal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # With npm ci: the action uses the project's own @playwright/test
+      - run: npm ci
+      - name: Serve the reveal.js demo deck (pinned commit, no build)
+        run: bash examples/reveal/serve.sh "$RUNNER_TEMP/reveal"
+      - name: Replay the ten reveal.js paths on Chromium, WebKit and Firefox (no model)
+        uses: ./
+        with:
+          base-url: http://127.0.0.1:8107
+          tests: examples/reveal/tests
+          browsers: chromium, webkit, firefox
+          artifact-name: replay-reveal

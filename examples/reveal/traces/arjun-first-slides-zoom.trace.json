@@ -1,0 +1,86 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-first-slides-zoom",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/demo.html"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "link",
+              "nth": 0
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-zoom-2",
+          "check": {
+            "kind": "zoom"
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-zoom-3",
+          "check": {
+            "kind": "zoom"
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/060.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-zoom-1",
+          "check": {
+            "kind": "zoom"
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/arjun/065.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8107"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T08:45:08.584Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

@@ -203,7 +203,7 @@ test("this repository's CI replays the examples through the action, on the three
   const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
   const inputs = [...section("inputs").matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
   const jobs = ci.split(/^ {2}(?=\w)/m).filter((job) => /^\s+uses: \.\/$/m.test(job));
-  assert.deepEqual(jobs.map((job) => job.split(":")[0]), ["demo", "todomvc", "vitepress", "excalidraw"]);
+  assert.deepEqual(jobs.map((job) => job.split(":")[0]), ["demo", "todomvc", "vitepress", "excalidraw", "reveal"]);
   const artifacts: string[] = [];
   for (const job of jobs) {
     assert.match(job, /^ {6}pull-requests: write$/m, "the job may comment on the pull request");

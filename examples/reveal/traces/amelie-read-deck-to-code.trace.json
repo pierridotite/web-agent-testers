@@ -1,0 +1,137 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-read-deck-to-code",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/demo.html"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/004.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/005.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/006.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/007.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/008.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/009.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/010.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [
+        {
+          "id": "s8-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "<button onClick={() => setCount(count + 1)}>",
+              "nth": 0
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s8-zoom-2",
+          "check": {
+            "kind": "zoom"
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/011.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8107"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T08:43:47.937Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

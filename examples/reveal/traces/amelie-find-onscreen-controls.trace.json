@@ -1,0 +1,73 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-find-onscreen-controls",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/demo.html"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/002.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "next slide"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s2-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Next slide"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/003.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8107"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T08:43:22.995Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

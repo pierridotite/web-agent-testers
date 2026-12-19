@@ -1,0 +1,164 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-theme-white-and-back",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/demo.html"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/040.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/demo.html#/transitions"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/041.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "goto",
+        "path": "/demo.html#/themes"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/043.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Fade"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Transition styles"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "try Fade",
+      "evidence": {
+        "screen": "runs/arjun/045.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/046.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/047.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "White"
+        }
+      },
+      "checkpoints": [],
+      "intent": "try White theme",
+      "evidence": {
+        "screen": "runs/arjun/051.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [
+        {
+          "id": "s8-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "role": "heading",
+              "nth": 13
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/arjun/054.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "link",
+          "name": "Black (default)"
+        }
+      },
+      "checkpoints": [],
+      "intent": "go back to Black",
+      "evidence": {
+        "screen": "runs/arjun/058.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8107"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T08:44:52.895Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

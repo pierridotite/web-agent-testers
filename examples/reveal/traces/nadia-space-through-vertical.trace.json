@@ -1,0 +1,128 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-space-through-vertical",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/demo.html"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/026.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/027.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "ArrowRight"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/028.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/029.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/030.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/031.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "ArrowDown"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/032.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "press",
+        "key": "Space"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/033.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "press",
+        "key": "Space"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/034.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8107"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-19T08:44:25.457Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}
