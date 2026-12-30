@@ -51,9 +51,11 @@ focus ring, and need another look). The ten that replay are Playwright tests in
 [`examples/drawio/tests/`](../../examples/drawio/tests/) and
 [`examples/drawio/chromium-only/tests/`](../../examples/drawio/chromium-only/tests/), compiled
 from the traces beside them. CI serves the editor at the same commit and replays them on every
-push, on Chromium and WebKit, and the desktop ones on Firefox, except the two in
+push, on Chromium and WebKit, and the desktop ones on Firefox, except the three in
 `chromium-only`, replayed on Chromium only: on WebKit the second label of
-`amelie-dessiner-deux-formes` is not typed onto the canvas, and on WebKit and Firefox the Save
-button of `nadia-export-png`'s export dialog does not appear. Not looked into yet.
+`amelie-dessiner-deux-formes` is not typed onto the canvas, on WebKit and Firefox the Save
+button of `nadia-export-png`'s export dialog does not appear, and on WebKit
+`nadia-shape-search` passed once and failed once (the "Unsaved changes" status did not appear
+in time). Not looked into yet.
 
 ![Pixel 7: the menu bar after the first change](drawio/pixel7-menu-bar-after-first-edit.png)
