@@ -43,6 +43,8 @@ gives the address of its gh-pages build, served as the `todomvc` job of the CI d
   `wat personas` checks them.
 - A claim in the README or in `docs/runs/` needs proof in the repo: a trace, a test, a
   screenshot, or a script that gives the number.
+- A new `wat` command, flag or `WAT_` variable gets its place in `docs/commands.md`, and a new
+  page of `docs/` a link in `docs/index.md`: `npm test` checks both.
 - Never commit secrets, sign-in state or real user data. Tests use made-up data.
 
 ## Pull requests

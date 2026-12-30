@@ -1,0 +1,47 @@
+# Builds docs/ into a site with Jekyll, and publishes it to GitHub Pages once Pages is on.
+# Links that leave docs/ are pointed to GitHub first: the site holds docs/ only.
+name: Docs site
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", ".github/scripts/docs-site.ts", ".github/workflows/docs-site.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      pages: ${{ steps.pages.outputs.on }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Point the links that leave docs/ to GitHub
+        run: node .github/scripts/docs-site.ts docs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+      - uses: actions/jekyll-build-pages@v1
+        with: { source: docs, destination: _site }
+      - name: Is GitHub Pages on
+        id: pages
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages is off. A maintainer turns it on in Settings > Pages > Source: GitHub Actions (on a public repository, or a plan with Pages for private ones), then runs this workflow again."
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.on == 'true'
+        with: { path: _site }
+  # A job of its own, as in GitHub's starter workflow: the artifact is listed once the build job ends.
+  deploy:
+    needs: build
+    if: needs.build.outputs.pages == 'true'
+    runs-on: ubuntu-24.04
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

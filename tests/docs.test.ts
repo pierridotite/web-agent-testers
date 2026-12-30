@@ -1,14 +1,93 @@
-// The examples of docs/trace.md compile to the code shown under them, so that the page
-// cannot drift from the compiler. A JSON block followed by a TypeScript block is an example
-// and what it compiles to; code shown alone must come from one of the examples.
+// The docs: every page is reachable from the index, every wat command and flag is described,
+// the site build keeps the links that leave docs/ working, and the examples of docs/trace.md
+// compile to the code shown under them, so that the page cannot drift from the compiler. In
+// docs/trace.md, a JSON block followed by a TypeScript block is an example and what it
+// compiles to; code shown alone must come from one of the examples.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { prepare } from "../.github/scripts/docs-site.ts";
 import { compileToPlaywright, type CompiledTest } from "../plugins/web-agent-testers/scripts/compile.ts";
 import { isParamRef, parseCheck } from "../plugins/web-agent-testers/scripts/trace.ts";
 
 const ROOT = join(import.meta.dirname, "..");
+const DOCS = join(ROOT, "docs");
+const WAT = readFileSync(join(ROOT, "plugins/web-agent-testers/scripts/wat.ts"), "utf8");
+const BROWSER = readFileSync(join(ROOT, "plugins/web-agent-testers/scripts/browser.ts"), "utf8");
+const COMMANDS = readFileSync(join(DOCS, "commands.md"), "utf8");
+// The help that wat prints: its first comment
+const HELP = WAT.slice(0, WAT.indexOf("*/"));
+
+/** The commands wat accepts: the cases of the switch in main(), and the first word of each "wat ..." line of the help. */
+function watCommands(): string[] {
+  const main = WAT.slice(WAT.indexOf("async function main()"));
+  const cases = [...main.matchAll(/case "([a-z]+)":/g)].map((m) => m[1] as string);
+  const listed = [...HELP.matchAll(/^ \*\s+wat ([a-z]+)/gm)].map((m) => m[1] as string);
+  return [...new Set([...cases, ...listed])];
+}
+
+test("every page of docs/ is linked from docs/index.md", () => {
+  const index = readFileSync(join(DOCS, "index.md"), "utf8");
+  const linked = new Set([...index.matchAll(/\]\(([^)#\s]+)/g)].map((m) => m[1]));
+  const pages = readdirSync(DOCS).filter((name) => name.endsWith(".md") && name !== "index.md");
+  assert.ok(pages.length >= 6, `only ${pages.length} pages found in docs/`);
+  assert.deepEqual(pages.filter((page) => !linked.has(page)), []);
+});
+
+test("docs/commands.md has a section for every command wat accepts", () => {
+  const commands = watCommands();
+  assert.ok(commands.length >= 18, `only ${commands.length} commands found in wat.ts: the patterns no longer match`);
+  const missing = commands.filter((cmd) => !new RegExp(`^#{2,4} wat ${cmd}$`, "m").test(COMMANDS));
+  assert.deepEqual(missing, [], "add a section (### wat <command>) to docs/commands.md");
+});
+
+test("docs/commands.md describes every flag and WAT_ variable", () => {
+  const flags = new Set([
+    ...[...WAT.matchAll(/flags\.([a-z]+)/g)].map((m) => `--${m[1]}`),
+    ...[...WAT.matchAll(/flags\["([a-z-]+)"\]/g)].map((m) => `--${m[1]}`),
+    ...[...HELP.matchAll(/--[a-z][a-z-]*/g)].map((m) => m[0]),
+    ...[...(WAT + BROWSER).matchAll(/process\.env\.(WAT_[A-Z]+)/g)].map((m) => m[1] as string),
+  ]);
+  assert.ok(flags.size >= 15, `only ${flags.size} flags and variables found: the patterns no longer match`);
+  assert.deepEqual([...flags].filter((flag) => !COMMANDS.includes(flag)), []);
+});
+
+test("on the site, a link that leaves docs/ goes to GitHub", () => {
+  const page = join(DOCS, "sample.md");
+  const sample = [
+    "[A test](../examples/tests/nadia-buy-assam.spec.ts) and [the tests](../examples/todomvc/tests/).",
+    "[Quick start](../README.md#quick-start), [save](commands.md#wat-save), [Playwright](https://playwright.dev), [top](#top).",
+    '![Demo](../assets/demo.png "The demo") <img src="../assets/logo.svg" alt=""> <a href="../PRIVACY.md">Privacy</a>',
+    '<picture><source srcset="../assets/ecr-cta-dark.svg, ../assets/logo.svg 2x"><img src="runs/todomvc/nadia-desktop-ticked.png"></picture>',
+    "[trace]: ../plugins/web-agent-testers/scripts/trace.ts",
+    "`[an example](../README.md)` stays.",
+    "```yaml",
+    "[an example](../README.md)",
+    "PASSWORD: ${{ secrets.PASSWORD }}",
+    "```",
+  ].join("\n");
+  const github = "https://github.com/pierridotite/web-agent-testers";
+  const { markdown, links } = prepare(sample, page, DOCS);
+  assert.equal(
+    markdown,
+    [
+      `[A test](${github}/blob/main/examples/tests/nadia-buy-assam.spec.ts) and [the tests](${github}/tree/main/examples/todomvc/tests).`,
+      `[Quick start](${github}/blob/main/README.md#quick-start), [save](commands.md#wat-save), [Playwright](https://playwright.dev), [top](#top).`,
+      `![Demo](${github}/raw/main/assets/demo.png "The demo") <img src="${github}/raw/main/assets/logo.svg" alt=""> <a href="${github}/blob/main/PRIVACY.md">Privacy</a>`,
+      `<picture><source srcset="${github}/raw/main/assets/ecr-cta-dark.svg, ${github}/raw/main/assets/logo.svg 2x"><img src="runs/todomvc/nadia-desktop-ticked.png"></picture>`,
+      `[trace]: ${github}/blob/main/plugins/web-agent-testers/scripts/trace.ts`,
+      "`[an example](../README.md)` stays.",
+      "```yaml",
+      "[an example](../README.md)",
+      'PASSWORD: ${{ "{{" }} secrets.PASSWORD }}',
+      "```",
+    ].join("\n"),
+  );
+  assert.equal(links, 9);
+  assert.equal(prepare(markdown, page, DOCS).links, 0, "a second run changes no link");
+});
+
 const PAGE = readFileSync(join(ROOT, "docs/trace.md"), "utf8");
 
 interface Block {

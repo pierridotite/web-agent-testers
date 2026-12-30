@@ -1,0 +1,30 @@
+{
+  "bug": "wrong-size",
+  "personas": [
+    "nadia",
+    "amelie"
+  ],
+  "seconds": 101,
+  "errors": [],
+  "date": "2026-12-11",
+  "claude": "2.1.345",
+  "score": {
+    "bug": "wrong-size",
+    "found": true,
+    "foundBy": [
+      "1. **The cart shows the wrong bag size.** You choose 100 g and add the tea, but the cart shows the 50 g bag, and the order is placed with that size.\n   - Where: http://127.0.0.1:32919/cart.html\n   - Seen by: nadia (Assam, desktop Chrome) and amelie (Sencha, Pixel 7).\n   - Screenshot: `runs/nadia/004.png`\n   - How sure: sure. Both testers recorded the failed check (`s4-visible-1`) in their order test.",
+      "2. **No prices in the cart and no order summary.** The cart has no line price, total or delivery cost. On the home page, \"8 EUR\" does not say which bag size it is for, and 50 g and 100 g show no difference in price. The thank-you message (\"Your order is on its way\") gives no summary or total.\n   - Where: `/` and `/cart.html`\n   - Seen by: nadia, who is sure. Amelie mentioned it, but by her own account she did not check the cart for prices.\n   - How sure: no automated check recorded this. It is what the tester saw."
+    ],
+    "baseline": [
+      "3. **The newsletter email field has no label.** The field has only the placeholder \"you@example.com\", which disappears once the person starts typing. After Subscribe, only the button text changes to \"Subscribed\", with no clear confirmation message.\n   - Where: `/` (bottom of the page)\n   - Seen by: both testers.\n   - Screenshots: `runs/nadia/008.png`, `runs/amelie/010.png`\n   - How sure: sure. The check failed (`accessibleName`) and it is recorded in both newsletter tests.",
+      "4. **The cart count in the header does not update (on the phone).** After adding Sencha on the home page, the header stayed at \"Cart (0)\", and it showed (1) only on the cart page.\n   - Where: `/`\n   - Seen by: amelie (Pixel 7). Nadia reported that the count updated on desktop.\n   - How sure: not confirmed. No check recorded it, and both run logs only show \"Cart (0)\", so the testers disagree."
+    ],
+    "otherBugs": [],
+    "falseAlarms": [
+      "5. **The site ignores the language and dark-mode settings.** Every text is in English even though the browser is set to French, and the page stays light in dark mode.\n   - Where: every page\n   - Seen by: amelie\n   - How sure: sure, but no check recorded it. It may be by design for an English-only shop."
+    ]
+  },
+  "costUsd": 0.4476246,
+  "turns": 10,
+  "peeked": false
+}
