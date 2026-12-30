@@ -48,8 +48,12 @@ canvas, so shapes were joined with Alt+Shift+Arrow.
 Fifteen paths were recorded. Ten of them replayed 20 of 20 times on Chromium with no model; four
 replayed 0 of 20 times and one 7 of 20 (they type labels key by key on the canvas or check a
 focus ring, and need another look). The ten that replay are Playwright tests in
-[`examples/drawio/tests/`](../../examples/drawio/tests/), compiled from the traces in
-[`examples/drawio/traces/`](../../examples/drawio/traces/). CI serves the editor at the same
-commit and replays them on every push, on Chromium and WebKit, and the desktop ones on Firefox.
+[`examples/drawio/tests/`](../../examples/drawio/tests/) and
+[`examples/drawio/chromium-only/tests/`](../../examples/drawio/chromium-only/tests/), compiled
+from the traces beside them. CI serves the editor at the same commit and replays them on every
+push, on Chromium and WebKit, and the desktop ones on Firefox, except the two in
+`chromium-only`, replayed on Chromium only: on WebKit the second label of
+`amelie-dessiner-deux-formes` is not typed onto the canvas, and on WebKit and Firefox the Save
+button of `nadia-export-png`'s export dialog does not appear. Not looked into yet.
 
 ![Pixel 7: the menu bar after the first change](drawio/pixel7-menu-bar-after-first-edit.png)

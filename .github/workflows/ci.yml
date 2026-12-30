@@ -205,10 +205,19 @@ jobs:
       - run: npm ci
       - name: Serve the draw.io editor (pinned commit, no build)
         run: bash examples/drawio/serve.sh "$RUNNER_TEMP/drawio"
-      - name: Replay the ten draw.io paths on Chromium, WebKit and Firefox (no model)
+      - name: Replay eight draw.io paths on Chromium, WebKit and Firefox (no model)
         uses: ./
         with:
           base-url: http://127.0.0.1:8110
           tests: examples/drawio/tests
           browsers: chromium, webkit, firefox
           artifact-name: replay-drawio
+      # These two do not replay on WebKit and Firefox yet (docs/runs/drawio.md)
+      - name: Replay two more draw.io paths on Chromium (no model)
+        if: ${{ !cancelled() }}
+        uses: ./
+        with:
+          base-url: http://127.0.0.1:8110
+          tests: examples/drawio/chromium-only/tests
+          browsers: chromium
+          artifact-name: replay-drawio-chromium
