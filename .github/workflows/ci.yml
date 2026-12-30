@@ -188,3 +188,27 @@ jobs:
           tests: examples/reveal/tests
           browsers: chromium, webkit, firefox
           artifact-name: replay-reveal
+
+  drawio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # With npm ci: the action uses the project's own @playwright/test
+      - run: npm ci
+      - name: Serve the draw.io editor (pinned commit, no build)
+        run: bash examples/drawio/serve.sh "$RUNNER_TEMP/drawio"
+      - name: Replay the ten draw.io paths on Chromium, WebKit and Firefox (no model)
+        uses: ./
+        with:
+          base-url: http://127.0.0.1:8110
+          tests: examples/drawio/tests
+          browsers: chromium, webkit, firefox
+          artifact-name: replay-drawio

@@ -1,0 +1,91 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-shape-search",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/033.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "placeholder": "Type / to search"
+        },
+        "text": "database"
+      },
+      "checkpoints": [],
+      "intent": "find a shape",
+      "evidence": {
+        "screen": "runs/nadia/034.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/035.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Database",
+          "nth": 0
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Unsaved changes. Click here to save."
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/036.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8110"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-30T12:08:13.822Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

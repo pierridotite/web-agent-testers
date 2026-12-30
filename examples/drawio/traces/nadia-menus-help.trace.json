@@ -1,0 +1,88 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-menus-help",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/046.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Help"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "menuitem",
+              "name": "Keyboard shortcuts..."
+            }
+          }
+        }
+      ],
+      "intent": "look for price and help",
+      "evidence": {
+        "screen": "runs/nadia/047.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "press",
+        "key": "Escape"
+      },
+      "checkpoints": [
+        {
+          "id": "s3-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "link"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/048.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8110"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-30T12:08:50.862Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

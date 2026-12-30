@@ -1,0 +1,115 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-changer-langue",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Fichier"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Settings"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Je cherche comment mettre l'application en français",
+      "evidence": {
+        "screen": "runs/amelie/002.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "menuitem",
+          "name": "Language"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/003.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "menuitem",
+          "name": "Français"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Fichier"
+            }
+          }
+        },
+        {
+          "id": "s4-accessibleName-2",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "link"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/004.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8110"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-30T12:06:42.808Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

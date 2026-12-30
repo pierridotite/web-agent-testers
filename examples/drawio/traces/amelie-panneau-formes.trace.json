@@ -1,0 +1,189 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-panneau-formes",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/051.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1&lang=fr"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/052.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Vue (Espace+Glisser pour déplacer)"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Ouvrir le panneau des formes",
+      "evidence": {
+        "screen": "runs/amelie/054.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "menuitem",
+          "name": "Formes Ctrl+Shift+K"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Rectangle arrondi"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s4-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Chercher"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/055.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "+ Plus de formes"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/058.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "checkbox",
+          "name": "Général"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/059.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "role": "checkbox",
+          "name": "Atlassian"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/060.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "checkbox",
+          "name": "Maquettes"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/061.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "role": "checkbox",
+          "name": "Atlassian"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s9-targetSize-1",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "checkbox",
+              "name": "Général"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/062.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8110"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-30T12:09:12.760Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

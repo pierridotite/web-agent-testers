@@ -1,0 +1,130 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-renommer",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/035.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1&lang=fr"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/036.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Fichier"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Renommer le diagramme",
+      "evidence": {
+        "screen": "runs/amelie/037.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "menuitem",
+          "name": "Renommer..."
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "textbox",
+              "nth": 2
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/038.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "nth": 2
+        },
+        "text": "Planning de nuit"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/040.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Renommer"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s6-title-1",
+          "check": {
+            "kind": "title",
+            "text": "Planning de nuit - draw.io app"
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/042.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8110"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-30T12:08:20.614Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

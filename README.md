@@ -211,6 +211,11 @@ first slide and the address loses its slide, now reported with a fix in
 [hakimel/reveal.js#3986](https://github.com/hakimel/reveal.js/pull/3986). Their ten paths replayed 200 of 200 times with no
 model, and replay in CI ([docs/runs/reveal.md](docs/runs/reveal.md)).
 
+On [draw.io](https://github.com/jgraph/drawio), served as it is from its repository at a
+pinned commit, three personas found that on a phone the menu bar becomes unreadable after the
+first change. Ten of their paths replayed 200 of 200 times with no model, and replay in CI
+([docs/runs/drawio.md](docs/runs/drawio.md)).
+
 On [TodoMVC](https://github.com/tastejs/todomvc) (React), the to-do app web frameworks use
 to compare themselves, three personas recorded four paths and found that the checkbox of
 every to-do has no accessible name, that "Clear completed" is 19 px high, and that on a

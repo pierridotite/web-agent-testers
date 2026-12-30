@@ -1,0 +1,219 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-dessiner-deux-formes",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/018.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "goto",
+        "path": "/?offline=1&stealth=1&lang=fr"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/019.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Formes"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/020.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "role": "button",
+          "name": "Rectangle",
+          "nth": 0
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/021.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "D"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/022.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "text": "D"
+        },
+        "text": "Début de garde"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/023.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "ControlOrMeta+Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/024.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "press",
+        "key": "Alt+Shift+ArrowDown"
+      },
+      "checkpoints": [],
+      "intent": "Créer une deuxième forme reliée par une flèche",
+      "evidence": {
+        "screen": "runs/amelie/025.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "press",
+        "key": "P"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/026.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "press",
+        "key": "ControlOrMeta+Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s10-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Début de garde"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/029.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "press",
+        "key": "P"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/030.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "text": "P",
+          "nth": 1
+        },
+        "text": "Pause"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/031.png"
+      }
+    },
+    {
+      "id": "s13",
+      "action": {
+        "kind": "press",
+        "key": "ControlOrMeta+Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s13-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Pause"
+            }
+          }
+        },
+        {
+          "id": "s13-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "button",
+              "name": "Modifications non enregistrées. Cliquez ici pour enregistrer."
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/033.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8110"
+  },
+  "provenance": {
+    "exploredAt": "2026-12-30T12:08:06.179Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}
