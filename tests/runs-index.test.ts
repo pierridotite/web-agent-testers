@@ -8,6 +8,13 @@ const ROOT = join(import.meta.dirname, "..");
 const RUNS_DIR = join(ROOT, "docs/runs");
 const README = readFileSync(join(RUNS_DIR, "README.md"), "utf8");
 const CI = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+const CI_JOBS_SECTION = (CI.split(/^jobs:\n/m)[1] ?? "").split(/^\S/m)[0] ?? "";
+
+function parseNonNegInt(raw: string | undefined, label: string): number {
+  const cleaned = (raw ?? "").replace(/\*\*/g, "").trim();
+  assert.match(cleaned, /^\d+$/, `expected non-negative integer for ${label}, got "${raw ?? ""}"`);
+  return Number(cleaned);
+}
 
 function countSpecs(dir: string): number {
   let count = 0;
@@ -48,10 +55,10 @@ test("docs/runs/README.md test counts match examples/<job>/ and CI jobs exist", 
   const runsRows = tableRows("Runs");
   assert.ok(runsRows.length >= 5);
   for (const cells of runsRows) {
-    const listedCount = Number(/^(\d+)/.exec(cells[4] ?? "")?.[1]);
+    const listedCount = parseNonNegInt(/^(\d+)/.exec(cells[4] ?? "")?.[1], `test count in row ${cells[0]}`);
     const job = /^`([\w-]+)`$/.exec(cells[5] ?? "")?.[1];
     assert.ok(job, `missing CI job name in row: ${cells.join(" | ")}`);
-    assert.match(CI, new RegExp(`^  ${job}:$`, "m"), `CI job "${job}" not found in .github/workflows/ci.yml`);
+    assert.match(CI_JOBS_SECTION, new RegExp(`^  ${job}:$`, "m"), `CI job "${job}" not found in .github/workflows/ci.yml`);
     assert.equal(listedCount, countSpecs(join(ROOT, "examples", job)), `test count mismatch for ${job}`);
   }
 });
@@ -68,16 +75,18 @@ test("docs/runs/README.md findings table sums match row and column totals", () =
   let sumUnclear = 0;
   let sumTotal = 0;
   for (const cells of appRows) {
-    const [t, f, u, total] = cells.slice(1, 5).map((v) => Number(v));
-    assert.equal((t ?? 0) + (f ?? 0) + (u ?? 0), total, `row total mismatch for ${cells[0]}`);
-    sumTrue += t ?? 0;
-    sumFalse += f ?? 0;
-    sumUnclear += u ?? 0;
-    sumTotal += total ?? 0;
+    const t = parseNonNegInt(cells[1], `${cells[0]} True`);
+    const f = parseNonNegInt(cells[2], `${cells[0]} False alarm`);
+    const u = parseNonNegInt(cells[3], `${cells[0]} Unclear`);
+    const total = parseNonNegInt(cells[4], `${cells[0]} Total`);
+    assert.equal(t + f + u, total, `row total mismatch for ${cells[0]}`);
+    sumTrue += t;
+    sumFalse += f;
+    sumUnclear += u;
+    sumTotal += total;
   }
-  const parseBold = (cell: string | undefined): number => Number((cell ?? "").replace(/\*\*/g, ""));
-  assert.equal(parseBold(totalRow[1]), sumTrue, "Total True mismatch");
-  assert.equal(parseBold(totalRow[2]), sumFalse, "Total False alarm mismatch");
-  assert.equal(parseBold(totalRow[3]), sumUnclear, "Total Unclear mismatch");
-  assert.equal(parseBold(totalRow[4]), sumTotal, "Grand Total mismatch");
+  assert.equal(parseNonNegInt(totalRow[1], "Total True"), sumTrue, "Total True mismatch");
+  assert.equal(parseNonNegInt(totalRow[2], "Total False alarm"), sumFalse, "Total False alarm mismatch");
+  assert.equal(parseNonNegInt(totalRow[3], "Total Unclear"), sumUnclear, "Total Unclear mismatch");
+  assert.equal(parseNonNegInt(totalRow[4], "Grand Total"), sumTotal, "Grand Total mismatch");
 });
