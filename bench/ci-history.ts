@@ -20,8 +20,9 @@ const DOC = join(ROOT, "docs/reliability.md");
 const REPO = "pierridotite/web-agent-testers";
 const START = "<!-- reliability:start -->";
 const END = "<!-- reliability:end -->";
-export const REPLAY_JOBS = ["flaky", "demo", "todomvc", "vitepress", "excalidraw", "reveal", "drawio"];
-export const REPLAY_JOB_DESCRIPTIONS: Record<string, string> = {
+export const REPLAY_JOBS = ["flaky", "demo", "todomvc", "vitepress", "excalidraw", "reveal", "drawio"] as const;
+type ReplayJob = (typeof REPLAY_JOBS)[number];
+const WHAT: Record<ReplayJob, string> = {
   flaky: "every example path 20 times per engine",
   demo: "the demo shop paths, once per engine",
   todomvc: "the TodoMVC paths, once per engine",
@@ -84,7 +85,7 @@ function fetchAll(data: Data): void {
   for (const run of runs.filter((r) => r.status === "completed")) {
     const listed = JSON.parse(gh(`repos/${REPO}/actions/runs/${run.id}/jobs?filter=all&per_page=100`)).jobs;
     for (const j of listed) {
-      if (!REPLAY_JOBS.includes(j.name) || j.conclusion === "skipped") continue;
+      if (!(REPLAY_JOBS as readonly string[]).includes(j.name) || j.conclusion === "skipped") continue;
       const old = known.get(j.id);
       if (old) { jobs.push(old); continue; }
       let counts = { ran: 0, passed: 0, failed: 0, flaky: 0, failedTests: [] as string[] };
@@ -107,7 +108,7 @@ export function render(data: Data): string {
     const js = done.filter((j) => j.name === name);
     if (!js.length) continue;
     const sum = (k: "ran" | "failed") => js.reduce((a, j) => a + j[k], 0);
-    rows.push(`| \`${name}\` | ${REPLAY_JOB_DESCRIPTIONS[name] ?? name} | ${js.length} | ${js.filter((j) => j.conclusion === "failure").length} | ${fmt(sum("ran"))} | ${fmt(sum("failed"))} | ` +
+    rows.push(`| \`${name}\` | ${WHAT[name]} | ${js.length} | ${js.filter((j) => j.conclusion === "failure").length} | ${fmt(sum("ran"))} | ${fmt(sum("failed"))} | ` +
       `${js.filter((j) => j.conclusion === "failure" && j.ran === 0).length} |`);
   }
   const failed = done.filter((j) => j.conclusion === "failure");

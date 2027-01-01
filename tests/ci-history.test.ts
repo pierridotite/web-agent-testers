@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { REPLAY_JOBS, REPLAY_JOB_DESCRIPTIONS, parseLog, render, type Data } from "../bench/ci-history.ts";
+import { REPLAY_JOBS, parseLog, render, type Data } from "../bench/ci-history.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -28,17 +28,42 @@ test("docs/reliability.md matches docs/runs/data/ci-history.json", () => {
   execFileSync(process.execPath, [join(ROOT, "bench/ci-history.ts"), "render", "--check"], { stdio: "pipe" });
 });
 
-test("REPLAY_JOBS covers every replay job in .github/workflows/ci.yml and each has a description", () => {
+test("REPLAY_JOBS covers every replay job in .github/workflows/ci.yml and render describes each", () => {
   const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
-  const ciReplayJobs = ci
-    .split(/^ {2}(?=\w)/m)
-    .slice(1)
-    .filter((block) => /^\s+uses: \.\/$/m.test(block) || /npm run flaky/.test(block))
-    .map((block) => block.split(":")[0] as string);
+  const jobsSection = (ci.split(/^jobs:\n/m)[1] ?? "").split(/^\S/m)[0] ?? "";
+  const ciReplayJobs = jobsSection
+    .split(/^ {2}(?=[A-Za-z0-9_-]+:)/m)
+    .filter((block) => /^\s+uses: \.\/$/m.test(block) || /^\s+run:.*\bnpm run flaky\b/m.test(block))
+    .map((block) => /^([A-Za-z0-9_-]+):/.exec(block)?.[1])
+    .filter((name): name is string => Boolean(name));
   assert.ok(ciReplayJobs.length >= 6, `expected at least 6 CI replay jobs, found ${ciReplayJobs.length}`);
   assert.deepEqual([...REPLAY_JOBS].sort(), [...ciReplayJobs].sort());
+
+  const allJobs: Data = {
+    about: "test",
+    notes: {},
+    jobs: REPLAY_JOBS.map((name, i) => ({
+      run: i + 1,
+      job: i + 100,
+      name,
+      event: "push",
+      branch: "main",
+      created: "2026-12-30",
+      attempt: 1,
+      conclusion: "success",
+      ran: 1,
+      passed: 1,
+      failed: 0,
+      flaky: 0,
+      failedTests: [],
+    })),
+  };
+  const rendered = render(allJobs);
   for (const job of REPLAY_JOBS) {
-    assert.ok(REPLAY_JOB_DESCRIPTIONS[job]?.trim(), `missing description for replay job "${job}"`);
+    const match = new RegExp(`^\\| \`${job}\` \\| ([^|]+) \\|`, "m").exec(rendered);
+    assert.ok(match, `render() omitted replay job "${job}"`);
+    const desc = (match[1] ?? "").trim();
+    assert.ok(desc.length > 0 && desc !== "undefined" && desc !== job, `invalid description "${desc}" for "${job}"`);
   }
 });
 
