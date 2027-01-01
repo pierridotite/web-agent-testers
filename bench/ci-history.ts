@@ -20,7 +20,16 @@ const DOC = join(ROOT, "docs/reliability.md");
 const REPO = "pierridotite/web-agent-testers";
 const START = "<!-- reliability:start -->";
 const END = "<!-- reliability:end -->";
-export const REPLAY_JOBS = ["flaky", "demo", "todomvc", "vitepress", "excalidraw"];
+export const REPLAY_JOBS = ["flaky", "demo", "todomvc", "vitepress", "excalidraw", "reveal", "drawio"];
+export const REPLAY_JOB_DESCRIPTIONS: Record<string, string> = {
+  flaky: "every example path 20 times per engine",
+  demo: "the demo shop paths, once per engine",
+  todomvc: "the TodoMVC paths, once per engine",
+  vitepress: "the VitePress docs paths, once per engine",
+  excalidraw: "the Excalidraw paths, once per engine",
+  reveal: "the reveal.js paths, once per engine",
+  drawio: "the draw.io paths, once per engine",
+};
 
 export interface Job {
   run: number;
@@ -38,7 +47,7 @@ export interface Job {
   failedTests: string[];
 }
 
-interface Data {
+export interface Data {
   about: string;
   notes: Record<string, string>;
   jobs: Job[];
@@ -94,18 +103,11 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 export function render(data: Data): string {
   const done = data.jobs.filter((j) => j.conclusion === "success" || j.conclusion === "failure");
   const rows = ["| Job | What it replays | Jobs | Failed | Tests run | Tests failed | Failed jobs that ran no test |", "|---|---|---|---|---|---|---|"];
-  const what: Record<string, string> = {
-    flaky: "every example path 20 times per engine",
-    demo: "the demo shop paths, once per engine",
-    todomvc: "the TodoMVC paths, once per engine",
-    vitepress: "the VitePress docs paths, once per engine",
-    excalidraw: "the Excalidraw paths, once per engine",
-  };
   for (const name of REPLAY_JOBS) {
     const js = done.filter((j) => j.name === name);
     if (!js.length) continue;
     const sum = (k: "ran" | "failed") => js.reduce((a, j) => a + j[k], 0);
-    rows.push(`| \`${name}\` | ${what[name]} | ${js.length} | ${js.filter((j) => j.conclusion === "failure").length} | ${fmt(sum("ran"))} | ${fmt(sum("failed"))} | ` +
+    rows.push(`| \`${name}\` | ${REPLAY_JOB_DESCRIPTIONS[name] ?? name} | ${js.length} | ${js.filter((j) => j.conclusion === "failure").length} | ${fmt(sum("ran"))} | ${fmt(sum("failed"))} | ` +
       `${js.filter((j) => j.conclusion === "failure" && j.ran === 0).length} |`);
   }
   const failed = done.filter((j) => j.conclusion === "failure");
