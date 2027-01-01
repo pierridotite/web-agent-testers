@@ -6,11 +6,11 @@ Each page in this folder documents a run of `web-agent-testers` on an open-sourc
 
 | App | Run | Commit | Personas | Tests | CI job | Upstream |
 |---|---|---|---|---|---|---|
-| TodoMVC (React) | [todomvc-react.md](todomvc-react.md) | `07f3c4b` | nadia, amelie, arjun | 4 | `todomvc` | — |
+| TodoMVC (React) | [todomvc-react.md](todomvc-react.md) | `07f3c4b` | nadia, amelie, arjun | 4 | `todomvc` | none |
 | VitePress docs | [vitepress.md](vitepress.md) | `9ef5c7c` | ines, tom, lena | 4 | `vitepress` | [vuejs/vitepress#5618](https://github.com/vuejs/vitepress/pull/5618) |
 | Excalidraw | [excalidraw.md](excalidraw.md) | `9743fa5` | nadia, amelie, arjun | 6 | `excalidraw` | [excalidraw/excalidraw#13112](https://github.com/excalidraw/excalidraw/pull/13112), [#11297](https://github.com/excalidraw/excalidraw/issues/11297) |
 | reveal.js | [reveal.md](reveal.md) | `e240e17` | nadia, amelie, arjun | 10 | `reveal` | [hakimel/reveal.js#3985](https://github.com/hakimel/reveal.js/issues/3985), [#3986](https://github.com/hakimel/reveal.js/pull/3986) |
-| draw.io | [drawio.md](drawio.md) | `c469b6c` | nadia, amelie, arjun | 10 (7 all engines, 3 Chromium) | `drawio` | — |
+| draw.io | [drawio.md](drawio.md) | `c469b6c` | nadia, amelie, arjun | 10 (7 all engines, 3 Chromium) | `drawio` | none |
 
 ## Findings
 
