@@ -11,6 +11,7 @@ Each page in this folder documents a run of `web-agent-testers` on an open-sourc
 | Excalidraw | [excalidraw.md](excalidraw.md) | `9743fa5` | nadia, amelie, arjun | 6 | `excalidraw` | [excalidraw/excalidraw#13112](https://github.com/excalidraw/excalidraw/pull/13112), [#11297](https://github.com/excalidraw/excalidraw/issues/11297) |
 | reveal.js | [reveal.md](reveal.md) | `e240e17` | nadia, amelie, arjun | 10 | `reveal` | [hakimel/reveal.js#3985](https://github.com/hakimel/reveal.js/issues/3985), [#3986](https://github.com/hakimel/reveal.js/pull/3986) |
 | draw.io | [drawio.md](drawio.md) | `c469b6c` | nadia, amelie, arjun | 10 (7 all engines, 3 Chromium) | `drawio` | none |
+| three.js editor | [three-editor.md](three-editor.md) | `631b2cb` | nadia, amelie, arjun | 9 | `three-editor` | none |
 
 ## Findings
 
@@ -23,7 +24,8 @@ Summary of the findings reported in each run, using the verdicts recorded in the
 | [Excalidraw](excalidraw.md) | 3 | 1 | 2 | 6 |
 | [reveal.js](reveal.md) | 1 | 2 | 2 | 5 |
 | [draw.io](drawio.md) | 2 | 0 | 4 | 6 |
-| **Total** | **13** | **7** | **8** | **28** |
+| [three.js editor](three-editor.md) | 2 | 1 | 3 | 6 |
+| **Total** | **15** | **8** | **11** | **34** |
 
 - **True**: confirmed again by hand or measured directly (accessibility snapshot, Playwright check, or screenshot in the run doc).
 - **False alarm**: includes behaviour confirmed to be by design (such as TodoMVC being English-only and light, or reveal.js hiding arrows below 435 px) and failures caused by the offline test network (Excalidraw CDN fonts).

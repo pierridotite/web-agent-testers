@@ -1,0 +1,96 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-help-menu-and-tabs",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/editor/"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-textContrast-1",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Project"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/017.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Help"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Source Code"
+            }
+          }
+        },
+        {
+          "id": "s2-textContrast-2",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "r189dev"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s2-accessibleName-3",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "nth": 0
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "look for help and licence information",
+      "evidence": {
+        "screen": "runs/nadia/019.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8111"
+  },
+  "provenance": {
+    "exploredAt": "2027-01-02T08:41:40.748Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

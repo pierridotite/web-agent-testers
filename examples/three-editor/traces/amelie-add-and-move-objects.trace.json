@@ -1,0 +1,240 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-add-and-move-objects",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/editor/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Ajouter"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Je veux ajouter un objet",
+      "evidence": {
+        "screen": "runs/amelie/003.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Groupe"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Maille ne s'ouvre pas avec l'outil, j'ajoute un groupe",
+      "evidence": {
+        "screen": "runs/amelie/004.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Groupe"
+        }
+      },
+      "checkpoints": [],
+      "intent": "Un deuxième objet",
+      "evidence": {
+        "screen": "runs/amelie/005.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Scene"
+        }
+      },
+      "checkpoints": [],
+      "intent": "je ferme le menu en touchant la liste",
+      "evidence": {
+        "screen": "runs/amelie/006.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Camera",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/007.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "scroll",
+        "direction": "up",
+        "target": {
+          "text": "Arrière Plan"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/008.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Group",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "intent": "je choisis le second groupe",
+      "evidence": {
+        "screen": "runs/amelie/009.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Camera",
+          "nth": 1
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/010.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "scroll",
+        "direction": "down",
+        "target": {
+          "text": "Arrière Plan"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/011.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "nth": 2
+        },
+        "text": "2"
+      },
+      "checkpoints": [],
+      "intent": "je déplace le groupe",
+      "evidence": {
+        "screen": "runs/amelie/012.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s12-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "role": "textbox",
+              "nth": 2
+            }
+          }
+        },
+        {
+          "id": "s12-targetSize-2",
+          "check": {
+            "kind": "targetSize",
+            "target": {
+              "role": "textbox",
+              "nth": 2
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s12-accessibleName-3",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "textbox",
+              "nth": 2
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s12-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Projette"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/013.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8111"
+  },
+  "provenance": {
+    "exploredAt": "2027-01-02T08:41:03.916Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

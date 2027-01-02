@@ -1,0 +1,126 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "arjun-add-group-move-tools",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "arjun",
+    "profile": "Student, 20, impatient, taps the first thing that looks clickable, increased contrast on.",
+    "goal": "Reach the main action of the site as fast as possible and report what slows him down.",
+    "locale": "en-IN",
+    "context": {
+      "device": "Galaxy S24",
+      "increaseContrast": true
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/editor/"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "nth": 0
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-accessibleName-2",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "combobox",
+              "nth": 1
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-textContrast-3",
+          "check": {
+            "kind": "textContrast",
+            "target": {
+              "text": "Background"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/arjun/014.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Add"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/018.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Group"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/arjun/020.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Scene",
+          "nth": 1
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Group",
+              "nth": 0
+            }
+          }
+        }
+      ],
+      "intent": "where did the move tools go",
+      "evidence": {
+        "screen": "runs/arjun/021.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8111"
+  },
+  "provenance": {
+    "exploredAt": "2027-01-02T08:42:16.514Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

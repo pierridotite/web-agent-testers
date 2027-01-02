@@ -1,0 +1,94 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-file-menu-french",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/editor/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/016.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Fichier"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s2-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Ouvrir"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s2-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Enregistrer"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s2-visible-3",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Affichage"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s2-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Importer"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/amelie/017.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8111"
+  },
+  "provenance": {
+    "exploredAt": "2027-01-02T08:41:22.912Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "amelie-clone-object-edit-menu",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "amelie",
+    "profile": "Night nurse, 34, reads French, browses in dark mode with one hand.",
+    "goal": "Understand the main offer and compare the options before deciding.",
+    "locale": "fr-FR",
+    "context": {
+      "device": "Pixel 7",
+      "theme": "dark"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/editor/"
+      },
+      "checkpoints": [
+        {
+          "id": "s1-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "combobox",
+              "nth": 0
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-accessibleName-2",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "button",
+              "nth": 0
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-accessibleName-3",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "combobox",
+              "nth": 2
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-visible-4",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Environnement"
+            }
+          },
+          "observed": "failed"
+        },
+        {
+          "id": "s1-zoom-5",
+          "check": {
+            "kind": "zoom"
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/amelie/020.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Ajouter"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/026.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Groupe"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/amelie/028.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Edition"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s4-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Centrer"
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "Je veux supprimer le groupe",
+      "evidence": {
+        "screen": "runs/amelie/030.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Cloner"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s5-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Group",
+              "nth": 1
+            }
+          }
+        },
+        {
+          "id": "s5-visible-2",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Cloner"
+            }
+          }
+        }
+      ],
+      "intent": "Je copie le groupe",
+      "evidence": {
+        "screen": "runs/amelie/031.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8111"
+  },
+  "provenance": {
+    "exploredAt": "2027-01-02T08:41:47.228Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}

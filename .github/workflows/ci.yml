@@ -221,3 +221,27 @@ jobs:
           tests: examples/drawio/chromium-only/tests
           browsers: chromium
           artifact-name: replay-drawio-chromium
+
+  three-editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # With npm ci: the action uses the project's own @playwright/test
+      - run: npm ci
+      - name: Serve the three.js editor (pinned commit, no build)
+        run: bash examples/three-editor/serve.sh "$RUNNER_TEMP/three"
+      - name: Replay the nine three.js editor paths on Chromium, WebKit and Firefox (no model)
+        uses: ./
+        with:
+          base-url: http://127.0.0.1:8111
+          tests: examples/three-editor/tests
+          browsers: chromium, webkit, firefox
+          artifact-name: replay-three-editor

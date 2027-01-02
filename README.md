@@ -216,6 +216,11 @@ pinned commit, three personas found that on a phone the menu bar becomes unreada
 first change. Ten of their paths replayed 200 of 200 times with no model, and replay in CI
 ([docs/runs/drawio.md](docs/runs/drawio.md)).
 
+On the [three.js](https://github.com/mrdoob/three.js) editor, served as it is from its repository
+at a pinned commit, three personas found that in French part of the editor stays in English.
+Nine of their paths replayed 180 of 180 times with no model, and replay in CI
+([docs/runs/three-editor.md](docs/runs/three-editor.md)).
+
 On [TodoMVC](https://github.com/tastejs/todomvc) (React), the to-do app web frameworks use
 to compare themselves, three personas recorded four paths and found that the checkbox of
 every to-do has no accessible name, that "Clear completed" is 19 px high, and that on a

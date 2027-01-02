@@ -1,0 +1,213 @@
+{
+  "schema": "ecr.trace/0",
+  "id": "nadia-group-transform-undo",
+  "adapter": {
+    "id": "web-playwright",
+    "version": "0.1.0"
+  },
+  "persona": {
+    "id": "nadia",
+    "profile": "Accountant, 41, on a laptop at work, compares offers carefully and reads the small print.",
+    "goal": "Understand what the site offers and its price, then do the main action end to end.",
+    "locale": "en-GB",
+    "context": {
+      "device": "Desktop Chrome"
+    }
+  },
+  "params": [],
+  "invariants": [],
+  "steps": [
+    {
+      "id": "s1",
+      "action": {
+        "kind": "goto",
+        "path": "/editor/"
+      },
+      "checkpoints": [],
+      "intent": "Open the site",
+      "evidence": {
+        "screen": "runs/nadia/001.png"
+      }
+    },
+    {
+      "id": "s2",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Add"
+        }
+      },
+      "checkpoints": [],
+      "intent": "I want to add objects",
+      "evidence": {
+        "screen": "runs/nadia/003.png"
+      }
+    },
+    {
+      "id": "s3",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Group"
+        }
+      },
+      "checkpoints": [
+        {
+          "id": "s3-accessibleName-1",
+          "check": {
+            "kind": "accessibleName",
+            "target": {
+              "role": "textbox",
+              "nth": 2
+            }
+          },
+          "observed": "failed"
+        }
+      ],
+      "intent": "add an empty group, the only Add entry I can reach",
+      "evidence": {
+        "screen": "runs/nadia/004.png"
+      }
+    },
+    {
+      "id": "s4",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "nth": 2
+        },
+        "text": "2.5"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/006.png"
+      }
+    },
+    {
+      "id": "s5",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/007.png"
+      }
+    },
+    {
+      "id": "s6",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "nth": 6
+        },
+        "text": "45"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/008.png"
+      }
+    },
+    {
+      "id": "s7",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/009.png"
+      }
+    },
+    {
+      "id": "s8",
+      "action": {
+        "kind": "fill",
+        "target": {
+          "role": "textbox",
+          "nth": 1
+        },
+        "text": "Quarterly display"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/010.png"
+      }
+    },
+    {
+      "id": "s9",
+      "action": {
+        "kind": "press",
+        "key": "Enter"
+      },
+      "checkpoints": [
+        {
+          "id": "s9-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Quarterly display"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/012.png"
+      }
+    },
+    {
+      "id": "s10",
+      "action": {
+        "kind": "click",
+        "target": {
+          "text": "Edit"
+        }
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/014.png"
+      }
+    },
+    {
+      "id": "s11",
+      "action": {
+        "kind": "press",
+        "key": "ControlOrMeta+z"
+      },
+      "checkpoints": [],
+      "evidence": {
+        "screen": "runs/nadia/015.png"
+      }
+    },
+    {
+      "id": "s12",
+      "action": {
+        "kind": "press",
+        "key": "ControlOrMeta+Shift+z"
+      },
+      "checkpoints": [
+        {
+          "id": "s12-visible-1",
+          "check": {
+            "kind": "visible",
+            "target": {
+              "text": "Quarterly display"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "screen": "runs/nadia/016.png"
+      }
+    }
+  ],
+  "evidence": {
+    "origin": "http://127.0.0.1:8111"
+  },
+  "provenance": {
+    "exploredAt": "2027-01-02T08:41:23.619Z",
+    "agent": "web-agent-testers (Claude Code)"
+  }
+}
