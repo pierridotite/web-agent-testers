@@ -20,7 +20,7 @@ const DOC = join(ROOT, "docs/reliability.md");
 const REPO = "pierridotite/web-agent-testers";
 const START = "<!-- reliability:start -->";
 const END = "<!-- reliability:end -->";
-export const REPLAY_JOBS = ["flaky", "demo", "todomvc", "vitepress", "excalidraw", "reveal", "drawio"] as const;
+export const REPLAY_JOBS = ["flaky", "demo", "todomvc", "vitepress", "excalidraw", "reveal", "drawio", "three-editor"] as const;
 type ReplayJob = (typeof REPLAY_JOBS)[number];
 const WHAT: Record<ReplayJob, string> = {
   flaky: "every example path 20 times per engine",
@@ -30,6 +30,7 @@ const WHAT: Record<ReplayJob, string> = {
   excalidraw: "the Excalidraw paths, once per engine",
   reveal: "the reveal.js paths, once per engine",
   drawio: "the draw.io paths, once per engine",
+  "three-editor": "the three.js editor paths, once per engine",
 };
 
 export interface Job {
